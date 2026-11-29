@@ -94,28 +94,35 @@ Assets/
     Core/                    DefenceGame.Core.asmdef
       StageEconomy.cs, EconomyConfig.cs
       BattleState.cs, BattleResult.cs, BaseTarget.cs
-      UnitSpec.cs, IDamageable.cs
+      UnitSpec.cs, IDamageable.cs, IBattleUnit.cs
+      IBattlefield.cs, Battlefield.cs, CombatRules.cs
+      StatModifiers.cs, StatResolver.cs
+      ProgressData.cs, ProgressRules.cs
       IClock.cs, IRandom.cs, IProgressStore.cs,
       IUnitSpawner.cs, IBattleEvents.cs
       StageEconomyBehaviour.cs        (MonoBehaviour 어댑터)
       Bootstrap/             DefenceGame.Bootstrap.asmdef
-        CompositionRoot.cs
+        CompositionRoot.cs, JsonProgressStore.cs
       Tests/EditMode/        DefenceGame.Tests.EditMode.asmdef
-        StageEconomyTests.cs, UnitDefinitionTests.cs,
-        UnitRuntimeTests.cs, BattleStateTests.cs, BaseTargetTests.cs
+        StageEconomyTests.cs, BattleStateTests.cs, BaseTargetTests.cs,
+        UnitRuntimeTests.cs, UnitDefinitionTests.cs,
+        BattlefieldTests.cs, CombatRulesTests.cs,
+        StatResolverTests.cs, ProgressRulesTests.cs
     Data/                    DefenceGame.Data.asmdef
-      UnitDefinition.cs, StageConfig.cs, WaveTable.cs   (ScriptableObject)
+      UnitDefinition.cs, StageDefinition.cs, DifficultyDefinition.cs,
+      WaveTable.cs, ModDefinition.cs                   (ScriptableObject)
     Units/                   DefenceGame.Units.asmdef
       UnitRuntime.cs, UnitState.cs, UnitAgent.cs,
       UnitFactory.cs, UnitView.cs, TrainingDummy.cs,
+      IAttackBehavior.cs, MeleeAttackBehavior.cs,
       BattleController.cs
       Tests/PlayMode/        DefenceGame.Tests.PlayMode.asmdef
-        EconomyWiringTests.cs, UnitFactoryTests.cs,
-        UnitAgentTests.cs, BattleControllerTests.cs
+        EconomyWiringTests.cs, UnitFactoryTests.cs, UnitAgentTests.cs,
+        BattleControllerTests.cs, JsonProgressStoreTests.cs
     UI/                      DefenceGame.UI.asmdef
-      BattleHudView.cs, LobbyView.cs, ResultView.cs
+      BattleHudView.cs, DeployBarView.cs
       Tests/PlayMode/        DefenceGame.Tests.UI.asmdef
-        BattleHudViewTests.cs
+        BattleHudViewTests.cs, DeployBarViewTests.cs
   Audio/  Data/  Prefabs/  Scenes/  Settings/  Sprites/    (기존 그대로)
 ```
 
@@ -125,16 +132,20 @@ Assets/
 
 ---
 
-## 5. 핵심 시스템 6개 — 책임과 금지사항
+## 5. 핵심 시스템 — 책임과 금지사항
 
 | 시스템 | 아는 것 | 모르는 것 (금지) |
 |---|---|---|
-| `StageEconomy` | 재료, 출력기, 훈련 슬롯, 제작/회수 타이머 | GameObject, UI, 씬 |
+| `StageEconomy` | 재료, 출력기, 카드 쿨다운, 제작/회수 타이머 | GameObject, UI, 씬 |
 | `WaveSchedule` / `WaveDirector` | 웨이브 시간표, 스폰 요청 | 유닛 구현체, 프리팹 |
-| `UnitRuntime` + `UnitState` | HP, 이동/공격 FSM, 대상 좌표 | Transform, Animator, Sprite |
-| `CombatRules` | 데미지·과잉 사격·범위 계산 (순수 함수) | 시간, 난수(주입) |
-| `BattleState` | 진행/승패/일시정지, HP 합계 | 씬 로딩, UI 텍스트 |
+| `UnitRuntime` + `UnitState` | HP, 이동/공격 FSM, 공격 쿨다운 | Transform, Animator, Sprite |
+| `IBattlefield` / `Battlefield` | 유닛 등록, 사거리 내 적/아군 질의 | 피해 계산, 표시 |
+| `CombatRules` | 피해·피해 감소·스플래시 (순수 함수) | 시간, 난수(주입) |
+| `StatResolver` | 기본 Spec × 난이도·업그레이드·모드 배율 | ScriptableObject 직접 참조 |
+| `BattleState` | 진행/승패, HP 합계 | 씬 로딩, UI 텍스트 |
+| `ProgressRules` | 별점·난이도 해금 | 파일 저장, UI |
 | `BattleHudView` | 표시와 입력 전달 | 규칙 판정, 자원 차감 |
+| `DeployBarView` | 등록된 병종 목록·버튼, 클릭 의도(`DeployRequested`) 발행 | 재료 차감, 쿨다운 판정 |
 
 `BattleController`(Units)가 이들을 **한 프레임씩** 진행시킨다. `Update()`는 `BattleController`에만 있고, 나머지는 `Tick(dt)`를 받는다.
 
@@ -144,16 +155,19 @@ Assets/
 
 ```
 Input (카드 클릭)
-  → InputRouter: PlayerCommand 발행
-  → StageEconomy.TryStartTraining(unitId)      // 재료·출력기·슬롯 검증, 즉시 차감
-  → (훈련 완료) UnitTrained 이벤트
-  → UnitFactory.Spawn(spec, lane)              // 프리팹 + UnitRuntime 생성
-  → UnitView.Bind(runtime)                     // 매 프레임 위치만 반영
-  → UnitRuntime.Tick(dt)                       // FSM: Advance → Attack → Dead
-  → CombatRules.Resolve(...)                   // 데미지 계산
-  → BattleState.ApplyDamage(...)               // HP/승패 갱신
-  → 이벤트: BaseHpChanged, UnitDied, BattleEnded
-  → BattleHudView / ResultView 갱신
+  → DeployBarView.DeployRequested(unitId)     // UI는 의도만 발행
+  → CompositionRoot: BattleController.TryDeploy(unitId)
+  → StatResolver.Resolve(baseSpec, modifiers)  // 난이도·업그레이드·모드 배율
+  → StageEconomy.TryDeploy(...)                // 재료·출력기 검증, 즉시 차감, 카드 쿨다운 시작
+  → UnitFactory.Spawn(spec, prefab, ...)       // 같은 프레임에 소환
+  → UnitRuntime.Tick(dt, battlefield, ...)     // FSM: Advance → Attack → Dead
+  → IBattlefield.FindNearestEnemy(...)         // 매 프레임 타깃 질의
+  → CombatRules.ApplyAttack(...)               // 피해 감소·스플래시
+  → BattleState.ApplyBaseDamage(...)           // 기지 HP/승패 갱신
+  → (유닛 사망) UnitAgent.Died
+  → StageEconomy.QueueEmitterRecovery(...)     // 출력기 회수 대기열
+  → 이벤트: BaseHpChanged, Finished
+  → BattleHudView 갱신
 ```
 
 **규칙:** 위 화살표를 거꾸로 타지 않는다. UI가 경제를 직접 호출하지 않고, 유닛이 UI를 찾지 않는다.
@@ -184,6 +198,32 @@ public interface IBattleEvents {
     event Action<BattleResult> BattleEnded;
 }
 ```
+
+### 전장 질의 (P0에서 추가)
+
+```csharp
+public interface IBattleUnit : IDamageable {
+    BattleSide Side { get; }
+    int Hp { get; }
+    int MaxHp { get; }
+    float DamageReduction { get; }   // 0~0.95
+}
+
+public interface IBattlefield {
+    void Register(IBattleUnit unit);
+    void Unregister(IBattleUnit unit);
+    IBattleUnit FindNearestEnemy(BattleSide selfSide, float fromX, float maxRange);
+    IBattleUnit FindLowestHpAlly(BattleSide selfSide, float fromX, float maxRange);
+    void ForEachEnemyInRange(BattleSide selfSide, float fromX, float radius, Action<IBattleUnit> action);
+}
+```
+
+### 소환/진행 규칙 (프로토타입 v21 기준)
+
+- **소환은 즉시**: `StageEconomy.TryDeploy()`가 비용을 차감하고 카드 쿨다운을 시작하면, 같은 프레임에 `UnitFactory`가 유닛을 만든다.
+- **카드 쿨다운**: 병종별로 따로 돈다. 동시 소환 수는 출력기 예산이 제한한다(훈련 슬롯 개념 없음).
+- **승리**: 제한 시간 생존 또는 적 기지 HP 0. **패배**: 아군 기지 HP 0. 무승부 없음.
+- **출력기 회수**: 유닛 사망 시 `QueueEmitterRecovery(emitterCost)` → 5초 뒤 복귀.
 
 데이터는 Core의 불변 구조체로 넘긴다. **Core가 ScriptableObject를 직접 참조하지 않는다.**
 
@@ -216,6 +256,15 @@ public readonly struct UnitSpec {
 - 프리팹은 **표현만** 가진다: `UnitView`(SpriteRenderer, Animator) + 데이터 참조. 스탯은 프리팹에 넣지 않는다.
 - UI는 Canvas 1개, 화면별 패널을 켜고 끈다. 화면 전환에 씬 로딩을 쓰지 않는다.
 
+현재 저장소에 있는 실제 콘텐츠:
+
+| 에셋 | 위치 |
+|---|---|
+| Battle 씬 (`GameRoot` = CompositionRoot) | `Assets/Scenes/Battle.unity` |
+| 전사 정의 | `Assets/Data/Units/Warrior.asset` |
+| 전사 프리팹 (`UnitView`만) | `Assets/Prefabs/Warrior.prefab` |
+| 임시 전사 스프라이트 (교체 대상) | `Assets/Sprites/Units/Placeholder_Warrior.png` |
+
 ---
 
 ## 9. 데이터 스키마 (ScriptableObject)
@@ -234,18 +283,29 @@ public readonly struct UnitSpec {
 ## 10. 테스트 전략
 
 ### EditMode (Core, 빠름, PR마다 실행)
+현재 구현:
 1. 재료가 초당 +5씩 증가한다
-2. 같은 병종 연타 시 **중복 차감되지 않는다**
-3. 훈련 슬롯 2/2에서 세 번째 요청이 거절된다
-4. 출력기 제작 8초 후 총량/가용이 각각 +1
-5. 유닛 사망 후 정확히 5초 뒤 출력기 회수
-6. 웨이브 시간표가 140초 이후 36초 간격으로 반복된다
-7. 기지 HP 0에서 승패가 한 번만 확정된다 (중복 호출 무시)
-8. 과잉 사격: 예약 피해가 남은 적을 다시 조준하지 않는다
+2. 같은 병종 연타 시 카드 쿨다운으로 거절되고 **중복 차감되지 않는다**
+3. 재료·출력기가 부족하면 소환이 거절된다
+4. 쿨다운이 지나면 같은 병종을 다시 소환할 수 있다
+5. 출력기 제작 8초 후 총량/가용이 각각 +1
+6. 유닛 사망 후 정확히 5초 뒤 출력기 회수
+7. 제한 시간 종료는 **승리**(기지 HP와 무관), 기지 HP 0에서 승패가 한 번만 확정된다
+8. 전장 질의: 최근접 적, 최저 HP 아군, 범위 내 적
+9. 피해 감소·스플래시 계산
+10. 난이도·업그레이드 배율 적용
+11. 별점 계산과 난이도 해금
 
-### PlayMode (연결 스모크, 1~2개)
-1. Battle 씬 진입 → 5초 후 유닛 1기 스폰 → HUD 재료 텍스트 갱신
-2. 기지 HP 0 강제 → Result 패널 표시, 재시작 시 초기화
+추가 예정:
+- 웨이브 시간표가 제한 시간 이후에도 반복된다
+- 과잉 사격: 예약 피해가 남은 적을 다시 조준하지 않는다
+
+### PlayMode (연결 스모크)
+1. 버튼 클릭 → **같은 프레임에 소환** + 비용 차감 + 쿨다운 시작
+2. 소환된 유닛이 등록된 적/기지를 공격한다
+3. 유닛 사망 이벤트가 1회 발생하고 전장에서 빠진다
+4. 진행 데이터 저장 → 로드 round-trip
+5. Battle 씬 진입 → HUD 재료/기지 HP/시간 갱신
 
 > 테스트가 곧 아키텍처 검증이다. Core 테스트가 어려우면 경계가 잘못된 것이다.
 
@@ -289,7 +349,7 @@ public readonly struct UnitSpec {
 | 4 | `BattleState` + 기지 HP + 승패 | HP 0에서 결과 패널 |
 | 5 | HUD 바인딩 (재료/출력기/기지 HP/시간) | 인스펙터 수정 없이 갱신 |
 | 6 | `WaveTable` + `WaveDirector` | 5분 웨이브 재생 |
-| 7 | 궁수/적 2종 + 훈련 슬롯 2개 | Stage 01 체크리스트 절반 |
+| 7 | 궁수/적 2종 + 카드 쿨다운 | Stage 01 체크리스트 절반 |
 | 8 | 사운드·결과 화면·재시작 | 처음부터 끝까지 1회 플레이 |
 
 **1번이 이번 주 목표다.** 나머지는 그 위에 쌓는다.
@@ -305,6 +365,11 @@ public readonly struct UnitSpec {
 | A3 | 데이터는 ScriptableObject | 기획자가 코드 없이 밸런싱 | 낮음 |
 | A4 | 단일 CompositionRoot | 의존성 추적 가능, 싱글턴 남용 방지 | 낮음 |
 | A5 | UI는 이벤트만 구독 | 규칙과 표현 분리 | 낮음 |
+| A6 | UI는 uGUI 프리팹 + 코드 바인딩 | 가이드의 "인스펙터 드래그 지양"과 일치, 팀 학습 비용 최소 | 낮음 |
+| A7 | 테스트는 규칙의 실행 가능한 명세 | 규칙이 바뀌면 테스트도 같은 커밋에서 교체 | 낮음 |
+| A8 | 소환은 즉시, 쿨다운은 경제 규칙 | 프로토타입 v21의 `trainTime` 의미(쿨다운)와 일치 | 중간 |
+| A9 | 승리는 "생존 또는 기지 파괴" | 프로토타입과 동일, 무승부 없음 | 낮음 |
+| A10 | 저장은 v2 스키마 + JSON 어댑터 | 메타 진행(업그레이드·별점·해금)을 담기 위함 | 중간 |
 
 ---
 
@@ -316,24 +381,67 @@ public readonly struct UnitSpec {
 
 ---
 
+## 16. 빌드 (Android)
+
+에디터 전용 빌드 스크립트는 `Assets/Editor/BuildAndroid.cs`에 있다. CI/에이전트는 아래 명령으로 APK를 만든다.
+
+```powershell
+unity build "<project>" --target Android `
+  --execute-method DefenceGame.EditorTools.BuildAndroid.Perform `
+  -o "Builds/Android/defence_game.apk"
+```
+
+- 씬 목록은 Build Settings의 활성 씬을 그대로 사용한다.
+- 산출물(`Builds/`)은 `.gitignore` 대상이라 커밋하지 않는다.
+- `Assets/Editor/`는 에디터 전용이라 빌드 결과물(플레이어)에는 포함되지 않는다.
+
+---
+
+## 17. P0 반영 상태 (2026-11-30)
+
+프로토타입 v21 대조 후 **규칙/계약 계층**을 먼저 맞췄다. 콘텐츠(유닛 4종·적 9종·스테이지 5개·스토리)는 아직 없다.
+
+| 항목 | 상태 | 위치 |
+|---|---|---|
+| 소환 = 즉시 소환 + 카드 쿨다운 | 완료 | `Core/StageEconomy.cs` |
+| 승리 = 생존 또는 기지 파괴, 무승부 제거 | 완료 | `Core/BattleState.cs` |
+| 전장 질의(다중 타깃) | 완료 | `Core/IBattlefield.cs`, `Battlefield.cs` |
+| 피해 감소·스플래시 | 완료 | `Core/CombatRules.cs` |
+| 난이도·업그레이드 배율 | 완료 | `Core/StatModifiers.cs`, `StatResolver.cs` |
+| 공격 방식 분리(근접/원거리/힐) | 계약 + 근접 1개 | `Units/IAttackBehavior.cs` |
+| 스테이지/난이도/웨이브/모드 스키마 | 완료(에셋은 미작성) | `Data/StageDefinition.cs` 등 |
+| 저장 v2 + JSON 어댑터 | 완료 | `Core/ProgressData.cs`, `Bootstrap/JsonProgressStore.cs` |
+| 별점·난이도 해금 규칙 | 완료 | `Core/ProgressRules.cs` |
+| UI 코드 바인딩 결정 | 완료(가이드 반영) | `DEVELOPMENT_GUIDE.md` 2장 4항 |
+| 웨이브 실행기(`WaveDirector`) | 미착수 | 다음 단계 |
+| 마나·스킬·드래프트 실행 | 미착수 | 다음 단계 |
+| 내러티브/호위 신호 | 미착수 | 다음 단계 |
+| 콘텐츠 수치·에셋 | 미착수 | 기획/구현 담당 |
+
+검증: EditMode **46/46**, PlayMode **18/18**, 컴파일 에러 0.
+
+---
+
 ## 새 유닛 추가하는 법 (코드 수정 없이)
 
 1. `Assets/Data/Units`에서 우클릭 → **Create → DefenceGame → Unit Definition** 으로 에셋 생성
-2. `unitId`, HP·공격력·사거리·공격주기·이동속도·재료/출력기 비용·훈련시간 입력
+2. `unitId`, HP·공격력·사거리·공격주기·이동속도·재료/출력기 비용·**카드 쿨다운(초)** 입력
 3. 프리팹을 `Assets/Prefabs`에 만들고 `UnitView`만 붙인 뒤, 에셋의 `Prefab` 칸에 연결
    - 스탯은 **프리팹이 아니라 에셋**에 둔다. 프리팹은 그림과 애니메이션만.
-4. 소환은 `UnitFactory.Spawn(definition, position, side, lane, enemyStopX, target, parent)`
+4. 소환은 `UnitFactory.Spawn(spec, prefab, position, side, lane, enemyStopX, enemyBase, battlefield, behavior, parent)`
 5. 밸런스 검증이 필요하면 `UnitDefinitionTests`에 수치 매핑 테스트 1개 추가
 
 > Core/Units 코드를 고칠 일이 생겼다면, 그건 "새 유닛"이 아니라 **새 규칙**이다. 먼저 아키텍처 담당과 상의한다.
 
 ---
 
-## 부록: 지금 당장 할 일 (체크리스트)
+## 부록: 다음 체크리스트
 
-- [ ] 이 문서를 팀에 공유하고 **경계 4개**에 합의받기 (30분)
-- [ ] 게임 asmdef 5개 추가 + 규칙 클래스가 UnityEngine을 쓰지 않는지 확인
-- [ ] `IClock`, `IRandom`, `IUnitSpawner`, `IProgressStore`, `IBattleEvents` 스텁 작성
-- [ ] `UnitSpec` + `StageConfig` 수치표를 기획서와 대조
-- [ ] `StageEconomyTests` 빈 테스트 3개 작성 (실패하는 테스트부터)
-- [ ] PR #17의 `Stage01EconomyManager`를 Core로 옮길지 결정 (권장: 로직은 Core의 규칙 클래스, MonoBehaviour는 어댑터)
+- [x] 게임 asmdef 6개 + 규칙 클래스가 UnityEngine을 참조하지 않는지 확인
+- [x] 소환(즉시+쿨다운)·승패(생존)·전장 질의·배율·저장 v2 계약
+- [x] UI는 프리팹 + 코드 바인딩 규칙을 가이드에 명시
+- [ ] `WaveDirector` + 스테이지 1 웨이브 데이터
+- [ ] `IClock`을 배틀 루프에 주입 (일시정지·배속·드래프트 정지)
+- [ ] 아군 4종 / 적 5종 프리팹·에셋 (구현 담당)
+- [ ] 마나·스킬·드래프트 UI (구현 담당)
+- [ ] 내러티브(VN/저널)·호위 신호 (구현 담당)

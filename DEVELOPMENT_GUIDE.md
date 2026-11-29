@@ -35,6 +35,10 @@ AI에게 작업을 지시할 때 "이 프로젝트의 DEVELOPMENT_GUIDE.md 규�
    - 매직 넘버(하드코딩된 숫자/문자열) 금지: const 상수 또는 ScriptableObject 데이터로 분리.
 3. Unity 메타데이터 보호 (절대 규칙):
    - AI는 임의로 파일 경로를 이동하거나 이름을 변경하는 스크립트를 작성해서는 안 되며, 파일 조작은 반드시 Unity 에디터 인터페이스를 통해 수행되어야 함을 주석으로 명시할 것.
+4. UI 조립 규칙:
+   - 화면 레이아웃은 프리팹(uGUI)으로 만들고, 스크립트는 `Awake`/`Start`에서 자식 위젯을 `GetComponentInChildren<T>()`/`transform.Find(...)`로 찾아 바인딩합니다.
+   - 인스펙터 참조 필드(드래그 앤 드롭)는 사용하지 않습니다.
+   - UI는 표시와 입력 전달만 담당하고, 규칙 판정·자원 차감은 `Core`/`Units`에 둡니다.
 
 ---
 
@@ -60,7 +64,7 @@ Assets/
 └── Data/            # 정적 게임 데이터 (.json, .csv) 및 ScriptableObject 에셋(.asset)
 ```
 
-> 테스트는 각 계층 하위 `Tests/EditMode`, `Tests/PlayMode`에 둔다.
+> 테스트는 각 계층 하위 `Tests/EditMode`, `Tests/PlayMode`에 둔다. 규칙이 바뀌면 테스트도 같은 커밋에서 갱신하고, 테스트 이름에 검증하는 규칙을 남긴다(예: `TryDeploy_SpawnsImmediatelyAndChargesCost`).
 
 ---
 
