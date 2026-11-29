@@ -15,6 +15,7 @@ namespace DefenceGame.EditorTools
     {
         private const string OutputDirectory = "Builds/Android";
         private const string OutputFileName = "defence_game.apk";
+        private const string RequiredScenePath = "Assets/Scenes/Battle.unity";
 
         public static void Perform()
         {
@@ -22,6 +23,17 @@ namespace DefenceGame.EditorTools
             if (scenes.Length == 0)
             {
                 throw new BuildFailedException("Build Settings에 활성화된 씬이 없습니다.");
+            }
+
+            if (System.Array.IndexOf(scenes, RequiredScenePath) < 0)
+            {
+                throw new BuildFailedException(
+                    "Build Settings에 Battle 씬이 없습니다. " + RequiredScenePath + "를 활성화하세요.");
+            }
+
+            if (scenes[0] != RequiredScenePath)
+            {
+                Debug.LogWarning("Battle 씬을 첫 번째 빌드 씬으로 이동합니다.");
             }
 
             Directory.CreateDirectory(OutputDirectory);
@@ -60,6 +72,12 @@ namespace DefenceGame.EditorTools
                 {
                     scenes.Add(scene.path);
                 }
+            }
+
+            if (scenes.Contains(RequiredScenePath))
+            {
+                scenes.Remove(RequiredScenePath);
+                scenes.Insert(0, RequiredScenePath);
             }
 
             return scenes.ToArray();
