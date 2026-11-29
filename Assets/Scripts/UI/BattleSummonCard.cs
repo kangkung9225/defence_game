@@ -30,7 +30,7 @@ namespace DefenceGame.UI
             _preview = GetComponentInParent<BattleHudPreview>();
             _button = GetComponent<Button>();
             _portrait = transform.Find("Portrait").GetComponent<Image>();
-            _state = transform.Find("State").GetComponent<Text>();
+            _state = transform.Find("Timer/State").GetComponent<Text>();
             _countdown = transform.Find("Timer/Seconds").GetComponent<Text>();
             _unitName = transform.Find("Name").GetComponent<Text>().text;
             transform.Find("MaterialCost").GetComponent<Text>().text = _materialCost.ToString();
@@ -61,9 +61,10 @@ namespace DefenceGame.UI
             bool ready = seconds == 0 && affordable;
             _button.interactable = ready;
             _portrait.color = ready ? Color.white : new Color(0.42f, 0.42f, 0.42f, 0.65f);
-            _countdown.transform.parent.gameObject.SetActive(seconds > 0);
-            if (seconds > 0) _countdown.text = $"{seconds}초";
-            _state.text = seconds > 0 ? "쿨타임" : ready ? "소환 가능" : hasMaterials ? "출력기 부족" : "재료 부족";
+            _countdown.transform.parent.gameObject.SetActive(!ready);
+            if (ready) return;
+            _state.text = seconds > 0 ? "쿨타임" : "소환 대기";
+            _countdown.text = seconds > 0 ? $"{seconds}초" : hasMaterials ? "출력기 부족" : "재료 부족";
         }
     }
 }

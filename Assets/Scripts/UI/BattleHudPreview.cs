@@ -12,10 +12,12 @@ namespace DefenceGame.UI
         private const float UnitWidth = 112f;
         private const float UnitHeight = 86f;
         private const float FullFlaskMaterial = 200f;
+        private const float LensFlashSeconds = 0.25f;
 
         private readonly List<(RectTransform unit, int emitters)> _marchers = new();
         private Stage01EconomyManager _economy;
         private RectTransform _lane;
+        private CanvasGroup _lensFlash;
         private Text _resources;
         private Text _emitters;
         private RectTransform _flaskFill;
@@ -31,6 +33,7 @@ namespace DefenceGame.UI
         {
             _economy = GetComponent<Stage01EconomyManager>();
             _lane = (RectTransform)transform.Find("Field/Lane");
+            _lensFlash = transform.Find("Field/Sanctuary/LensAlignment/LensFlash").GetComponent<CanvasGroup>();
             _resources = transform.Find("Dock/Supply/Material").GetComponent<Text>();
             _emitters = transform.Find("Dock/Supply/Emitters").GetComponent<Text>();
             _flaskFill = (RectTransform)transform.Find("Dock/Supply/Flask/Fill");
@@ -47,6 +50,9 @@ namespace DefenceGame.UI
 
         private void LateUpdate()
         {
+            if (_lensFlash.alpha > 0f)
+                _lensFlash.alpha = Mathf.MoveTowards(_lensFlash.alpha, 0f, Time.deltaTime / LensFlashSeconds);
+
             int material = Mathf.FloorToInt(_economy.CurrentMaterial);
             if (material != _lastMaterial)
             {
@@ -94,6 +100,7 @@ namespace DefenceGame.UI
             rect.sizeDelta = new Vector2(UnitWidth, UnitHeight);
             rect.anchoredPosition = new Vector2(formationOffset, 0f);
             _marchers.Add((rect, emitterCount));
+            _lensFlash.alpha = 1f;
         }
 
         private void OnDestroy()
