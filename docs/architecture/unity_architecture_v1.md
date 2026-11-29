@@ -97,6 +97,7 @@ Assets/
       UnitSpec.cs, IDamageable.cs, IBattleUnit.cs
       IBattlefield.cs, Battlefield.cs, CombatRules.cs
       StatModifiers.cs, StatResolver.cs
+      BattleLayout.cs, CameraFocus.cs
       BattleClock.cs, BattleClockBehaviour.cs
       WaveStep.cs, IWaveSchedule.cs, WaveSchedule.cs, WaveRunner.cs
       ManaPool.cs, AbilitySpec.cs, AbilityRuntime.cs, RunModifiers.cs
@@ -116,7 +117,7 @@ Assets/
         BattleClockTests.cs, WaveRunnerTests.cs,
         ManaPoolTests.cs, AbilityRuntimeTests.cs, RunModifiersTests.cs,
         DraftServiceTests.cs, SystemRandomTests.cs,
-        StoryServiceTests.cs, EscortSignalTests.cs
+        StoryServiceTests.cs, EscortSignalTests.cs, BattleLayoutTests.cs
     Data/                    DefenceGame.Data.asmdef
       UnitDefinition.cs, StageDefinition.cs, DifficultyDefinition.cs,
       WaveTable.cs, ModDefinition.cs                   (ScriptableObject)
@@ -125,13 +126,15 @@ Assets/
       UnitFactory.cs, UnitView.cs, TrainingDummy.cs,
       IAttackBehavior.cs, MeleeAttackBehavior.cs,
       EnemySpawner.cs, WaveDirector.cs, DraftDirector.cs,
+      BattleCameraController.cs,
       BattleController.cs
       Tests/PlayMode/        DefenceGame.Tests.PlayMode.asmdef
         EconomyWiringTests.cs, UnitFactoryTests.cs, UnitAgentTests.cs,
         BattleControllerTests.cs, JsonProgressStoreTests.cs,
-        EnemySpawnerTests.cs, DraftDirectorTests.cs
+        EnemySpawnerTests.cs, DraftDirectorTests.cs,
+        UnitFactoryPoolTests.cs, BattleCameraControllerTests.cs
     UI/                      DefenceGame.UI.asmdef
-      BattleHudView.cs, DeployBarView.cs
+      BattleHudView.cs, DeployBarView.cs, UiInputBootstrap.cs
       Tests/PlayMode/        DefenceGame.Tests.UI.asmdef
         BattleHudViewTests.cs, DeployBarViewTests.cs
   Audio/  Data/  Prefabs/  Scenes/  Settings/  Sprites/    (기존 그대로)
@@ -154,6 +157,8 @@ Assets/
 | `CombatRules` | 피해·피해 감소·스플래시 (순수 함수) | 시간, 난수(주입) |
 | `StatResolver` | 기본 Spec × 난이도·업그레이드·모드 배율 | ScriptableObject 직접 참조 |
 | `BattleClock` | 일시정지·배속, DeltaTime/Elapsed 공급 | Unity `Time` 직접 참조 |
+| `BattleLayout` / `CameraFocus` | 월드 길이·기지·스폰·정지선, 카메라 중심/크기 | 표시·입력 |
+| `BattleCameraController` | 전방 유닛 추적, 화면 폭 유지 | 규칙 판정 |
 | `WaveRunner` | 웨이브 시간표 → 소환 요청 | 프리팹, 진영 |
 | `ManaPool` / `AbilityRuntime` | 마나 회복·소비, 스킬 쿨다운 | 표시, 피해 적용 |
 | `RunModifiers` | 드래프트 누적 배율 | 데이터 에셋 |
@@ -302,6 +307,12 @@ public sealed class EscortSignal {
 ```
 
 본 장면 id는 `ProgressData.Flags.SeenScenes`에 저장되고, `JsonProgressStore`가 함께 기록한다. 호위 설정은 `StageDefinition`의 Escort 항목에서 읽는다.
+
+### 전장 좌표·카메라·입력
+
+- `BattleLayout`(Core)이 월드 길이(36), 아군 기지(2.2), 적 기지(33.8), 화면 폭(16.5), 스폰/정지선을 소유한다. **스폰 좌표를 코드에 다시 쓰지 않는다.**
+- `CameraFocus`(Core)가 카메라 중심/직교 크기를 계산하고, `BattleCameraController`(Units)가 아군 전방을 부드럽게 따라간다.
+- uGUI 입력은 `UiInputBootstrap`이 `EventSystem` + `InputSystemUIInputModule`을 보장한다(프로젝트는 New Input System 사용).
 
 `BattleClockBehaviour`가 프레임마다 `BattleClock`을 진행시키고, `BattleController`·`StageEconomyBehaviour`·`UnitAgent`·`WaveDirector`가 같은 `IClock.DeltaTime`을 사용한다. 일시정지·배속은 `BattleClock`만 건드리면 된다.
 
@@ -510,7 +521,23 @@ unity build "<project>" --target Android `
 | 호위 신호 | 계약 완료 / 표시·연결 미착수 | `Core/EscortSignal.cs`, `StageDefinition` Escort |
 | 콘텐츠 수치·에셋 | 미착수 | 기획/구현 담당 |
 
-검증: EditMode **92/92**, PlayMode **22/22**, 컴파일 에러 0.
+검증: EditMode **100/100**, PlayMode **30/30**, 컴파일 에러 0.
+
+---
+
+## 18. 리뷰 수정 (2026-11-30)
+
+| # | 이슈 | 수정 | 상태 |
+|---|---|---|---|
+| 1 | 소환 버튼 클릭 불가 | `GraphicRaycaster` + `UiInputBootstrap`(EventSystem + `InputSystemUIInputModule`) | 완료 (레이캐스트 테스트) |
+| 2 | 아군/적 좌표 불일치 | `BattleLayout`(월드 36·기지 2.2/33.8) 단일 출처 + `BattleCameraController` 추적 | 완료 |
+| 3 | HUD 최대 HP 하드코딩 | `BattleState.MaxAllyBaseHp`/`MaxEnemyBaseHp` 사용 | 완료 |
+| 4 | Android 빌드에 Battle 씬 누락 | `EditorBuildSettings`에 Battle 등록 + `BuildAndroid` 가드·첫 씬 고정 | 완료 (APK 재빌드 확인) |
+| 5 | 미연결 시스템·사망 오브젝트 누적 | 배포 가드(전투 종료·출력기), 사망 유닛 풀 반환(`UnitFactory.Despawn`) | 완료 (저장·호위·마나는 후속) |
+| 6 | Android 한글 폰트 | TMP + 한글 폰트 에셋 전환 | #23(UI 프리팹)과 함께 |
+| 7 | HUD 매 프레임 GC | 값 캐시로 변경 시에만 문자열 생성 | 완료 |
+
+> 6번(TMP)은 UI 프리팹 전환과 같은 작업이라 #23으로 묶었습니다. 지금 화면은 `UnityEngine.UI.Text` 참조 구현입니다.
 
 ---
 
@@ -536,6 +563,9 @@ unity build "<project>" --target Android `
 - [x] 마나·스킬·드래프트 계약 (`ManaPool`, `AbilityRuntime`, `RunModifiers`)
 - [x] 적 스포너 어댑터(`EnemySpawner`), 드래프트(`DraftService`/`DraftDirector`)
 - [x] 스토리 장면 대기열(`StoryService`), 호위 신호(`EscortSignal`)
+- [x] 리뷰 수정: 입력(EventSystem) · 전장 좌표/카메라 · HUD 최대 HP · 빌드 씬 · 배포 가드 · 풀링
+- [ ] 저장·호위·마나 실행 연결 (후속)
+- [ ] TMP 한글 폰트 전환 (#23과 함께)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)
 - [ ] 아군 4종 / 적 5종 프리팹·에셋 (구현 담당)
 - [ ] 마나·스킬·드래프트 UI (구현 담당)
