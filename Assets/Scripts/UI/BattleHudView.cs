@@ -13,6 +13,7 @@ namespace DefenceGame.UI
     {
         private const string MaterialFormat = "재료 {0:0}";
         private const string BaseHpFormat = "성소 {0}/{1}";
+        private const string EnemyBaseFormat = "적 기지 {0}/{1}";
         private const string TimerFormat = "남은 시간 {0:00}:{1:00}";
         private const float TextWidth = 360f;
         private const float TextHeight = 32f;
@@ -22,11 +23,13 @@ namespace DefenceGame.UI
         private BattleState _battleState;
         private Text _materialText;
         private Text _baseHpText;
+        private Text _enemyBaseText;
         private Text _timerText;
         private Text _resultText;
 
         public string MaterialDisplay => _materialText != null ? _materialText.text : string.Empty;
         public string BaseHpDisplay => _baseHpText != null ? _baseHpText.text : string.Empty;
+        public string EnemyBaseDisplay => _enemyBaseText != null ? _enemyBaseText.text : string.Empty;
         public string TimerDisplay => _timerText != null ? _timerText.text : string.Empty;
         public string ResultDisplay => _resultText != null ? _resultText.text : string.Empty;
 
@@ -67,6 +70,7 @@ namespace DefenceGame.UI
 
             _materialText.text = string.Format(MaterialFormat, _economy.Material);
             _baseHpText.text = string.Format(BaseHpFormat, _battleState.AllyBaseHp, BattleState.DefaultAllyBaseHp);
+            _enemyBaseText.text = string.Format(EnemyBaseFormat, _battleState.EnemyBaseHp, BattleState.DefaultEnemyBaseHp);
 
             float remaining = Mathf.Max(0f, _battleState.Duration - _battleState.Elapsed);
             int minutes = Mathf.FloorToInt(remaining / 60f);
@@ -109,6 +113,7 @@ namespace DefenceGame.UI
 
             _materialText = CreateText(canvasObject.transform, "MaterialText", new Vector2(0f, 1f), new Vector2(0f, -40f));
             _baseHpText = CreateText(canvasObject.transform, "BaseHpText", new Vector2(0f, 1f), new Vector2(0f, -80f));
+            _enemyBaseText = CreateText(canvasObject.transform, "EnemyBaseText", new Vector2(0f, 1f), new Vector2(0f, -120f));
             _timerText = CreateText(canvasObject.transform, "TimerText", new Vector2(0.5f, 1f), new Vector2(0f, -40f));
             _resultText = CreateText(canvasObject.transform, "ResultText", new Vector2(0.5f, 0.5f), Vector2.zero);
         }

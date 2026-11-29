@@ -119,7 +119,7 @@ Assets/
   Audio/  Data/  Prefabs/  Scenes/  Settings/  Sprites/    (기존 그대로)
 ```
 
-> `Assets/Data`는 **정적 데이터 파일** 위치, `Assets/Scripts/Data`는 **ScriptableObject 정의 코드** 위치다. 이름이 같아 헷갈리므로 리뷰에서 "에셋 Data / 코드 Data"로 부른다.
+> `Assets/Data`는 **정적 데이터 파일과 ScriptableObject 에셋** 위치, `Assets/Scripts/Data`는 **SO 정의 코드** 위치다. 이름이 같아 헷갈리므로 리뷰에서 "에셋 Data / 코드 Data"로 부른다.
 
 **폴더 = 어셈블리 = 소유자.** 팀원이 늘어나면 asmdef 단위로 담당을 나눈다.
 
@@ -318,7 +318,7 @@ public readonly struct UnitSpec {
 
 ## 새 유닛 추가하는 법 (코드 수정 없이)
 
-1. `Assets/Data`에서 우클릭 → **Create → DefenceGame → Unit Definition** 으로 에셋 생성
+1. `Assets/Data/Units`에서 우클릭 → **Create → DefenceGame → Unit Definition** 으로 에셋 생성
 2. `unitId`, HP·공격력·사거리·공격주기·이동속도·재료/출력기 비용·훈련시간 입력
 3. 프리팹을 `Assets/Prefabs`에 만들고 `UnitView`만 붙인 뒤, 에셋의 `Prefab` 칸에 연결
    - 스탯은 **프리팹이 아니라 에셋**에 둔다. 프리팹은 그림과 애니메이션만.

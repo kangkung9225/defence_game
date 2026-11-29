@@ -241,6 +241,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: DefenceGame.Bootstrap::DefenceGame.Bootstrap.CompositionRoot
   _economyBehaviour: {fileID: 0}
+  _definitions:
+  - {fileID: 11400000, guid: 6ba5bbd70979e89419f9772e9e9cb0ea, type: 2}
 --- !u!4 &1003330759
 Transform:
   m_ObjectHideFlags: 0

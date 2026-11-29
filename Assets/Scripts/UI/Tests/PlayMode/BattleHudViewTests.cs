@@ -23,6 +23,7 @@ namespace DefenceGame.Tests.UI
 
             Assert.That(hud.MaterialDisplay, Does.StartWith("재료"));
             Assert.That(hud.BaseHpDisplay, Does.Contain("1200/1200"));
+            Assert.That(hud.EnemyBaseDisplay, Does.Contain("1200/1200"));
             Assert.That(hud.TimerDisplay, Does.Contain("05:00"));
 
             state.ApplyBaseDamage(BattleSide.Ally, 50);
