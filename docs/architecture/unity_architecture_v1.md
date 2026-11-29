@@ -97,6 +97,9 @@ Assets/
       UnitSpec.cs, IDamageable.cs, IBattleUnit.cs
       IBattlefield.cs, Battlefield.cs, CombatRules.cs
       StatModifiers.cs, StatResolver.cs
+      BattleClock.cs, BattleClockBehaviour.cs
+      WaveStep.cs, IWaveSchedule.cs, WaveSchedule.cs, WaveRunner.cs
+      ManaPool.cs, AbilitySpec.cs, AbilityRuntime.cs, RunModifiers.cs
       ProgressData.cs, ProgressRules.cs
       IClock.cs, IRandom.cs, IProgressStore.cs,
       IUnitSpawner.cs, IBattleEvents.cs
@@ -107,7 +110,9 @@ Assets/
         StageEconomyTests.cs, BattleStateTests.cs, BaseTargetTests.cs,
         UnitRuntimeTests.cs, UnitDefinitionTests.cs,
         BattlefieldTests.cs, CombatRulesTests.cs,
-        StatResolverTests.cs, ProgressRulesTests.cs
+        StatResolverTests.cs, ProgressRulesTests.cs,
+        BattleClockTests.cs, WaveRunnerTests.cs,
+        ManaPoolTests.cs, AbilityRuntimeTests.cs, RunModifiersTests.cs
     Data/                    DefenceGame.Data.asmdef
       UnitDefinition.cs, StageDefinition.cs, DifficultyDefinition.cs,
       WaveTable.cs, ModDefinition.cs                   (ScriptableObject)
@@ -115,6 +120,7 @@ Assets/
       UnitRuntime.cs, UnitState.cs, UnitAgent.cs,
       UnitFactory.cs, UnitView.cs, TrainingDummy.cs,
       IAttackBehavior.cs, MeleeAttackBehavior.cs,
+      WaveDirector.cs,
       BattleController.cs
       Tests/PlayMode/        DefenceGame.Tests.PlayMode.asmdef
         EconomyWiringTests.cs, UnitFactoryTests.cs, UnitAgentTests.cs,
@@ -142,6 +148,10 @@ Assets/
 | `IBattlefield` / `Battlefield` | 유닛 등록, 사거리 내 적/아군 질의 | 피해 계산, 표시 |
 | `CombatRules` | 피해·피해 감소·스플래시 (순수 함수) | 시간, 난수(주입) |
 | `StatResolver` | 기본 Spec × 난이도·업그레이드·모드 배율 | ScriptableObject 직접 참조 |
+| `BattleClock` | 일시정지·배속, DeltaTime/Elapsed 공급 | Unity `Time` 직접 참조 |
+| `WaveRunner` | 웨이브 시간표 → 소환 요청 | 프리팹, 진영 |
+| `ManaPool` / `AbilityRuntime` | 마나 회복·소비, 스킬 쿨다운 | 표시, 피해 적용 |
+| `RunModifiers` | 드래프트 누적 배율 | 데이터 에셋 |
 | `BattleState` | 진행/승패, HP 합계 | 씬 로딩, UI 텍스트 |
 | `ProgressRules` | 별점·난이도 해금 | 파일 저장, UI |
 | `BattleHudView` | 표시와 입력 전달 | 규칙 판정, 자원 차감 |
@@ -225,6 +235,40 @@ public interface IBattlefield {
 - **승리**: 제한 시간 생존 또는 적 기지 HP 0. **패배**: 아군 기지 HP 0. 무승부 없음.
 - **출력기 회수**: 유닛 사망 시 `QueueEmitterRecovery(emitterCost)` → 5초 뒤 복귀.
 
+### 시간·웨이브·마나 계약 (P1 준비)
+
+```csharp
+public interface IWaveSchedule {
+    IReadOnlyList<WaveStep> ScriptedWaves { get; }
+    string PeriodicUnitId { get; }
+    float BaseSpawnIntervalSeconds { get; }
+    string BossUnitId { get; }
+    float BossAtSeconds { get; }
+}
+
+public sealed class WaveRunner {
+    public void Tick(float elapsedSeconds, IUnitSpawner spawner);   // 스크립트/주기/보스
+}
+
+public sealed class BattleClock : IClock {
+    public void Pause(); public void Resume(); public void SetTimeScale(float scale);
+}
+
+public sealed class ManaPool { public bool TrySpend(int cost); public void Tick(float dt); }
+
+public sealed class AbilityRuntime {
+    public bool TryUse(ManaPool mana);   // 마나 차감 + 쿨다운 시작
+}
+
+public readonly struct RunModifiers {    // 드래프트 누적
+    public StatModifiers UnitModifiers { get; }
+    public float ManaRegenMultiplier { get; }
+    public RunModifiers WithDraft(StatModifiers unitModifiers, float manaRegenMultiplier = 1f);
+}
+```
+
+`BattleClockBehaviour`가 프레임마다 `BattleClock`을 진행시키고, `BattleController`·`StageEconomyBehaviour`·`UnitAgent`·`WaveDirector`가 같은 `IClock.DeltaTime`을 사용한다. 일시정지·배속은 `BattleClock`만 건드리면 된다.
+
 데이터는 Core의 불변 구조체로 넘긴다. **Core가 ScriptableObject를 직접 참조하지 않는다.**
 
 ```csharp
@@ -295,6 +339,9 @@ public readonly struct UnitSpec {
 9. 피해 감소·스플래시 계산
 10. 난이도·업그레이드 배율 적용
 11. 별점 계산과 난이도 해금
+12. 일시정지 중 시간이 멈추고, 재개하면 다시 흐른다
+13. 웨이브 스크립트/주기/보스가 각각 한 번만 소환된다
+14. 마나 소비·쿨다운·회복
 
 추가 예정:
 - 웨이브 시간표가 제한 시간 이후에도 반복된다
@@ -413,12 +460,13 @@ unity build "<project>" --target Android `
 | 저장 v2 + JSON 어댑터 | 완료 | `Core/ProgressData.cs`, `Bootstrap/JsonProgressStore.cs` |
 | 별점·난이도 해금 규칙 | 완료 | `Core/ProgressRules.cs` |
 | UI 코드 바인딩 결정 | 완료(가이드 반영) | `DEVELOPMENT_GUIDE.md` 2장 4항 |
-| 웨이브 실행기(`WaveDirector`) | 미착수 | 다음 단계 |
-| 마나·스킬·드래프트 실행 | 미착수 | 다음 단계 |
+| 전투 시간(일시정지·배속) | 완료 | `Core/BattleClock.cs`, `BattleClockBehaviour.cs` |
+| 웨이브 실행기 | 완료(스폰 어댑터·데이터 미착수) | `Core/WaveRunner.cs`, `Units/WaveDirector.cs` |
+| 마나·스킬·드래프트 | 계약 완료 / 실행·UI 미착수 | `Core/ManaPool.cs`, `AbilityRuntime.cs`, `RunModifiers.cs` |
 | 내러티브/호위 신호 | 미착수 | 다음 단계 |
 | 콘텐츠 수치·에셋 | 미착수 | 기획/구현 담당 |
 
-검증: EditMode **46/46**, PlayMode **18/18**, 컴파일 에러 0.
+검증: EditMode **68/68**, PlayMode **19/19**, 컴파일 에러 0.
 
 ---
 
@@ -440,8 +488,9 @@ unity build "<project>" --target Android `
 - [x] 게임 asmdef 6개 + 규칙 클래스가 UnityEngine을 참조하지 않는지 확인
 - [x] 소환(즉시+쿨다운)·승패(생존)·전장 질의·배율·저장 v2 계약
 - [x] UI는 프리팹 + 코드 바인딩 규칙을 가이드에 명시
-- [ ] `WaveDirector` + 스테이지 1 웨이브 데이터
-- [ ] `IClock`을 배틀 루프에 주입 (일시정지·배속·드래프트 정지)
+- [x] `BattleClock` 주입 (일시정지·배속), `WaveRunner` 실행기
+- [x] 마나·스킬·드래프트 계약 (`ManaPool`, `AbilityRuntime`, `RunModifiers`)
+- [ ] 적 스포너 어댑터 + 스테이지 1 웨이브 데이터
 - [ ] 아군 4종 / 적 5종 프리팹·에셋 (구현 담당)
 - [ ] 마나·스킬·드래프트 UI (구현 담당)
 - [ ] 내러티브(VN/저널)·호위 신호 (구현 담당)
