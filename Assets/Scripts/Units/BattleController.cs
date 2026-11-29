@@ -1,0 +1,153 @@
+using System.Collections.Generic;
+using DefenceGame.Core;
+using DefenceGame.Data;
+using UnityEngine;
+
+namespace DefenceGame.Units
+{
+    /// <summary>
+    /// 전투 한 판의 진행을 담당한다.
+    /// 소환은 "비용 차감 → 즉시 생성 → 카드 쿨다운" 순서이며, 유닛 사망 시 출력기를 회수 대기열에 넣는다.
+    /// </summary>
+    public sealed class BattleController : MonoBehaviour
+    {
+        private const float AllySpawnX = -5f;
+        private const float DefaultEnemyStopX = 5f;
+        private const int AllyLane = 0;
+
+        private readonly Dictionary<string, UnitDefinition> _definitions = new Dictionary<string, UnitDefinition>();
+        private readonly List<UnitAgent> _agents = new List<UnitAgent>();
+
+        private StageEconomyBehaviour _economy;
+        private BattleState _battleState;
+        private UnitFactory _factory;
+        private IBattlefield _battlefield;
+        private IClock _clock;
+        private BaseTarget _enemyBase;
+        private IDamageable _enemyTarget;
+        private float _enemyStopX = DefaultEnemyStopX;
+        private StatModifiers _modifiers = StatModifiers.Identity;
+
+        public BattleState State => _battleState;
+        public IReadOnlyList<UnitAgent> Agents => _agents;
+
+        /// <summary>현재 배율이 적용된 병종 수치. UI는 이 값을 읽기만 한다.</summary>
+        public IEnumerable<UnitSpec> Specs
+        {
+            get
+            {
+                foreach (UnitDefinition definition in _definitions.Values)
+                {
+                    yield return StatResolver.Resolve(definition.ToSpec(), _modifiers);
+                }
+            }
+        }
+
+        public void Initialize(
+            StageEconomyBehaviour economy,
+            BattleState battleState,
+            UnitFactory factory,
+            IBattlefield battlefield,
+            IClock clock = null)
+        {
+            _economy = economy;
+            _battleState = battleState;
+            _factory = factory;
+            _battlefield = battlefield;
+            _clock = clock;
+
+            _enemyBase = new BaseTarget(battleState, BattleSide.Enemy, DefaultEnemyStopX);
+            _enemyTarget = _enemyBase;
+            _enemyStopX = DefaultEnemyStopX;
+        }
+
+        /// <summary>난이도·업그레이드·드래프트 배율을 적용한다.</summary>
+        public void ConfigureModifiers(StatModifiers modifiers)
+        {
+            _modifiers = modifiers;
+        }
+
+        public void RegisterDefinition(UnitDefinition definition)
+        {
+            if (definition == null)
+            {
+                return;
+            }
+
+            _definitions[definition.UnitId] = definition;
+        }
+
+        public void SetEnemyTarget(IDamageable target, float enemyStopX)
+        {
+            _enemyTarget = target;
+            _enemyStopX = enemyStopX;
+        }
+
+        public bool TryDeploy(string unitId)
+        {
+            if (_economy == null || !_definitions.TryGetValue(unitId, out UnitDefinition definition))
+            {
+                return false;
+            }
+
+            UnitSpec spec = StatResolver.Resolve(definition.ToSpec(), _modifiers);
+            if (!_economy.TryDeploy(spec.Id, spec.MaterialCost, spec.EmitterCost, spec.CooldownSeconds))
+            {
+                return false;
+            }
+
+            SpawnAlly(definition.Prefab, spec);
+            return true;
+        }
+
+        private void SpawnAlly(GameObject prefab, UnitSpec spec)
+        {
+            if (_factory == null)
+            {
+                return;
+            }
+
+            UnitAgent agent = _factory.Spawn(
+                spec,
+                prefab,
+                new Vector3(AllySpawnX, 0f, 0f),
+                BattleSide.Ally,
+                AllyLane,
+                _enemyStopX,
+                _enemyTarget,
+                _battlefield,
+                null,
+                transform,
+                _clock);
+
+            _agents.Add(agent);
+            agent.Died += HandleAgentDied;
+        }
+
+        private void HandleAgentDied(UnitAgent agent)
+        {
+            agent.Died -= HandleAgentDied;
+            _agents.Remove(agent);
+            _economy?.QueueEmitterRecovery(agent.Runtime.Spec.EmitterCost);
+        }
+
+        private void Update()
+        {
+            float deltaTime = _clock != null ? _clock.DeltaTime : Time.deltaTime;
+            _battleState?.Tick(deltaTime);
+        }
+
+        private void OnDestroy()
+        {
+            for (int i = 0; i < _agents.Count; i++)
+            {
+                if (_agents[i] != null)
+                {
+                    _agents[i].Died -= HandleAgentDied;
+                }
+            }
+
+            _agents.Clear();
+        }
+    }
+}

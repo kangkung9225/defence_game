@@ -1,0 +1,134 @@
+using System;
+using System.Collections;
+using DefenceGame.Core;
+using DefenceGame.Data;
+using DefenceGame.Units;
+using NUnit.Framework;
+using UnityEngine;
+using UnityEngine.TestTools;
+
+namespace DefenceGame.Tests.PlayMode
+{
+    public class BattleControllerTests
+    {
+        private const string Warrior = "warrior";
+
+        private sealed class Fixture : IDisposable
+        {
+            public GameObject EconomyHost;
+            public GameObject FactoryHost;
+            public GameObject ControllerHost;
+            public GameObject Prefab;
+            public StageEconomyBehaviour Economy;
+            public UnitFactory Factory;
+            public BattleController Controller;
+            public UnitDefinition Definition;
+            public BattleState State;
+            public Battlefield Field;
+
+            public void Dispose()
+            {
+                UnityEngine.Object.Destroy(ControllerHost);
+                UnityEngine.Object.Destroy(FactoryHost);
+                UnityEngine.Object.Destroy(EconomyHost);
+                UnityEngine.Object.Destroy(Prefab);
+                UnityEngine.Object.Destroy(Definition);
+            }
+        }
+
+        private static Fixture Create(int enemyBaseHp = 1200, UnitSpec? spec = null)
+        {
+            var fixture = new Fixture();
+
+            fixture.EconomyHost = new GameObject("Economy");
+            fixture.Economy = fixture.EconomyHost.AddComponent<StageEconomyBehaviour>();
+
+            fixture.Prefab = new GameObject("WarriorPrefab");
+            fixture.Prefab.AddComponent<UnitView>();
+
+            fixture.Definition = ScriptableObject.CreateInstance<UnitDefinition>();
+            fixture.Definition.Configure(
+                spec ?? new UnitSpec(Warrior, 100, 10, 1.2f, 0.5f, 2f, 20, 1, 3.6f),
+                fixture.Prefab);
+
+            fixture.FactoryHost = new GameObject("Factory");
+            fixture.Factory = fixture.FactoryHost.AddComponent<UnitFactory>();
+
+            fixture.ControllerHost = new GameObject("Battle");
+            fixture.Controller = fixture.ControllerHost.AddComponent<BattleController>();
+
+            fixture.State = new BattleState(allyBaseHp: 1200, enemyBaseHp: enemyBaseHp, durationSeconds: 60f);
+            fixture.Field = new Battlefield();
+            fixture.Controller.Initialize(fixture.Economy, fixture.State, fixture.Factory, fixture.Field);
+            fixture.Controller.RegisterDefinition(fixture.Definition);
+
+            return fixture;
+        }
+
+        [UnityTest]
+        public IEnumerator TryDeploy_SpawnsImmediatelyAndChargesCost()
+        {
+            Fixture fixture = Create();
+            float materialBefore = fixture.Economy.Economy.Material;
+            int emittersBefore = fixture.Economy.Economy.AvailableEmitters;
+
+            bool deployed = fixture.Controller.TryDeploy(Warrior);
+
+            Assert.That(deployed, Is.True);
+            Assert.That(fixture.Controller.Agents.Count, Is.EqualTo(1), "소환은 같은 프레임에 일어나야 합니다.");
+            Assert.That(fixture.Economy.Economy.Material, Is.LessThan(materialBefore));
+            Assert.That(fixture.Economy.Economy.AvailableEmitters, Is.EqualTo(emittersBefore - 1));
+            Assert.That(fixture.Economy.Economy.IsDeployable(Warrior), Is.False, "소환 직후 카드는 쿨다운이어야 합니다.");
+
+            fixture.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator TryDeploy_DuringCooldown_IsRejected()
+        {
+            Fixture fixture = Create();
+            fixture.Controller.TryDeploy(Warrior);
+            float materialAfterFirst = fixture.Economy.Economy.Material;
+
+            bool second = fixture.Controller.TryDeploy(Warrior);
+
+            Assert.That(second, Is.False);
+            Assert.That(fixture.Controller.Agents.Count, Is.EqualTo(1));
+            Assert.That(fixture.Economy.Economy.Material, Is.EqualTo(materialAfterFirst).Within(0.0001f));
+
+            fixture.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator TryDeploy_UnknownUnit_ReturnsFalse()
+        {
+            Fixture fixture = Create();
+
+            Assert.That(fixture.Controller.TryDeploy("unknown"), Is.False);
+            Assert.That(fixture.Controller.Agents.Count, Is.EqualTo(0));
+
+            fixture.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Deploy_AttacksEnemyBase_AndWins()
+        {
+            Fixture fixture = Create(
+                enemyBaseHp: 10,
+                spec: new UnitSpec(Warrior, 100, 10, 20f, 0.2f, 20f, 20, 1, 3.6f));
+
+            Assert.That(fixture.Controller.TryDeploy(Warrior), Is.True);
+
+            yield return new WaitForSeconds(0.3f);
+
+            Assert.That(fixture.State.IsFinished, Is.True, "기지 HP가 0이면 전투가 끝나야 합니다.");
+            Assert.That(fixture.State.Result.Outcome, Is.EqualTo(BattleOutcome.Victory));
+
+            fixture.Dispose();
+            yield return null;
+        }
+    }
+}

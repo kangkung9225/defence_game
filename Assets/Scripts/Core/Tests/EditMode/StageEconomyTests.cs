@@ -1,0 +1,134 @@
+using DefenceGame.Core.Economy;
+using NUnit.Framework;
+
+namespace DefenceGame.Tests.EditMode
+{
+    public class StageEconomyTests
+    {
+        private const string Warrior = "warrior";
+        private const string Archer = "archer";
+        private const int WarriorCost = 20;
+        private const int WarriorEmitterCost = 1;
+        private const float WarriorCooldown = 3.6f;
+
+        private static StageEconomy Create()
+        {
+            return new StageEconomy(new EconomyConfig());
+        }
+
+        [Test]
+        public void Tick_OneSecond_AddsFiveMaterial()
+        {
+            StageEconomy economy = Create();
+
+            economy.Tick(1f);
+
+            Assert.That(economy.Material, Is.EqualTo(155f).Within(0.0001f));
+        }
+
+        [Test]
+        public void TryDeploy_DeductsImmediatelyAndStartsCooldown()
+        {
+            StageEconomy economy = Create();
+
+            bool deployed = economy.TryDeploy(Warrior, WarriorCost, WarriorEmitterCost, WarriorCooldown);
+
+            Assert.That(deployed, Is.True);
+            Assert.That(economy.Material, Is.EqualTo(130f).Within(0.0001f));
+            Assert.That(economy.AvailableEmitters, Is.EqualTo(8));
+            Assert.That(economy.IsDeployable(Warrior), Is.False);
+            Assert.That(economy.GetCooldownRemaining(Warrior), Is.EqualTo(WarriorCooldown).Within(0.0001f));
+        }
+
+        [Test]
+        public void TryDeploy_DuringCooldown_IsRejectedWithoutCharge()
+        {
+            StageEconomy economy = Create();
+            economy.TryDeploy(Warrior, WarriorCost, WarriorEmitterCost, WarriorCooldown);
+            float materialAfterFirst = economy.Material;
+            int emittersAfterFirst = economy.AvailableEmitters;
+
+            bool second = economy.TryDeploy(Warrior, WarriorCost, WarriorEmitterCost, WarriorCooldown);
+
+            Assert.That(second, Is.False);
+            Assert.That(economy.Material, Is.EqualTo(materialAfterFirst).Within(0.0001f));
+            Assert.That(economy.AvailableEmitters, Is.EqualTo(emittersAfterFirst));
+        }
+
+        [Test]
+        public void TryDeploy_AfterCooldown_IsAllowedAgain()
+        {
+            StageEconomy economy = Create();
+            economy.TryDeploy(Warrior, WarriorCost, WarriorEmitterCost, WarriorCooldown);
+
+            economy.Tick(WarriorCooldown + 0.1f);
+
+            Assert.That(economy.IsDeployable(Warrior), Is.True);
+            Assert.That(economy.TryDeploy(Warrior, WarriorCost, WarriorEmitterCost, WarriorCooldown), Is.True);
+        }
+
+        [Test]
+        public void TryDeploy_WithoutMaterial_IsRejected()
+        {
+            StageEconomy economy = Create();
+
+            bool deployed = economy.TryDeploy(Warrior, 9999, WarriorEmitterCost, WarriorCooldown);
+
+            Assert.That(deployed, Is.False);
+            Assert.That(economy.AvailableEmitters, Is.EqualTo(9), "실패한 소환은 출력기를 잡지 않아야 합니다.");
+            Assert.That(economy.IsDeployable(Warrior), Is.True);
+        }
+
+        [Test]
+        public void TryDeploy_WithoutAvailableEmitters_IsRejected()
+        {
+            var config = new EconomyConfig { InitialEmitters = 1 };
+            var economy = new StageEconomy(config);
+
+            economy.TryDeploy(Warrior, 0, 1, WarriorCooldown);
+            bool second = economy.TryDeploy(Archer, 0, 2, 5.5f);
+
+            Assert.That(second, Is.False);
+        }
+
+        [Test]
+        public void EmitterCraft_CompletesAfterConfiguredSeconds()
+        {
+            StageEconomy economy = Create();
+            Assert.That(economy.TryStartEmitterCraft(), Is.True);
+
+            economy.Tick(7.9f);
+            Assert.That(economy.IsCraftingEmitter, Is.True);
+
+            economy.Tick(0.2f);
+            Assert.That(economy.IsCraftingEmitter, Is.False);
+            Assert.That(economy.TotalEmitters, Is.EqualTo(10));
+            Assert.That(economy.AvailableEmitters, Is.EqualTo(10));
+        }
+
+        [Test]
+        public void QueueEmitterRecovery_ReturnsAfterFiveSeconds()
+        {
+            StageEconomy economy = Create();
+            Assert.That(economy.TryDeploy(Warrior, 0, 1, WarriorCooldown), Is.True);
+            economy.QueueEmitterRecovery(1);
+
+            economy.Tick(4.9f);
+            Assert.That(economy.AvailableEmitters, Is.EqualTo(8));
+
+            economy.Tick(0.2f);
+            Assert.That(economy.AvailableEmitters, Is.EqualTo(9));
+        }
+
+        [Test]
+        public void RecoveringEmitters_AreCountedAsUnavailable()
+        {
+            StageEconomy economy = Create();
+            economy.TryDeploy(Warrior, 0, 2, WarriorCooldown);
+            economy.QueueEmitterRecovery(2);
+
+            Assert.That(economy.RecoveringEmitters, Is.EqualTo(2));
+            Assert.That(economy.AvailableEmitters, Is.EqualTo(7));
+        }
+    }
+}

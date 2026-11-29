@@ -1,0 +1,19 @@
+{
+    "name": "DefenceGame.Bootstrap",
+    "rootNamespace": "DefenceGame.Bootstrap",
+    "references": [
+        "DefenceGame.Core",
+        "DefenceGame.Data",
+        "DefenceGame.Units",
+        "DefenceGame.UI"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
