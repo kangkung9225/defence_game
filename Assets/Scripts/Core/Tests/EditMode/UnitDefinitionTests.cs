@@ -46,7 +46,7 @@ namespace DefenceGame.Tests.EditMode
         {
             UnitDefinition definition = CreateDefinition();
             var serialized = new SerializedObject(definition);
-            serialized.FindProperty("hp").intValue = 0;
+            serialized.FindProperty("_hp").intValue = 0;
             serialized.ApplyModifiedPropertiesWithoutUndo();
 
             Assert.Throws<ArgumentOutOfRangeException>(() => definition.ToSpec());

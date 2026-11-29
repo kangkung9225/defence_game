@@ -11,21 +11,21 @@ namespace DefenceGame.Bootstrap
     [DisallowMultipleComponent]
     public sealed class CompositionRoot : MonoBehaviour
     {
-        [SerializeField] private StageEconomyBehaviour economyBehaviour;
+        [SerializeField] private StageEconomyBehaviour _economyBehaviour;
 
-        public StageEconomyBehaviour EconomyBehaviour => economyBehaviour;
-        public StageEconomy Economy => economyBehaviour != null ? economyBehaviour.Economy : null;
+        public StageEconomyBehaviour EconomyBehaviour => _economyBehaviour;
+        public StageEconomy Economy => _economyBehaviour != null ? _economyBehaviour.Economy : null;
 
         private void Awake()
         {
-            if (economyBehaviour == null)
+            if (_economyBehaviour == null)
             {
-                economyBehaviour = GetComponent<StageEconomyBehaviour>();
+                _economyBehaviour = GetComponent<StageEconomyBehaviour>();
             }
 
-            if (economyBehaviour == null)
+            if (_economyBehaviour == null)
             {
-                economyBehaviour = gameObject.AddComponent<StageEconomyBehaviour>();
+                _economyBehaviour = gameObject.AddComponent<StageEconomyBehaviour>();
             }
         }
     }

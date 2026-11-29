@@ -17,7 +17,7 @@ namespace DefenceGame.Tests.PlayMode
         }
 
         [UnityTest]
-        public IEnumerator Spawn_InstantiatesPrefabAndBindsSpec()
+        public IEnumerator SpawnView_InstantiatesPrefabAndBindsSpec()
         {
             var prefab = new GameObject("WarriorPrefab");
             prefab.AddComponent<UnitView>();
@@ -28,7 +28,7 @@ namespace DefenceGame.Tests.PlayMode
             var host = new GameObject("FactoryHost");
             var factory = host.AddComponent<UnitFactory>();
 
-            UnitView view = factory.Spawn(definition, new Vector3(3f, 0f, 0f), host.transform);
+            UnitView view = factory.SpawnView(definition, new Vector3(3f, 0f, 0f), host.transform);
 
             yield return null;
 
@@ -45,7 +45,7 @@ namespace DefenceGame.Tests.PlayMode
         }
 
         [Test]
-        public void Spawn_WithoutPrefab_Throws()
+        public void SpawnView_WithoutPrefab_Throws()
         {
             UnitDefinition definition = ScriptableObject.CreateInstance<UnitDefinition>();
             definition.Configure(SampleSpec());
@@ -53,7 +53,7 @@ namespace DefenceGame.Tests.PlayMode
             var host = new GameObject("FactoryHost");
             var factory = host.AddComponent<UnitFactory>();
 
-            Assert.Throws<InvalidOperationException>(() => factory.Spawn(definition, Vector3.zero));
+            Assert.Throws<InvalidOperationException>(() => factory.SpawnView(definition, Vector3.zero));
 
             UnityEngine.Object.DestroyImmediate(host);
             UnityEngine.Object.DestroyImmediate(definition);

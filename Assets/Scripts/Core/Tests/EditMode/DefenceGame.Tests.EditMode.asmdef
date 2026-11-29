@@ -5,7 +5,8 @@
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner",
         "DefenceGame.Core",
-        "DefenceGame.Data"
+        "DefenceGame.Data",
+        "DefenceGame.Units"
     ],
     "includePlatforms": [
         "Editor"

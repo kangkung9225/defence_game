@@ -1,4 +1,5 @@
 using System;
+using DefenceGame.Core;
 using DefenceGame.Data;
 using UnityEngine;
 
@@ -10,7 +11,29 @@ namespace DefenceGame.Units
     /// </summary>
     public sealed class UnitFactory : MonoBehaviour
     {
-        public UnitView Spawn(UnitDefinition definition, Vector3 position, Transform parent = null)
+        /// <summary>전투까지 포함한 유닛을 만든다. 현재 수직 슬라이스의 기본 경로.</summary>
+        public UnitAgent Spawn(
+            UnitDefinition definition,
+            Vector3 position,
+            BattleSide side,
+            int lane,
+            float enemyStopX,
+            IDamageable target,
+            Transform parent = null)
+        {
+            UnitView view = SpawnView(definition, position, parent);
+            UnitAgent agent = view.GetComponent<UnitAgent>();
+            if (agent == null)
+            {
+                agent = view.gameObject.AddComponent<UnitAgent>();
+            }
+
+            agent.Initialize(definition.ToSpec(), side, lane, position.x, enemyStopX, target);
+            return agent;
+        }
+
+        /// <summary>표현만 필요한 경우(프리뷰·테스트)에 사용한다.</summary>
+        public UnitView SpawnView(UnitDefinition definition, Vector3 position, Transform parent = null)
         {
             if (definition == null)
             {

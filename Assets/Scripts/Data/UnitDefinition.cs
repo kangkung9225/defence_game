@@ -10,37 +10,47 @@ namespace DefenceGame.Data
     [CreateAssetMenu(menuName = "DefenceGame/Unit Definition", fileName = "UnitDefinition")]
     public sealed class UnitDefinition : ScriptableObject
     {
+        private const string DefaultUnitId = "warrior";
+        private const int DefaultHp = 100;
+        private const int DefaultAttack = 10;
+        private const float DefaultRange = 1.2f;
+        private const float DefaultAttackInterval = 1f;
+        private const float DefaultMoveSpeed = 1f;
+        private const int DefaultMaterialCost = 20;
+        private const int DefaultEmitterCost = 1;
+        private const float DefaultTrainingSeconds = 4f;
+
         [Header("Identity")]
-        [SerializeField] private string unitId = "warrior";
-        [SerializeField] private GameObject prefab;
+        [SerializeField] private string _unitId = DefaultUnitId;
+        [SerializeField] private GameObject _prefab;
 
         [Header("Stats")]
-        [SerializeField, Min(1)] private int hp = 100;
-        [SerializeField, Min(0)] private int attack = 10;
-        [SerializeField, Min(0.1f)] private float range = 1.2f;
-        [SerializeField, Min(0.1f)] private float attackInterval = 1f;
-        [SerializeField, Min(0f)] private float moveSpeed = 1f;
+        [SerializeField, Min(1)] private int _hp = DefaultHp;
+        [SerializeField, Min(0)] private int _attack = DefaultAttack;
+        [SerializeField, Min(0.1f)] private float _range = DefaultRange;
+        [SerializeField, Min(0.1f)] private float _attackInterval = DefaultAttackInterval;
+        [SerializeField, Min(0f)] private float _moveSpeed = DefaultMoveSpeed;
 
         [Header("Economy")]
-        [SerializeField, Min(0)] private int materialCost = 20;
-        [SerializeField, Min(0)] private int emitterCost = 1;
-        [SerializeField, Min(0f)] private float trainingSeconds = 4f;
+        [SerializeField, Min(0)] private int _materialCost = DefaultMaterialCost;
+        [SerializeField, Min(0)] private int _emitterCost = DefaultEmitterCost;
+        [SerializeField, Min(0f)] private float _trainingSeconds = DefaultTrainingSeconds;
 
-        public string UnitId => unitId;
-        public GameObject Prefab => prefab;
+        public string UnitId => _unitId;
+        public GameObject Prefab => _prefab;
 
         public UnitSpec ToSpec()
         {
             return new UnitSpec(
-                unitId,
-                hp,
-                attack,
-                range,
-                attackInterval,
-                moveSpeed,
-                materialCost,
-                emitterCost,
-                trainingSeconds);
+                _unitId,
+                _hp,
+                _attack,
+                _range,
+                _attackInterval,
+                _moveSpeed,
+                _materialCost,
+                _emitterCost,
+                _trainingSeconds);
         }
 
         /// <summary>
@@ -49,23 +59,23 @@ namespace DefenceGame.Data
         /// </summary>
         public void Configure(UnitSpec spec, GameObject unitPrefab = null)
         {
-            unitId = spec.Id;
-            hp = spec.Hp;
-            attack = spec.Attack;
-            range = spec.Range;
-            attackInterval = spec.AttackInterval;
-            moveSpeed = spec.MoveSpeed;
-            materialCost = spec.MaterialCost;
-            emitterCost = spec.EmitterCost;
-            trainingSeconds = spec.TrainingSeconds;
-            prefab = unitPrefab;
+            _unitId = spec.Id;
+            _hp = spec.Hp;
+            _attack = spec.Attack;
+            _range = spec.Range;
+            _attackInterval = spec.AttackInterval;
+            _moveSpeed = spec.MoveSpeed;
+            _materialCost = spec.MaterialCost;
+            _emitterCost = spec.EmitterCost;
+            _trainingSeconds = spec.TrainingSeconds;
+            _prefab = unitPrefab;
         }
 
         private void OnValidate()
         {
-            if (string.IsNullOrWhiteSpace(unitId))
+            if (string.IsNullOrWhiteSpace(_unitId))
             {
-                unitId = name;
+                _unitId = name;
             }
         }
     }

@@ -77,39 +77,43 @@ Bootstrap ──┬──▶ Units ──┬──▶ Data ──▶ Core
 
 > **Core는 UnityEngine을 참조할 수 있다.** 팀 체크리스트대로 MonoBehaviour 매니저(`StageEconomyBehaviour` 등)가 Core에 살기 때문이다.
 > 대신 **규칙 클래스는 UnityEngine을 쓰지 않는다**는 규칙을 리뷰로 지킨다. `StageEconomy`가 그 예다. 이 규칙 덕분에 EditMode 테스트가 빠르게 돈다.
-> (기계적 강제가 필요해지면 나중에 `Core/Rules`를 별도 asmdef로 떼어내면 된다. 지금은 폴더를 늘리지 않는다.)
+> (규칙 전용 asmdef가 필요해지면 팀 합의 후 Core 내부에 추가한다. 지금은 폴더를 늘리지 않는다.)
 
 ---
 
-## 4. 폴더 / asmdef 구조 — 팀이 정한 폴더는 그대로
+## 4. 폴더 / asmdef 구조 — DEVELOPMENT_GUIDE 표준 준수
 
-**기존 폴더의 이름·위치를 바꾸지 않는다.** `Core`, `Data`, `Units`, `UI`, `Audio`, `Prefabs`, `Scenes`, `Sprites`는 그대로 두고, 그 안에 asmdef와 파일만 넣는다.
-새로 생기는 것은 **`Assets/Tests`(Unity 표준 테스트 위치)** 와 **`Scripts` 루트의 asmdef·CompositionRoot 파일 2개**뿐이다. `Bootstrap`은 폴더가 아니라 파일이다.
+`DEVELOPMENT_GUIDE.md`의 디렉터리 표준을 그대로 따른다. **모든 파일은 `Assets/Scripts/{Core,Units,UI,Data}` 아래에만 둔다.**
+- 테스트: `Core/Tests/EditMode`(규칙 검증), `Units/Tests/PlayMode`(런타임 검증)
+- 조립 지점: `Core/Bootstrap/` — 표준의 "Core = 게임 루프·매니저"에 해당
+- `Assets/Tests`나 `Scripts` 루트 파일은 두지 않는다
 
 ```
 Assets/
   Scripts/
-    DefenceGame.Bootstrap.asmdef      [asmdef 신규] — Scripts 루트 파일 전용
-    CompositionRoot.cs                [신규]
-    Core/                    DefenceGame.Core.asmdef      [asmdef 신규]
+    Core/                    DefenceGame.Core.asmdef
       StageEconomy.cs, EconomyConfig.cs
-      UnitSpec.cs, BattleResult.cs
+      UnitSpec.cs, BattleResult.cs, IDamageable.cs
       IClock.cs, IRandom.cs, IProgressStore.cs,
       IUnitSpawner.cs, IBattleEvents.cs
-      StageEconomyBehaviour.cs        (PR #17 파일을 여기로 — MonoBehaviour 어댑터)
-    Data/                    DefenceGame.Data.asmdef      [asmdef 신규]
-      UnitDefinition.cs, StageConfig.cs, WaveTable.cs      (ScriptableObject)
-    Units/                   DefenceGame.Units.asmdef     [asmdef 신규]
-      BattleController.cs, UnitFactory.cs, UnitView.cs, WaveDirector.cs
-    UI/                      DefenceGame.UI.asmdef        [asmdef 신규]
+      StageEconomyBehaviour.cs        (MonoBehaviour 어댑터)
+      Bootstrap/             DefenceGame.Bootstrap.asmdef
+        CompositionRoot.cs
+      Tests/EditMode/        DefenceGame.Tests.EditMode.asmdef
+        StageEconomyTests.cs, UnitDefinitionTests.cs, UnitRuntimeTests.cs
+    Data/                    DefenceGame.Data.asmdef
+      UnitDefinition.cs, StageConfig.cs, WaveTable.cs   (ScriptableObject)
+    Units/                   DefenceGame.Units.asmdef
+      UnitRuntime.cs, UnitState.cs, UnitAgent.cs,
+      UnitFactory.cs, UnitView.cs, TrainingDummy.cs
+      Tests/PlayMode/        DefenceGame.Tests.PlayMode.asmdef
+        EconomyWiringTests.cs, UnitFactoryTests.cs, UnitAgentTests.cs
+    UI/                      DefenceGame.UI.asmdef
       BattleHudView.cs, LobbyView.cs, ResultView.cs
-  Tests/                     [폴더 신규 — Unity 표준]
-    EditMode/                DefenceGame.Tests.EditMode.asmdef
-    PlayMode/                DefenceGame.Tests.PlayMode.asmdef
   Audio/  Data/  Prefabs/  Scenes/  Settings/  Sprites/    (기존 그대로)
 ```
 
-> `Assets/Data`는 **ScriptableObject 에셋** 위치, `Assets/Scripts/Data`는 **정의 코드** 위치다. 이름이 같아 헷갈리므로 리뷰에서 "에셋 Data / 코드 Data"로 부른다.
+> `Assets/Data`는 **정적 데이터 파일** 위치, `Assets/Scripts/Data`는 **ScriptableObject 정의 코드** 위치다. 이름이 같아 헷갈리므로 리뷰에서 "에셋 Data / 코드 Data"로 부른다.
 
 **폴더 = 어셈블리 = 소유자.** 팀원이 늘어나면 asmdef 단위로 담당을 나눈다.
 
@@ -303,6 +307,19 @@ public readonly struct UnitSpec {
 1. "Core는 UnityEngine을 모르는 순수 C#으로 두고, asmdef로 이 규칙을 강제합니다."
 2. "모든 수치는 ScriptableObject로 빼서, 밸런싱은 코드 수정 없이 합니다."
 3. "객체 조립은 Bootstrap 한 곳에서만 하고, 나머지는 이벤트로 연결합니다."
+
+---
+
+## 새 유닛 추가하는 법 (코드 수정 없이)
+
+1. `Assets/Data`에서 우클릭 → **Create → DefenceGame → Unit Definition** 으로 에셋 생성
+2. `unitId`, HP·공격력·사거리·공격주기·이동속도·재료/출력기 비용·훈련시간 입력
+3. 프리팹을 `Assets/Prefabs`에 만들고 `UnitView`만 붙인 뒤, 에셋의 `Prefab` 칸에 연결
+   - 스탯은 **프리팹이 아니라 에셋**에 둔다. 프리팹은 그림과 애니메이션만.
+4. 소환은 `UnitFactory.Spawn(definition, position, side, lane, enemyStopX, target, parent)`
+5. 밸런스 검증이 필요하면 `UnitDefinitionTests`에 수치 매핑 테스트 1개 추가
+
+> Core/Units 코드를 고칠 일이 생겼다면, 그건 "새 유닛"이 아니라 **새 규칙**이다. 먼저 아키텍처 담당과 상의한다.
 
 ---
 
