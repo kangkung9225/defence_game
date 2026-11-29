@@ -44,5 +44,11 @@ namespace DefenceGame.Data
                 _moveSpeedMultiplier,
                 _cooldownMultiplier);
         }
+
+        /// <summary>Core의 드래프트 규칙이 읽을 수 있는 형태로 변환한다.</summary>
+        public DraftOption ToDraftOption()
+        {
+            return new DraftOption(_id, ToStatModifiers());
+        }
     }
 }

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using DefenceGame.Core;
 using UnityEngine;
 
@@ -27,6 +28,9 @@ namespace DefenceGame.Data
         [SerializeField] private WaveTable _waveTable;
         [SerializeField] private DifficultyDefinition _defaultDifficulty;
 
+        [Header("Drafts")]
+        [SerializeField] private List<float> _draftTimesSeconds = new List<float>();
+
         public string StageId => _stageId;
         public string DisplayName => _displayName;
         public float DurationSeconds => _durationSeconds;
@@ -34,6 +38,7 @@ namespace DefenceGame.Data
         public int EnemyBaseHp => _enemyBaseHp;
         public WaveTable WaveTable => _waveTable;
         public DifficultyDefinition DefaultDifficulty => _defaultDifficulty;
+        public IReadOnlyList<float> DraftTimesSeconds => _draftTimesSeconds;
 
         public float DurationFor(DifficultyDefinition difficulty)
         {

@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using DefenceGame.Core;
 using DefenceGame.Core.Economy;
 using DefenceGame.Data;
@@ -16,8 +17,10 @@ namespace DefenceGame.Bootstrap
     {
         [SerializeField] private StageEconomyBehaviour _economyBehaviour;
         [SerializeField] private UnitDefinition[] _definitions;
+        [SerializeField] private UnitDefinition[] _enemyDefinitions;
         [SerializeField] private StageDefinition _stageDefinition;
         [SerializeField] private DifficultyDefinition _difficulty;
+        [SerializeField] private ModDefinition[] _draftPool;
 
         private BattleClockBehaviour _clockBehaviour;
 
@@ -27,6 +30,10 @@ namespace DefenceGame.Bootstrap
         public BattleController Controller { get; private set; }
         public BattleHudView Hud { get; private set; }
         public DeployBarView DeployBar { get; private set; }
+        public EnemySpawner Enemies { get; private set; }
+        public WaveDirector Waves { get; private set; }
+        public DraftService Drafts { get; private set; }
+        public DraftDirector DraftDirector { get; private set; }
         public IBattlefield Battlefield { get; private set; }
         public IProgressStore ProgressStore { get; private set; }
         public BattleClock Clock => _clockBehaviour != null ? _clockBehaviour.Clock : null;
@@ -43,6 +50,14 @@ namespace DefenceGame.Bootstrap
             if (DeployBar != null)
             {
                 DeployBar.Initialize(Economy, Controller.Specs);
+            }
+        }
+
+        public void RegisterEnemyDefinition(UnitDefinition definition)
+        {
+            if (Enemies != null)
+            {
+                Enemies.RegisterDefinition(definition);
             }
         }
 
@@ -95,6 +110,40 @@ namespace DefenceGame.Bootstrap
                 }
             }
 
+            Enemies = GetComponent<EnemySpawner>();
+            if (Enemies == null)
+            {
+                Enemies = gameObject.AddComponent<EnemySpawner>();
+            }
+
+            Enemies.Initialize(factory, Battlefield, BattleState, Clock);
+            DifficultyDefinition difficulty = ResolveDifficulty();
+            Enemies.ConfigureModifiers(difficulty != null ? difficulty.ToEnemyModifiers() : StatModifiers.Identity);
+
+            if (_enemyDefinitions != null)
+            {
+                foreach (UnitDefinition definition in _enemyDefinitions)
+                {
+                    if (definition != null)
+                    {
+                        Enemies.RegisterDefinition(definition);
+                    }
+                }
+            }
+
+            if (_stageDefinition != null && _stageDefinition.WaveTable != null)
+            {
+                Waves = GetComponent<WaveDirector>();
+                if (Waves == null)
+                {
+                    Waves = gameObject.AddComponent<WaveDirector>();
+                }
+
+                Waves.Initialize(_stageDefinition.WaveTable.ToSchedule(), Enemies, Clock);
+            }
+
+            CreateDrafts();
+
             Hud = GetComponent<BattleHudView>();
             if (Hud == null)
             {
@@ -121,6 +170,52 @@ namespace DefenceGame.Bootstrap
             }
         }
 
+        private void CreateDrafts()
+        {
+            if (_draftPool == null || _draftPool.Length < DraftService.DefaultChoicesPerDraft)
+            {
+                return;
+            }
+
+            if (_stageDefinition == null || _stageDefinition.DraftTimesSeconds.Count == 0)
+            {
+                return;
+            }
+
+            var options = new List<DraftOption>(_draftPool.Length);
+            foreach (ModDefinition mod in _draftPool)
+            {
+                if (mod != null)
+                {
+                    options.Add(mod.ToDraftOption());
+                }
+            }
+
+            if (options.Count < DraftService.DefaultChoicesPerDraft)
+            {
+                return;
+            }
+
+            Drafts = new DraftService(options, new SystemRandom());
+            DraftDirector = GetComponent<DraftDirector>();
+            if (DraftDirector == null)
+            {
+                DraftDirector = gameObject.AddComponent<DraftDirector>();
+            }
+
+            DraftDirector.Initialize(Drafts, Clock, _stageDefinition.DraftTimesSeconds);
+        }
+
+        private DifficultyDefinition ResolveDifficulty()
+        {
+            if (_difficulty != null)
+            {
+                return _difficulty;
+            }
+
+            return _stageDefinition != null ? _stageDefinition.DefaultDifficulty : null;
+        }
+
         private BattleState CreateBattleState()
         {
             if (_stageDefinition == null)
@@ -128,9 +223,7 @@ namespace DefenceGame.Bootstrap
                 return new BattleState();
             }
 
-            DifficultyDefinition difficulty = _difficulty != null
-                ? _difficulty
-                : _stageDefinition.DefaultDifficulty;
+            DifficultyDefinition difficulty = ResolveDifficulty();
 
             return new BattleState(
                 allyBaseHp: _stageDefinition.AllyBaseHp,
