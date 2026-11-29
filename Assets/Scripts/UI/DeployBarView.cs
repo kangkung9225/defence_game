@@ -25,17 +25,20 @@ namespace DefenceGame.UI
 
         private readonly Dictionary<string, Button> _buttons = new Dictionary<string, Button>();
         private readonly Dictionary<string, int> _costs = new Dictionary<string, int>();
+        private readonly Dictionary<string, int> _emitterCosts = new Dictionary<string, int>();
 
         private StageEconomy _economy;
+        private BattleState _battleState;
         private int _nextIndex;
 
         public event Action<string> DeployRequested;
 
         public int ButtonCount => _buttons.Count;
 
-        public void Initialize(StageEconomy economy, IEnumerable<UnitSpec> specs)
+        public void Initialize(StageEconomy economy, BattleState battleState, IEnumerable<UnitSpec> specs)
         {
             _economy = economy;
+            _battleState = battleState;
             EnsureCanvas();
 
             if (specs == null)
@@ -83,13 +86,22 @@ namespace DefenceGame.UI
                 return;
             }
 
+            bool battleEnded = _battleState != null && _battleState.IsFinished;
+
             foreach (KeyValuePair<string, int> entry in _costs)
             {
-                if (_buttons.TryGetValue(entry.Key, out Button button))
+                if (!_buttons.TryGetValue(entry.Key, out Button button))
                 {
-                    button.interactable = _economy.Material >= entry.Value &&
-                                          _economy.IsDeployable(entry.Key);
+                    continue;
                 }
+
+                bool hasEmitter = !_emitterCosts.TryGetValue(entry.Key, out int emitterCost) ||
+                                  _economy.AvailableEmitters >= emitterCost;
+
+                button.interactable = !battleEnded &&
+                                      _economy.Material >= entry.Value &&
+                                      hasEmitter &&
+                                      _economy.IsDeployable(entry.Key);
             }
         }
 
@@ -100,7 +112,13 @@ namespace DefenceGame.UI
                 return;
             }
 
-            var canvasObject = new GameObject(CanvasName, typeof(Canvas), typeof(CanvasScaler));
+            UiInputBootstrap.Ensure();
+
+            var canvasObject = new GameObject(
+                CanvasName,
+                typeof(Canvas),
+                typeof(CanvasScaler),
+                typeof(GraphicRaycaster));
             canvasObject.transform.SetParent(transform, false);
             Canvas canvas = canvasObject.GetComponent<Canvas>();
             canvas.renderMode = RenderMode.ScreenSpaceOverlay;
@@ -140,6 +158,7 @@ namespace DefenceGame.UI
 
             _buttons[unitId] = button;
             _costs[unitId] = spec.MaterialCost;
+            _emitterCosts[unitId] = spec.EmitterCost;
         }
 
         private static Text CreateLabel(Transform parent, UnitSpec spec)

@@ -107,5 +107,23 @@ namespace DefenceGame.Core
                 }
             }
         }
+
+        public void ForEachUnit(Action<IBattleUnit> action)
+        {
+            if (action == null)
+            {
+                throw new ArgumentNullException(nameof(action));
+            }
+
+            int count = _units.Count;
+            for (int i = 0; i < count; i++)
+            {
+                IBattleUnit unit = _units[i];
+                if (unit != null && unit.IsAlive)
+                {
+                    action(unit);
+                }
+            }
+        }
     }
 }

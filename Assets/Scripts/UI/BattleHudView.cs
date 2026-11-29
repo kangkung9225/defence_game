@@ -27,6 +27,11 @@ namespace DefenceGame.UI
         private Text _timerText;
         private Text _resultText;
 
+        private int _lastMaterial = int.MinValue;
+        private int _lastAllyHp = -1;
+        private int _lastEnemyHp = -1;
+        private int _lastRemainingSeconds = -1;
+
         public string MaterialDisplay => _materialText != null ? _materialText.text : string.Empty;
         public string BaseHpDisplay => _baseHpText != null ? _baseHpText.text : string.Empty;
         public string EnemyBaseDisplay => _enemyBaseText != null ? _enemyBaseText.text : string.Empty;
@@ -68,14 +73,34 @@ namespace DefenceGame.UI
                 return;
             }
 
-            _materialText.text = string.Format(MaterialFormat, _economy.Material);
-            _baseHpText.text = string.Format(BaseHpFormat, _battleState.AllyBaseHp, BattleState.DefaultAllyBaseHp);
-            _enemyBaseText.text = string.Format(EnemyBaseFormat, _battleState.EnemyBaseHp, BattleState.DefaultEnemyBaseHp);
+            int material = Mathf.RoundToInt(_economy.Material);
+            if (material != _lastMaterial)
+            {
+                _lastMaterial = material;
+                _materialText.text = string.Format(MaterialFormat, material);
+            }
+
+            if (_battleState.AllyBaseHp != _lastAllyHp)
+            {
+                _lastAllyHp = _battleState.AllyBaseHp;
+                _baseHpText.text = string.Format(BaseHpFormat, _lastAllyHp, _battleState.MaxAllyBaseHp);
+            }
+
+            if (_battleState.EnemyBaseHp != _lastEnemyHp)
+            {
+                _lastEnemyHp = _battleState.EnemyBaseHp;
+                _enemyBaseText.text = string.Format(EnemyBaseFormat, _lastEnemyHp, _battleState.MaxEnemyBaseHp);
+            }
 
             float remaining = Mathf.Max(0f, _battleState.Duration - _battleState.Elapsed);
-            int minutes = Mathf.FloorToInt(remaining / 60f);
-            int seconds = Mathf.FloorToInt(remaining % 60f);
-            _timerText.text = string.Format(TimerFormat, minutes, seconds);
+            int remainingSeconds = Mathf.FloorToInt(remaining);
+            if (remainingSeconds != _lastRemainingSeconds)
+            {
+                _lastRemainingSeconds = remainingSeconds;
+                int minutes = remainingSeconds / 60;
+                int seconds = remainingSeconds % 60;
+                _timerText.text = string.Format(TimerFormat, minutes, seconds);
+            }
         }
 
         private void HandleFinished(BattleResult result)

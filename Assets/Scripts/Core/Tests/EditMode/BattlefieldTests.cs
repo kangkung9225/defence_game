@@ -107,5 +107,21 @@ namespace DefenceGame.Tests.EditMode
             Assert.That(field.Count, Is.EqualTo(0));
             Assert.That(field.FindNearestEnemy(BattleSide.Ally, 0f, 10f), Is.Null);
         }
+
+        [Test]
+        public void ForEachUnit_VisitsOnlyLivingUnits()
+        {
+            var field = new Battlefield();
+            field.Register(new ProbeUnit(1f, 10, BattleSide.Enemy));
+            field.Register(new ProbeUnit(2f, 10, BattleSide.Ally));
+            var dead = new ProbeUnit(3f, 10, BattleSide.Enemy);
+            dead.ApplyDamage(10);
+            field.Register(dead);
+
+            int visited = 0;
+            field.ForEachUnit(_ => visited++);
+
+            Assert.That(visited, Is.EqualTo(2));
+        }
     }
 }

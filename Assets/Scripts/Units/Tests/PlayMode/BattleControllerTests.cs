@@ -118,7 +118,7 @@ namespace DefenceGame.Tests.PlayMode
         {
             Fixture fixture = Create(
                 enemyBaseHp: 10,
-                spec: new UnitSpec(Warrior, 100, 10, 20f, 0.2f, 20f, 20, 1, 3.6f));
+                spec: new UnitSpec(Warrior, 100, 10, 40f, 0.2f, 20f, 20, 1, 3.6f));
 
             Assert.That(fixture.Controller.TryDeploy(Warrior), Is.True);
 
@@ -126,6 +126,20 @@ namespace DefenceGame.Tests.PlayMode
 
             Assert.That(fixture.State.IsFinished, Is.True, "기지 HP가 0이면 전투가 끝나야 합니다.");
             Assert.That(fixture.State.Result.Outcome, Is.EqualTo(BattleOutcome.Victory));
+
+            fixture.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator TryDeploy_AfterBattleFinished_ReturnsFalse()
+        {
+            Fixture fixture = Create();
+            fixture.State.ApplyBaseDamage(BattleSide.Enemy, fixture.State.MaxEnemyBaseHp);
+
+            Assert.That(fixture.State.IsFinished, Is.True);
+            Assert.That(fixture.Controller.TryDeploy(Warrior), Is.False);
+            Assert.That(fixture.Controller.Agents.Count, Is.EqualTo(0));
 
             fixture.Dispose();
             yield return null;

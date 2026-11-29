@@ -12,9 +12,6 @@ namespace DefenceGame.Units
     [DisallowMultipleComponent]
     public sealed class EnemySpawner : MonoBehaviour, IUnitSpawner
     {
-        private const float EnemySpawnX = 28f;
-        private const float AllyStopX = -5f;
-
         private readonly Dictionary<string, UnitDefinition> _definitions = new Dictionary<string, UnitDefinition>();
         private readonly HashSet<string> _missingWarnings = new HashSet<string>();
 
@@ -23,6 +20,7 @@ namespace DefenceGame.Units
         private BaseTarget _allyBase;
         private IClock _clock;
         private StatModifiers _modifiers = StatModifiers.Identity;
+        private BattleLayout _layout = BattleLayout.Default;
 
         public int SpawnedCount { get; private set; }
 
@@ -32,10 +30,21 @@ namespace DefenceGame.Units
             BattleState battleState,
             IClock clock = null)
         {
+            Initialize(factory, battlefield, battleState, clock, BattleLayout.Default);
+        }
+
+        public void Initialize(
+            UnitFactory factory,
+            IBattlefield battlefield,
+            BattleState battleState,
+            IClock clock,
+            BattleLayout layout)
+        {
             _factory = factory;
             _battlefield = battlefield;
             _clock = clock;
-            _allyBase = new BaseTarget(battleState, BattleSide.Ally, AllyStopX);
+            _layout = layout;
+            _allyBase = new BaseTarget(battleState, BattleSide.Ally, layout.AllyBaseX);
             SpawnedCount = 0;
         }
 
@@ -70,20 +79,27 @@ namespace DefenceGame.Units
             }
 
             UnitSpec spec = StatResolver.Resolve(definition.ToSpec(), _modifiers);
-            _factory.Spawn(
+            UnitAgent agent = _factory.Spawn(
                 spec,
                 definition.Prefab,
-                new Vector3(EnemySpawnX, 0f, 0f),
+                new Vector3(_layout.EnemySpawnX, 0f, 0f),
                 BattleSide.Enemy,
                 lane,
-                AllyStopX,
+                _layout.EnemyStopX,
                 _allyBase,
                 _battlefield,
                 null,
                 transform,
                 _clock);
 
+            agent.Died += HandleAgentDied;
             SpawnedCount++;
+        }
+
+        private void HandleAgentDied(UnitAgent agent)
+        {
+            agent.Died -= HandleAgentDied;
+            _factory?.Despawn(agent);
         }
     }
 }

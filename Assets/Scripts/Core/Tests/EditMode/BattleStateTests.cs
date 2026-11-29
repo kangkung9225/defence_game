@@ -76,5 +76,16 @@ namespace DefenceGame.Tests.EditMode
 
             Assert.That(state.Result.Outcome, Is.EqualTo(BattleOutcome.Victory), "제한 시간 생존은 기지 HP와 무관하게 승리입니다.");
         }
+
+        [Test]
+        public void Ctor_StoresMaxBaseHp()
+        {
+            var state = new BattleState(allyBaseHp: 3400, enemyBaseHp: 1000, durationSeconds: 60f);
+
+            Assert.That(state.MaxAllyBaseHp, Is.EqualTo(3400));
+            Assert.That(state.MaxEnemyBaseHp, Is.EqualTo(1000));
+            Assert.That(state.AllyBaseHp, Is.EqualTo(3400));
+            Assert.That(state.EnemyBaseHp, Is.EqualTo(1000));
+        }
     }
 }

@@ -11,8 +11,6 @@ namespace DefenceGame.Units
     /// </summary>
     public sealed class BattleController : MonoBehaviour
     {
-        private const float AllySpawnX = -5f;
-        private const float DefaultEnemyStopX = 5f;
         private const int AllyLane = 0;
 
         private readonly Dictionary<string, UnitDefinition> _definitions = new Dictionary<string, UnitDefinition>();
@@ -25,8 +23,9 @@ namespace DefenceGame.Units
         private IClock _clock;
         private BaseTarget _enemyBase;
         private IDamageable _enemyTarget;
-        private float _enemyStopX = DefaultEnemyStopX;
+        private float _enemyStopX;
         private StatModifiers _modifiers = StatModifiers.Identity;
+        private BattleLayout _layout = BattleLayout.Default;
 
         public BattleState State => _battleState;
         public IReadOnlyList<UnitAgent> Agents => _agents;
@@ -50,15 +49,27 @@ namespace DefenceGame.Units
             IBattlefield battlefield,
             IClock clock = null)
         {
+            Initialize(economy, battleState, factory, battlefield, clock, BattleLayout.Default);
+        }
+
+        public void Initialize(
+            StageEconomyBehaviour economy,
+            BattleState battleState,
+            UnitFactory factory,
+            IBattlefield battlefield,
+            IClock clock,
+            BattleLayout layout)
+        {
             _economy = economy;
             _battleState = battleState;
             _factory = factory;
             _battlefield = battlefield;
             _clock = clock;
+            _layout = layout;
 
-            _enemyBase = new BaseTarget(battleState, BattleSide.Enemy, DefaultEnemyStopX);
+            _enemyBase = new BaseTarget(battleState, BattleSide.Enemy, layout.EnemyBaseX);
             _enemyTarget = _enemyBase;
-            _enemyStopX = DefaultEnemyStopX;
+            _enemyStopX = layout.AllyStopX;
         }
 
         /// <summary>난이도·업그레이드·드래프트 배율을 적용한다.</summary>
@@ -85,7 +96,12 @@ namespace DefenceGame.Units
 
         public bool TryDeploy(string unitId)
         {
-            if (_economy == null || !_definitions.TryGetValue(unitId, out UnitDefinition definition))
+            if (_economy == null || (_battleState != null && _battleState.IsFinished))
+            {
+                return false;
+            }
+
+            if (!_definitions.TryGetValue(unitId, out UnitDefinition definition))
             {
                 return false;
             }
@@ -110,7 +126,7 @@ namespace DefenceGame.Units
             UnitAgent agent = _factory.Spawn(
                 spec,
                 prefab,
-                new Vector3(AllySpawnX, 0f, 0f),
+                new Vector3(_layout.AllySpawnX, 0f, 0f),
                 BattleSide.Ally,
                 AllyLane,
                 _enemyStopX,
@@ -129,6 +145,7 @@ namespace DefenceGame.Units
             agent.Died -= HandleAgentDied;
             _agents.Remove(agent);
             _economy?.QueueEmitterRecovery(agent.Runtime.Spec.EmitterCost);
+            _factory?.Despawn(agent);
         }
 
         private void Update()

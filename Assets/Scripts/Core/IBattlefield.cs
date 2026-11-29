@@ -22,5 +22,8 @@ namespace DefenceGame.Core
         /// 콜백 안에서 목록을 등록/해제하지 않는다(파괴는 다음 프레임에 반영된다).
         /// </summary>
         void ForEachEnemyInRange(BattleSide selfSide, float fromX, float radius, Action<IBattleUnit> action);
+
+        /// <summary>살아있는 모든 유닛을 순회한다(카메라·집계용).</summary>
+        void ForEachUnit(Action<IBattleUnit> action);
     }
 }

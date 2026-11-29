@@ -38,6 +38,8 @@ namespace DefenceGame.Bootstrap
         public IProgressStore ProgressStore { get; private set; }
         public StoryService Story { get; private set; }
         public EscortSignal Escort { get; private set; }
+        public BattleLayout Layout { get; private set; }
+        public BattleCameraController CameraController { get; private set; }
         public BattleClock Clock => _clockBehaviour != null ? _clockBehaviour.Clock : null;
 
         public void RegisterDefinition(UnitDefinition definition)
@@ -51,7 +53,7 @@ namespace DefenceGame.Bootstrap
 
             if (DeployBar != null)
             {
-                DeployBar.Initialize(Economy, Controller.Specs);
+                DeployBar.Initialize(Economy, BattleState, Controller.Specs);
             }
         }
 
@@ -83,6 +85,7 @@ namespace DefenceGame.Bootstrap
 
             _economyBehaviour.Configure(new EconomyConfig(), Clock);
 
+            Layout = BattleLayout.Default;
             BattleState = CreateBattleState();
             Battlefield = new Battlefield();
             ProgressStore = new JsonProgressStore();
@@ -105,7 +108,7 @@ namespace DefenceGame.Bootstrap
                 Controller = gameObject.AddComponent<BattleController>();
             }
 
-            Controller.Initialize(_economyBehaviour, BattleState, factory, Battlefield, Clock);
+            Controller.Initialize(_economyBehaviour, BattleState, factory, Battlefield, Clock, Layout);
 
             if (_definitions != null)
             {
@@ -124,7 +127,7 @@ namespace DefenceGame.Bootstrap
                 Enemies = gameObject.AddComponent<EnemySpawner>();
             }
 
-            Enemies.Initialize(factory, Battlefield, BattleState, Clock);
+            Enemies.Initialize(factory, Battlefield, BattleState, Clock, Layout);
             DifficultyDefinition difficulty = ResolveDifficulty();
             Enemies.ConfigureModifiers(difficulty != null ? difficulty.ToEnemyModifiers() : StatModifiers.Identity);
 
@@ -166,8 +169,20 @@ namespace DefenceGame.Bootstrap
                 DeployBar = gameObject.AddComponent<DeployBarView>();
             }
 
-            DeployBar.Initialize(Economy, Controller.Specs);
+            DeployBar.Initialize(Economy, BattleState, Controller.Specs);
             DeployBar.DeployRequested += HandleDeployRequested;
+
+            Camera mainCamera = Camera.main;
+            if (mainCamera != null)
+            {
+                CameraController = GetComponent<BattleCameraController>();
+                if (CameraController == null)
+                {
+                    CameraController = gameObject.AddComponent<BattleCameraController>();
+                }
+
+                CameraController.Initialize(mainCamera, Layout, Battlefield, Clock);
+            }
         }
 
         private void OnDestroy()

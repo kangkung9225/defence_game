@@ -23,11 +23,15 @@ namespace DefenceGame.Core
 
             AllyBaseHp = allyBaseHp;
             EnemyBaseHp = enemyBaseHp;
+            MaxAllyBaseHp = allyBaseHp;
+            MaxEnemyBaseHp = enemyBaseHp;
             Duration = durationSeconds;
         }
 
         public int AllyBaseHp { get; private set; }
         public int EnemyBaseHp { get; private set; }
+        public int MaxAllyBaseHp { get; }
+        public int MaxEnemyBaseHp { get; }
         public float Duration { get; }
         public float Elapsed { get; private set; }
         public bool IsFinished { get; private set; }

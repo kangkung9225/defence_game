@@ -4,7 +4,8 @@
     "references": [
         "DefenceGame.Core",
         "DefenceGame.Data",
-        "UnityEngine.UI"
+        "UnityEngine.UI",
+        "Unity.InputSystem"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

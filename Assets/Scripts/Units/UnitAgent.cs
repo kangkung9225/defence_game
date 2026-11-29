@@ -7,6 +7,7 @@ namespace DefenceGame.Units
     /// <summary>
     /// UnitRuntime(순수 규칙)을 Unity 컴포넌트·Transform과 연결하는 어댑터.
     /// 위치는 Runtime.X를 따라가고, 사망 시 전장 목록에서 스스로 빠진다.
+    /// 오브젝트 반환은 UnitFactory.Despawn이 담당한다(풀링).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class UnitAgent : MonoBehaviour
@@ -21,7 +22,12 @@ namespace DefenceGame.Units
 
         public UnitRuntime Runtime { get; private set; }
 
-        /// <summary>사망이 확정된 프레임에 한 번 발생한다(출력기 회수 연결용).</summary>
+        /// <summary>풀에서 재사용할 때 원본 프리팹을 식별하는 키.</summary>
+        public GameObject SourcePrefab { get; internal set; }
+
+        public UnitView View => _view;
+
+        /// <summary>사망이 확정된 프레임에 한 번 발생한다(출력기 회수·풀 반환 연결용).</summary>
         public event Action<UnitAgent> Died;
 
         public void Initialize(
@@ -40,6 +46,8 @@ namespace DefenceGame.Units
             _enemyStopX = enemyStopX;
             _battlefield = battlefield;
             _clock = clock;
+            _deathReported = false;
+            enabled = true;
 
             if (_view == null)
             {
@@ -56,6 +64,20 @@ namespace DefenceGame.Units
 
             Vector3 position = transform.position;
             transform.position = new Vector3(startX, position.y, position.z);
+        }
+
+        /// <summary>풀에 넣기 전에 런타임 참조와 이벤트를 정리한다.</summary>
+        public void ResetForPool()
+        {
+            if (Runtime != null)
+            {
+                _battlefield?.Unregister(Runtime);
+            }
+
+            Runtime = null;
+            Died = null;
+            _deathReported = false;
+            enabled = false;
         }
 
         private void Update()
