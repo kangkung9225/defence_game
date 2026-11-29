@@ -37,6 +37,31 @@ namespace DefenceGame.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator CompositionRoot_Pause_StopsEconomyAndBattleTime()
+        {
+            var host = new GameObject("CompositionRootTest");
+            var root = host.AddComponent<CompositionRoot>();
+            yield return null;
+
+            root.Clock.Pause();
+            float material = root.Economy.Material;
+            float elapsed = root.BattleState.Elapsed;
+
+            yield return new WaitForSeconds(0.3f);
+
+            Assert.That(root.Economy.Material, Is.EqualTo(material).Within(0.0001f), "일시정지 중에는 재료가 늘지 않아야 합니다.");
+            Assert.That(root.BattleState.Elapsed, Is.EqualTo(elapsed).Within(0.0001f), "일시정지 중에는 전투 시간이 흐르지 않아야 합니다.");
+
+            root.Clock.Resume();
+            yield return new WaitForSeconds(0.2f);
+
+            Assert.That(root.Economy.Material, Is.GreaterThan(material), "재개하면 시간이 다시 흘러야 합니다.");
+
+            Object.Destroy(host);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator CompositionRoot_DeployBarClick_SpawnsUnitImmediately()
         {
             var prefab = new GameObject("ScoutPrefab");

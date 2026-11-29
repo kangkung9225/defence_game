@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DefenceGame.Core;
 using UnityEngine;
 
 namespace DefenceGame.Data
@@ -37,13 +38,33 @@ namespace DefenceGame.Data
         [SerializeField] private List<WaveEntry> _scriptedWaves = new List<WaveEntry>();
         [SerializeField, Min(1f)] private float _baseSpawnIntervalSeconds = DefaultBaseIntervalSeconds;
         [SerializeField] private List<string> _eliteUnitIds = new List<string>();
+        [SerializeField] private string _periodicUnitId;
         [SerializeField] private string _bossUnitId;
         [SerializeField, Min(0f)] private float _bossAtSeconds = DefaultBossAtSeconds;
 
         public IReadOnlyList<WaveEntry> ScriptedWaves => _scriptedWaves;
         public float BaseSpawnIntervalSeconds => _baseSpawnIntervalSeconds;
         public IReadOnlyList<string> EliteUnitIds => _eliteUnitIds;
+        public string PeriodicUnitId => _periodicUnitId;
         public string BossUnitId => _bossUnitId;
         public float BossAtSeconds => _bossAtSeconds;
+
+        /// <summary>Core의 순수 실행기(WaveRunner)가 읽을 수 있는 형태로 변환한다.</summary>
+        public WaveSchedule ToSchedule()
+        {
+            var steps = new List<WaveStep>(_scriptedWaves.Count);
+            for (int i = 0; i < _scriptedWaves.Count; i++)
+            {
+                WaveEntry entry = _scriptedWaves[i];
+                steps.Add(new WaveStep(entry.AtSeconds, entry.UnitId, entry.Count));
+            }
+
+            return new WaveSchedule(
+                steps,
+                _periodicUnitId,
+                _baseSpawnIntervalSeconds,
+                _bossUnitId,
+                _bossAtSeconds);
+        }
     }
 }

@@ -20,14 +20,15 @@ namespace DefenceGame.Units
             IDamageable enemyBase,
             IBattlefield battlefield,
             IAttackBehavior behavior = null,
-            Transform parent = null)
+            Transform parent = null,
+            IClock clock = null)
         {
             if (definition == null)
             {
                 throw new ArgumentNullException(nameof(definition));
             }
 
-            return Spawn(definition.ToSpec(), definition.Prefab, position, side, lane, enemyStopX, enemyBase, battlefield, behavior, parent);
+            return Spawn(definition.ToSpec(), definition.Prefab, position, side, lane, enemyStopX, enemyBase, battlefield, behavior, parent, clock);
         }
 
         /// <summary>난이도·업그레이드가 적용된 Spec으로 소환한다.</summary>
@@ -41,7 +42,8 @@ namespace DefenceGame.Units
             IDamageable enemyBase,
             IBattlefield battlefield,
             IAttackBehavior behavior = null,
-            Transform parent = null)
+            Transform parent = null,
+            IClock clock = null)
         {
             UnitView view = SpawnView(spec, prefab, position, parent);
             UnitAgent agent = view.GetComponent<UnitAgent>();
@@ -50,7 +52,7 @@ namespace DefenceGame.Units
                 agent = view.gameObject.AddComponent<UnitAgent>();
             }
 
-            agent.Initialize(spec, side, lane, position.x, enemyStopX, enemyBase, battlefield, behavior);
+            agent.Initialize(spec, side, lane, position.x, enemyStopX, enemyBase, battlefield, behavior, clock);
             return agent;
         }
 

@@ -15,6 +15,7 @@ namespace DefenceGame.Units
 
         private IBattlefield _battlefield;
         private IDamageable _enemyBase;
+        private IClock _clock;
         private float _enemyStopX;
         private bool _deathReported;
 
@@ -31,12 +32,14 @@ namespace DefenceGame.Units
             float enemyStopX,
             IDamageable enemyBase,
             IBattlefield battlefield,
-            IAttackBehavior behavior = null)
+            IAttackBehavior behavior = null,
+            IClock clock = null)
         {
             Runtime = new UnitRuntime(spec, side, lane, startX, behavior);
             _enemyBase = enemyBase;
             _enemyStopX = enemyStopX;
             _battlefield = battlefield;
+            _clock = clock;
 
             if (_view == null)
             {
@@ -62,7 +65,8 @@ namespace DefenceGame.Units
                 return;
             }
 
-            Runtime.Tick(Time.deltaTime, _battlefield, _enemyStopX, _enemyBase);
+            float deltaTime = _clock != null ? _clock.DeltaTime : Time.deltaTime;
+            Runtime.Tick(deltaTime, _battlefield, _enemyStopX, _enemyBase);
 
             Vector3 position = transform.position;
             transform.position = new Vector3(Runtime.X, position.y, position.z);

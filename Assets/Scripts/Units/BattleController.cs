@@ -22,6 +22,7 @@ namespace DefenceGame.Units
         private BattleState _battleState;
         private UnitFactory _factory;
         private IBattlefield _battlefield;
+        private IClock _clock;
         private BaseTarget _enemyBase;
         private IDamageable _enemyTarget;
         private float _enemyStopX = DefaultEnemyStopX;
@@ -46,12 +47,14 @@ namespace DefenceGame.Units
             StageEconomyBehaviour economy,
             BattleState battleState,
             UnitFactory factory,
-            IBattlefield battlefield)
+            IBattlefield battlefield,
+            IClock clock = null)
         {
             _economy = economy;
             _battleState = battleState;
             _factory = factory;
             _battlefield = battlefield;
+            _clock = clock;
 
             _enemyBase = new BaseTarget(battleState, BattleSide.Enemy, DefaultEnemyStopX);
             _enemyTarget = _enemyBase;
@@ -114,7 +117,8 @@ namespace DefenceGame.Units
                 _enemyTarget,
                 _battlefield,
                 null,
-                transform);
+                transform,
+                _clock);
 
             _agents.Add(agent);
             agent.Died += HandleAgentDied;
@@ -129,7 +133,8 @@ namespace DefenceGame.Units
 
         private void Update()
         {
-            _battleState?.Tick(Time.deltaTime);
+            float deltaTime = _clock != null ? _clock.DeltaTime : Time.deltaTime;
+            _battleState?.Tick(deltaTime);
         }
 
         private void OnDestroy()

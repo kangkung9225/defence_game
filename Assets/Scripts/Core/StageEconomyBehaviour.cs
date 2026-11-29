@@ -12,6 +12,7 @@ namespace DefenceGame.Core
     public sealed class StageEconomyBehaviour : MonoBehaviour
     {
         private StageEconomy _economy;
+        private IClock _clock;
 
         public StageEconomy Economy => _economy;
         public bool IsReady => _economy != null;
@@ -30,7 +31,7 @@ namespace DefenceGame.Core
         /// <summary>
         /// 테스트나 판 시작 시 다른 설정으로 교체할 수 있다.
         /// </summary>
-        public void Configure(EconomyConfig config)
+        public void Configure(EconomyConfig config, IClock clock = null)
         {
             if (config == null)
             {
@@ -38,6 +39,7 @@ namespace DefenceGame.Core
             }
 
             Detach();
+            _clock = clock;
             _economy = new StageEconomy(config);
             _economy.EmittersRecovered += HandleEmittersRecovered;
             _economy.ActionRejected += HandleActionRejected;
@@ -71,7 +73,12 @@ namespace DefenceGame.Core
 
         private void Update()
         {
-            _economy?.Tick(Time.deltaTime);
+            if (_economy == null)
+            {
+                return;
+            }
+
+            _economy.Tick(_clock != null ? _clock.DeltaTime : Time.deltaTime);
         }
 
         private void OnDestroy()

@@ -19,6 +19,8 @@ namespace DefenceGame.Bootstrap
         [SerializeField] private StageDefinition _stageDefinition;
         [SerializeField] private DifficultyDefinition _difficulty;
 
+        private BattleClockBehaviour _clockBehaviour;
+
         public StageEconomyBehaviour EconomyBehaviour => _economyBehaviour;
         public StageEconomy Economy => _economyBehaviour != null ? _economyBehaviour.Economy : null;
         public BattleState BattleState { get; private set; }
@@ -27,6 +29,7 @@ namespace DefenceGame.Bootstrap
         public DeployBarView DeployBar { get; private set; }
         public IBattlefield Battlefield { get; private set; }
         public IProgressStore ProgressStore { get; private set; }
+        public BattleClock Clock => _clockBehaviour != null ? _clockBehaviour.Clock : null;
 
         public void RegisterDefinition(UnitDefinition definition)
         {
@@ -55,6 +58,14 @@ namespace DefenceGame.Bootstrap
                 _economyBehaviour = gameObject.AddComponent<StageEconomyBehaviour>();
             }
 
+            _clockBehaviour = GetComponent<BattleClockBehaviour>();
+            if (_clockBehaviour == null)
+            {
+                _clockBehaviour = gameObject.AddComponent<BattleClockBehaviour>();
+            }
+
+            _economyBehaviour.Configure(new EconomyConfig(), Clock);
+
             BattleState = CreateBattleState();
             Battlefield = new Battlefield();
             ProgressStore = new JsonProgressStore();
@@ -71,7 +82,7 @@ namespace DefenceGame.Bootstrap
                 Controller = gameObject.AddComponent<BattleController>();
             }
 
-            Controller.Initialize(_economyBehaviour, BattleState, factory, Battlefield);
+            Controller.Initialize(_economyBehaviour, BattleState, factory, Battlefield, Clock);
 
             if (_definitions != null)
             {
