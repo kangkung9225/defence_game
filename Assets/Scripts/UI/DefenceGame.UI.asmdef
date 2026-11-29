@@ -3,7 +3,8 @@
     "rootNamespace": "DefenceGame.UI",
     "references": [
         "DefenceGame.Core",
-        "DefenceGame.Data"
+        "DefenceGame.Data",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

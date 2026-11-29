@@ -93,23 +93,29 @@ Assets/
   Scripts/
     Core/                    DefenceGame.Core.asmdef
       StageEconomy.cs, EconomyConfig.cs
-      UnitSpec.cs, BattleResult.cs, IDamageable.cs
+      BattleState.cs, BattleResult.cs
+      UnitSpec.cs, IDamageable.cs
       IClock.cs, IRandom.cs, IProgressStore.cs,
       IUnitSpawner.cs, IBattleEvents.cs
       StageEconomyBehaviour.cs        (MonoBehaviour 어댑터)
       Bootstrap/             DefenceGame.Bootstrap.asmdef
         CompositionRoot.cs
       Tests/EditMode/        DefenceGame.Tests.EditMode.asmdef
-        StageEconomyTests.cs, UnitDefinitionTests.cs, UnitRuntimeTests.cs
+        StageEconomyTests.cs, UnitDefinitionTests.cs,
+        UnitRuntimeTests.cs, BattleStateTests.cs
     Data/                    DefenceGame.Data.asmdef
       UnitDefinition.cs, StageConfig.cs, WaveTable.cs   (ScriptableObject)
     Units/                   DefenceGame.Units.asmdef
       UnitRuntime.cs, UnitState.cs, UnitAgent.cs,
-      UnitFactory.cs, UnitView.cs, TrainingDummy.cs
+      UnitFactory.cs, UnitView.cs, TrainingDummy.cs,
+      BattleController.cs
       Tests/PlayMode/        DefenceGame.Tests.PlayMode.asmdef
-        EconomyWiringTests.cs, UnitFactoryTests.cs, UnitAgentTests.cs
+        EconomyWiringTests.cs, UnitFactoryTests.cs,
+        UnitAgentTests.cs, BattleControllerTests.cs
     UI/                      DefenceGame.UI.asmdef
       BattleHudView.cs, LobbyView.cs, ResultView.cs
+      Tests/PlayMode/        DefenceGame.Tests.UI.asmdef
+        BattleHudViewTests.cs
   Audio/  Data/  Prefabs/  Scenes/  Settings/  Sprites/    (기존 그대로)
 ```
 
