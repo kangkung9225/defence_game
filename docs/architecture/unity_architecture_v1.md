@@ -100,6 +100,7 @@ Assets/
       BattleClock.cs, BattleClockBehaviour.cs
       WaveStep.cs, IWaveSchedule.cs, WaveSchedule.cs, WaveRunner.cs
       ManaPool.cs, AbilitySpec.cs, AbilityRuntime.cs, RunModifiers.cs
+      DraftOption.cs, DraftService.cs, SystemRandom.cs
       ProgressData.cs, ProgressRules.cs
       IClock.cs, IRandom.cs, IProgressStore.cs,
       IUnitSpawner.cs, IBattleEvents.cs
@@ -112,7 +113,8 @@ Assets/
         BattlefieldTests.cs, CombatRulesTests.cs,
         StatResolverTests.cs, ProgressRulesTests.cs,
         BattleClockTests.cs, WaveRunnerTests.cs,
-        ManaPoolTests.cs, AbilityRuntimeTests.cs, RunModifiersTests.cs
+        ManaPoolTests.cs, AbilityRuntimeTests.cs, RunModifiersTests.cs,
+        DraftServiceTests.cs, SystemRandomTests.cs
     Data/                    DefenceGame.Data.asmdef
       UnitDefinition.cs, StageDefinition.cs, DifficultyDefinition.cs,
       WaveTable.cs, ModDefinition.cs                   (ScriptableObject)
@@ -120,11 +122,12 @@ Assets/
       UnitRuntime.cs, UnitState.cs, UnitAgent.cs,
       UnitFactory.cs, UnitView.cs, TrainingDummy.cs,
       IAttackBehavior.cs, MeleeAttackBehavior.cs,
-      WaveDirector.cs,
+      EnemySpawner.cs, WaveDirector.cs, DraftDirector.cs,
       BattleController.cs
       Tests/PlayMode/        DefenceGame.Tests.PlayMode.asmdef
         EconomyWiringTests.cs, UnitFactoryTests.cs, UnitAgentTests.cs,
-        BattleControllerTests.cs, JsonProgressStoreTests.cs
+        BattleControllerTests.cs, JsonProgressStoreTests.cs,
+        EnemySpawnerTests.cs, DraftDirectorTests.cs
     UI/                      DefenceGame.UI.asmdef
       BattleHudView.cs, DeployBarView.cs
       Tests/PlayMode/        DefenceGame.Tests.UI.asmdef
@@ -152,6 +155,8 @@ Assets/
 | `WaveRunner` | 웨이브 시간표 → 소환 요청 | 프리팹, 진영 |
 | `ManaPool` / `AbilityRuntime` | 마나 회복·소비, 스킬 쿨다운 | 표시, 피해 적용 |
 | `RunModifiers` | 드래프트 누적 배율 | 데이터 에셋 |
+| `DraftService` / `DraftDirector` | 3택 후보·누적 배율, 시간에 맞춰 열고 전투 정지 | 데이터 에셋, UI |
+| `EnemySpawner` | 적 정의 해석, 진영/위치 배정 | 웨이브 시간 결정 |
 | `BattleState` | 진행/승패, HP 합계 | 씬 로딩, UI 텍스트 |
 | `ProgressRules` | 별점·난이도 해금 | 파일 저장, UI |
 | `BattleHudView` | 표시와 입력 전달 | 규칙 판정, 자원 차감 |
@@ -265,7 +270,14 @@ public readonly struct RunModifiers {    // 드래프트 누적
     public float ManaRegenMultiplier { get; }
     public RunModifiers WithDraft(StatModifiers unitModifiers, float manaRegenMultiplier = 1f);
 }
+public sealed class DraftService {
+    public bool TryOpenDraft();                 // 후보 3개(중복 없음)
+    public bool TryChoose(string optionId);     // RunModifiers 누적
+    public RunModifiers Modifiers { get; }
+}
 ```
+
+`EnemySpawner`는 `IUnitSpawner` 구현으로, `WaveRunner`가 요청한 적 id를 `UnitDefinition`에서 찾아 오른쪽 끝(28)에서 소환한다. `DraftDirector`는 스테이지의 드래프트 시간이 되면 `BattleClock`을 멈추고, 선택이 끝나면 재개한다.
 
 `BattleClockBehaviour`가 프레임마다 `BattleClock`을 진행시키고, `BattleController`·`StageEconomyBehaviour`·`UnitAgent`·`WaveDirector`가 같은 `IClock.DeltaTime`을 사용한다. 일시정지·배속은 `BattleClock`만 건드리면 된다.
 
@@ -342,6 +354,9 @@ public readonly struct UnitSpec {
 12. 일시정지 중 시간이 멈추고, 재개하면 다시 흐른다
 13. 웨이브 스크립트/주기/보스가 각각 한 번만 소환된다
 14. 마나 소비·쿨다운·회복
+15. 드래프트 3택이 중복 없이 열리고, 선택이 배율로 누적된다
+16. 적 스포너가 적을 전장에 등록한다
+17. 드래프트가 열리면 전투 시간이 멈추고, 선택하면 재개된다
 
 추가 예정:
 - 웨이브 시간표가 제한 시간 이후에도 반복된다
@@ -461,12 +476,14 @@ unity build "<project>" --target Android `
 | 별점·난이도 해금 규칙 | 완료 | `Core/ProgressRules.cs` |
 | UI 코드 바인딩 결정 | 완료(가이드 반영) | `DEVELOPMENT_GUIDE.md` 2장 4항 |
 | 전투 시간(일시정지·배속) | 완료 | `Core/BattleClock.cs`, `BattleClockBehaviour.cs` |
-| 웨이브 실행기 | 완료(스폰 어댑터·데이터 미착수) | `Core/WaveRunner.cs`, `Units/WaveDirector.cs` |
-| 마나·스킬·드래프트 | 계약 완료 / 실행·UI 미착수 | `Core/ManaPool.cs`, `AbilityRuntime.cs`, `RunModifiers.cs` |
+| 웨이브 실행기 | 완료(데이터 미작성) | `Core/WaveRunner.cs`, `Units/WaveDirector.cs` |
+| 적 소환 어댑터 | 완료 | `Units/EnemySpawner.cs` |
+| 드래프트 규칙 | 완료(UI 미착수) | `Core/DraftService.cs`, `Units/DraftDirector.cs` |
+| 마나·스킬 | 계약 완료 / 실행·UI 미착수 | `Core/ManaPool.cs`, `AbilityRuntime.cs`, `RunModifiers.cs` |
 | 내러티브/호위 신호 | 미착수 | 다음 단계 |
 | 콘텐츠 수치·에셋 | 미착수 | 기획/구현 담당 |
 
-검증: EditMode **68/68**, PlayMode **19/19**, 컴파일 에러 0.
+검증: EditMode **78/78**, PlayMode **22/22**, 컴파일 에러 0.
 
 ---
 
@@ -490,7 +507,8 @@ unity build "<project>" --target Android `
 - [x] UI는 프리팹 + 코드 바인딩 규칙을 가이드에 명시
 - [x] `BattleClock` 주입 (일시정지·배속), `WaveRunner` 실행기
 - [x] 마나·스킬·드래프트 계약 (`ManaPool`, `AbilityRuntime`, `RunModifiers`)
-- [ ] 적 스포너 어댑터 + 스테이지 1 웨이브 데이터
+- [x] 적 스포너 어댑터(`EnemySpawner`), 드래프트(`DraftService`/`DraftDirector`)
+- [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)
 - [ ] 아군 4종 / 적 5종 프리팹·에셋 (구현 담당)
 - [ ] 마나·스킬·드래프트 UI (구현 담당)
 - [ ] 내러티브(VN/저널)·호위 신호 (구현 담당)

@@ -213,6 +213,8 @@
 | 공격 방식 분리 | `IAttackBehavior` + `MeleeAttackBehavior` (원거리/힐은 구현 대상) |
 | 스키마 | `StageDefinition`, `DifficultyDefinition`, `WaveTable`, `ModDefinition` |
 | 저장 v2 | `ProgressData` v2 + `JsonProgressStore` + `ProgressRules` |
-| 검증 | EditMode 46/46, PlayMode 18/18, 컴파일 에러 0 |
+| 시간·웨이브 | `BattleClock` 주입, `WaveRunner`/`WaveDirector` + `EnemySpawner` |
+| 마나·스킬·드래프트 | `ManaPool`/`AbilityRuntime`/`RunModifiers`, `DraftService`/`DraftDirector` |
+| 검증 | EditMode 78/78, PlayMode 22/22, 컴파일 에러 0 |
 
-남은 것: `WaveDirector`, `IClock` 주입(일시정지/배속), 마나·스킬·드래프트 실행, 내러티브, 콘텐츠 수치.
+남은 것: 스테이지 1 웨이브/드래프트 **데이터 작성**, 마나·스킬·드래프트 **UI 실행**, 내러티브, 콘텐츠 수치.
