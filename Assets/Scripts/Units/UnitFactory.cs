@@ -6,33 +6,55 @@ using UnityEngine;
 namespace DefenceGame.Units
 {
     /// <summary>
-    /// UnitDefinition(설정)을 실제 오브젝트로 만드는 유일한 지점.
-    /// 스탯은 프리팹이 아니라 UnitDefinition에서 온다.
+    /// UnitDefinition(데이터)이나 해석된 UnitSpec으로 게임 오브젝트를 만든다.
+    /// 스탯은 프리팹이 아니라 Spec에서 온다.
     /// </summary>
     public sealed class UnitFactory : MonoBehaviour
     {
-        /// <summary>전투까지 포함한 유닛을 만든다. 현재 수직 슬라이스의 기본 경로.</summary>
         public UnitAgent Spawn(
             UnitDefinition definition,
             Vector3 position,
             BattleSide side,
             int lane,
             float enemyStopX,
-            IDamageable target,
+            IDamageable enemyBase,
+            IBattlefield battlefield,
+            IAttackBehavior behavior = null,
             Transform parent = null)
         {
-            UnitView view = SpawnView(definition, position, parent);
+            if (definition == null)
+            {
+                throw new ArgumentNullException(nameof(definition));
+            }
+
+            return Spawn(definition.ToSpec(), definition.Prefab, position, side, lane, enemyStopX, enemyBase, battlefield, behavior, parent);
+        }
+
+        /// <summary>난이도·업그레이드가 적용된 Spec으로 소환한다.</summary>
+        public UnitAgent Spawn(
+            UnitSpec spec,
+            GameObject prefab,
+            Vector3 position,
+            BattleSide side,
+            int lane,
+            float enemyStopX,
+            IDamageable enemyBase,
+            IBattlefield battlefield,
+            IAttackBehavior behavior = null,
+            Transform parent = null)
+        {
+            UnitView view = SpawnView(spec, prefab, position, parent);
             UnitAgent agent = view.GetComponent<UnitAgent>();
             if (agent == null)
             {
                 agent = view.gameObject.AddComponent<UnitAgent>();
             }
 
-            agent.Initialize(definition.ToSpec(), side, lane, position.x, enemyStopX, target);
+            agent.Initialize(spec, side, lane, position.x, enemyStopX, enemyBase, battlefield, behavior);
             return agent;
         }
 
-        /// <summary>표현만 필요한 경우(프리뷰·테스트)에 사용한다.</summary>
+        /// <summary>표시가 필요 없는 뷰(훈련·테스트)를 만든다.</summary>
         public UnitView SpawnView(UnitDefinition definition, Vector3 position, Transform parent = null)
         {
             if (definition == null)
@@ -40,19 +62,24 @@ namespace DefenceGame.Units
                 throw new ArgumentNullException(nameof(definition));
             }
 
-            if (definition.Prefab == null)
+            return SpawnView(definition.ToSpec(), definition.Prefab, position, parent);
+        }
+
+        public UnitView SpawnView(UnitSpec spec, GameObject prefab, Vector3 position, Transform parent = null)
+        {
+            if (prefab == null)
             {
-                throw new InvalidOperationException("Unit prefab is missing: " + definition.UnitId);
+                throw new InvalidOperationException("Unit prefab is missing: " + spec.Id);
             }
 
-            GameObject instance = Instantiate(definition.Prefab, position, Quaternion.identity, parent);
+            GameObject instance = Instantiate(prefab, position, Quaternion.identity, parent);
             UnitView view = instance.GetComponent<UnitView>();
             if (view == null)
             {
                 view = instance.AddComponent<UnitView>();
             }
 
-            view.Bind(definition.ToSpec());
+            view.Bind(spec);
             return view;
         }
     }

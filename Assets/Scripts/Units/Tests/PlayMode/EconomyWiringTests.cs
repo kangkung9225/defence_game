@@ -1,5 +1,8 @@
 using System.Collections;
 using DefenceGame.Bootstrap;
+using DefenceGame.Core;
+using DefenceGame.Data;
+using DefenceGame.Units;
 using NUnit.Framework;
 using UnityEngine;
 using UnityEngine.TestTools;
@@ -20,6 +23,9 @@ namespace DefenceGame.Tests.PlayMode
             Assert.That(root.Controller, Is.Not.Null);
             Assert.That(root.Hud, Is.Not.Null);
             Assert.That(root.Hud.MaterialDisplay, Does.StartWith("재료"));
+            Assert.That(root.DeployBar, Is.Not.Null);
+            Assert.That(root.Battlefield, Is.Not.Null);
+            Assert.That(root.ProgressStore, Is.Not.Null);
             float before = root.Economy.Material;
 
             yield return new WaitForSeconds(0.25f);
@@ -27,6 +33,35 @@ namespace DefenceGame.Tests.PlayMode
             Assert.That(root.Economy.Material, Is.GreaterThan(before), "Update에서 재료가 증가하지 않았습니다.");
 
             Object.Destroy(host);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator CompositionRoot_DeployBarClick_SpawnsUnitImmediately()
+        {
+            var prefab = new GameObject("ScoutPrefab");
+            prefab.AddComponent<UnitView>();
+
+            UnitDefinition definition = ScriptableObject.CreateInstance<UnitDefinition>();
+            definition.Configure(new UnitSpec("scout", 100, 10, 1.2f, 0.5f, 2f, 20, 1, 3.6f), prefab);
+
+            var host = new GameObject("CompositionRootTest");
+            var root = host.AddComponent<CompositionRoot>();
+            yield return null;
+
+            root.RegisterDefinition(definition);
+            yield return null;
+
+            Assert.That(root.DeployBar.ButtonCount, Is.EqualTo(1), "등록된 병종마다 버튼이 생겨야 합니다.");
+
+            Assert.That(root.DeployBar.TryClick("scout"), Is.True);
+            yield return null;
+
+            Assert.That(root.Controller.Agents.Count, Is.EqualTo(1), "버튼 클릭은 즉시 소환되어야 합니다.");
+
+            Object.Destroy(host);
+            Object.Destroy(prefab);
+            Object.Destroy(definition);
             yield return null;
         }
     }

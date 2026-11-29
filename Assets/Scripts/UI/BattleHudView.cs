@@ -85,18 +85,7 @@ namespace DefenceGame.UI
                 return;
             }
 
-            switch (result.Outcome)
-            {
-                case BattleOutcome.Victory:
-                    _resultText.text = "승리";
-                    break;
-                case BattleOutcome.Defeat:
-                    _resultText.text = "패배";
-                    break;
-                default:
-                    _resultText.text = "무승부";
-                    break;
-            }
+            _resultText.text = result.Outcome == BattleOutcome.Victory ? "승리" : "패배";
         }
 
         private void EnsureView()

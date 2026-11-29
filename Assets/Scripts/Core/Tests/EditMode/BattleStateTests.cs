@@ -55,25 +55,26 @@ namespace DefenceGame.Tests.EditMode
         }
 
         [Test]
-        public void Tick_ReachingDuration_WithEqualHp_IsDraw()
+        public void Tick_ReachingDuration_IsVictory()
         {
             var state = new BattleState(durationSeconds: 1f);
 
             state.Tick(1.1f);
 
             Assert.That(state.IsFinished, Is.True);
-            Assert.That(state.Result.Outcome, Is.EqualTo(BattleOutcome.Draw));
+            Assert.That(state.Result.Outcome, Is.EqualTo(BattleOutcome.Victory));
+            Assert.That(state.Elapsed, Is.EqualTo(1f).Within(0.0001f), "경과 시간은 제한 시간을 넘지 않아야 합니다.");
         }
 
         [Test]
-        public void Tick_ReachingDuration_WithHigherAllyHp_Wins()
+        public void Tick_ReachingDuration_EvenWithLowerAllyHp_IsVictory()
         {
-            var state = new BattleState(durationSeconds: 1f);
-            state.ApplyBaseDamage(BattleSide.Enemy, 100);
+            var state = new BattleState(allyBaseHp: 1200, enemyBaseHp: 1200, durationSeconds: 1f);
+            state.ApplyBaseDamage(BattleSide.Ally, 600);
 
             state.Tick(1.1f);
 
-            Assert.That(state.Result.Outcome, Is.EqualTo(BattleOutcome.Victory));
+            Assert.That(state.Result.Outcome, Is.EqualTo(BattleOutcome.Victory), "제한 시간 생존은 기지 HP와 무관하게 승리입니다.");
         }
     }
 }

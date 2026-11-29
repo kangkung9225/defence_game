@@ -1,18 +1,7 @@
 namespace DefenceGame.Core
 {
     /// <summary>
-    /// 저장 데이터. SchemaVersion으로 마이그레이션 여부를 판단한다.
-    /// </summary>
-    public sealed class ProgressData
-    {
-        public int SchemaVersion { get; set; } = 1;
-        public int ClearedStages { get; set; }
-        public int TotalWins { get; set; }
-        public int TotalLosses { get; set; }
-    }
-
-    /// <summary>
-    /// 저장소 구현은 Bootstrap에서 제공한다(JSON + persistentDataPath).
+    /// 진행 저장소. 구현(JSON, 파일 경로)은 Bootstrap이 맡고, Core는 데이터 형태만 안다.
     /// </summary>
     public interface IProgressStore
     {

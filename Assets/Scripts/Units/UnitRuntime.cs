@@ -4,14 +4,21 @@ using DefenceGame.Core;
 namespace DefenceGame.Units
 {
     /// <summary>
-    /// 유닛 하나의 전투 상태(전진 → 공격 → 사망)와 HP를 관리하는 순수 규칙 객체.
-    /// Transform·Animator·프리팹을 모른다. 표현은 UnitAgent/UnitView가 담당한다.
+    /// 유닛 하나의 이동·HP·공격 쿨다운 규칙. Transform·Animator·UI는 모른다.
+    /// 타깃은 매 Tick마다 IBattlefield에 질의한다(스폰 시 고정하지 않는다).
+    /// 표시는 UnitAgent/UnitView가 맡는다.
     /// </summary>
-    public sealed class UnitRuntime : IDamageable
+    public sealed class UnitRuntime : IBattleUnit
     {
+        private readonly IAttackBehavior _behavior;
         private float _attackCooldown;
 
-        public UnitRuntime(UnitSpec spec, BattleSide side, int lane, float startX)
+        public UnitRuntime(
+            UnitSpec spec,
+            BattleSide side,
+            int lane,
+            float startX,
+            IAttackBehavior behavior = null)
         {
             Spec = spec;
             Side = side;
@@ -19,6 +26,7 @@ namespace DefenceGame.Units
             X = startX;
             Hp = spec.Hp;
             State = UnitState.Idle;
+            _behavior = behavior ?? new MeleeAttackBehavior();
         }
 
         public UnitSpec Spec { get; }
@@ -26,11 +34,25 @@ namespace DefenceGame.Units
         public int Lane { get; }
         public float X { get; private set; }
         public int Hp { get; private set; }
+        public int MaxHp => Spec.Hp;
+        public float DamageReduction => Spec.DamageReduction;
         public UnitState State { get; private set; }
         public bool IsAlive => State != UnitState.Dead;
         public bool IsDead => !IsAlive;
 
-        public void Tick(float deltaTime, float enemyStopX, IDamageable target)
+        /// <summary>공격 쿨다운이 준비됐으면 소모하고 true.</summary>
+        public bool TryConsumeAttackCooldown()
+        {
+            if (_attackCooldown > 0f || IsDead)
+            {
+                return false;
+            }
+
+            _attackCooldown = Spec.AttackInterval;
+            return true;
+        }
+
+        public void Tick(float deltaTime, IBattlefield battlefield, float enemyStopX, IDamageable enemyBase)
         {
             if (deltaTime <= 0f || IsDead)
             {
@@ -42,10 +64,21 @@ namespace DefenceGame.Units
                 _attackCooldown = Math.Max(0f, _attackCooldown - deltaTime);
             }
 
-            if (target != null && target.IsAlive && Math.Abs(target.X - X) <= Spec.Range)
+            IBattleUnit enemy = battlefield != null
+                ? battlefield.FindNearestEnemy(Side, X, Spec.Range)
+                : null;
+
+            if (enemy != null)
             {
                 State = UnitState.Attack;
-                Strike(target);
+                _behavior.TryAttack(this, enemy, battlefield);
+                return;
+            }
+
+            if (enemyBase != null && enemyBase.IsAlive && Math.Abs(enemyBase.X - X) <= Spec.Range)
+            {
+                State = UnitState.Attack;
+                _behavior.TryAttack(this, enemyBase, battlefield);
                 return;
             }
 
@@ -83,17 +116,6 @@ namespace DefenceGame.Units
             {
                 State = UnitState.Dead;
             }
-        }
-
-        private void Strike(IDamageable target)
-        {
-            if (_attackCooldown > 0f)
-            {
-                return;
-            }
-
-            _attackCooldown = Spec.AttackInterval;
-            target.ApplyDamage(Spec.Attack);
         }
     }
 }

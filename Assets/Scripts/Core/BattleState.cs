@@ -46,7 +46,8 @@ namespace DefenceGame.Core
             Elapsed += deltaTime;
             if (Elapsed >= Duration)
             {
-                FinishByComparison();
+                Elapsed = Duration;
+                Finish(BattleOutcome.Victory);
             }
         }
 
@@ -74,22 +75,6 @@ namespace DefenceGame.Core
                 {
                     Finish(BattleOutcome.Victory);
                 }
-            }
-        }
-
-        private void FinishByComparison()
-        {
-            if (AllyBaseHp > EnemyBaseHp)
-            {
-                Finish(BattleOutcome.Victory);
-            }
-            else if (EnemyBaseHp > AllyBaseHp)
-            {
-                Finish(BattleOutcome.Defeat);
-            }
-            else
-            {
-                Finish(BattleOutcome.Draw);
             }
         }
 

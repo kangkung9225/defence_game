@@ -11,8 +11,7 @@ namespace DefenceGame.Core
     public enum BattleOutcome
     {
         Victory,
-        Defeat,
-        Draw
+        Defeat
     }
 
     public readonly struct BattleResult

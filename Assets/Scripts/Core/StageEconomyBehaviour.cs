@@ -5,8 +5,8 @@ using UnityEngine;
 namespace DefenceGame.Core
 {
     /// <summary>
-    /// StageEconomy(순수 규칙)를 Unity 생명주기에 연결하는 얇은 어댑터.
-    /// 판정·계산은 하지 않고 Tick과 이벤트 전달만 담당한다.
+    /// StageEconomy(순수 규칙)를 Unity 생명주기에 연결하는 어댑터.
+    /// 판정은 하지 않고 Tick과 이벤트 전달만 한다.
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class StageEconomyBehaviour : MonoBehaviour
@@ -16,7 +16,6 @@ namespace DefenceGame.Core
         public StageEconomy Economy => _economy;
         public bool IsReady => _economy != null;
 
-        public event Action<string> UnitTrained;
         public event Action<int> EmittersRecovered;
         public event Action<string> ActionRejected;
 
@@ -29,7 +28,7 @@ namespace DefenceGame.Core
         }
 
         /// <summary>
-        /// 테스트나 설정 에셋에서 다른 값으로 교체할 때 사용한다.
+        /// 테스트나 판 시작 시 다른 설정으로 교체할 수 있다.
         /// </summary>
         public void Configure(EconomyConfig config)
         {
@@ -40,15 +39,24 @@ namespace DefenceGame.Core
 
             Detach();
             _economy = new StageEconomy(config);
-            _economy.UnitTrained += HandleUnitTrained;
             _economy.EmittersRecovered += HandleEmittersRecovered;
             _economy.ActionRejected += HandleActionRejected;
         }
 
-        public bool TryStartTraining(string unitId, int materialCost, int emitterCost, float trainingSeconds)
+        public bool TryDeploy(string unitId, int materialCost, int emitterCost, float cooldownSeconds)
         {
             return _economy != null &&
-                   _economy.TryStartTraining(unitId, materialCost, emitterCost, trainingSeconds);
+                   _economy.TryDeploy(unitId, materialCost, emitterCost, cooldownSeconds);
+        }
+
+        public bool IsDeployable(string unitId)
+        {
+            return _economy != null && _economy.IsDeployable(unitId);
+        }
+
+        public float GetCooldownRemaining(string unitId)
+        {
+            return _economy != null ? _economy.GetCooldownRemaining(unitId) : 0f;
         }
 
         public bool TryStartEmitterCraft()
@@ -78,15 +86,9 @@ namespace DefenceGame.Core
                 return;
             }
 
-            _economy.UnitTrained -= HandleUnitTrained;
             _economy.EmittersRecovered -= HandleEmittersRecovered;
             _economy.ActionRejected -= HandleActionRejected;
             _economy = null;
-        }
-
-        private void HandleUnitTrained(string unitId)
-        {
-            UnitTrained?.Invoke(unitId);
         }
 
         private void HandleEmittersRecovered(int count)

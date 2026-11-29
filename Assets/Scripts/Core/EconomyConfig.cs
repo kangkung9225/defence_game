@@ -7,8 +7,7 @@ namespace DefenceGame.Core.Economy
     {
         public const float DefaultInitialMaterial = 150f;
         public const float DefaultMaterialPerSecond = 5f;
-        public const int DefaultInitialEmitters = 10;
-        public const int DefaultMaxTrainingSlots = 2;
+        public const int DefaultInitialEmitters = 9;
         public const int DefaultEmitterCraftCost = 60;
         public const float DefaultEmitterCraftSeconds = 8f;
         public const float DefaultEmitterRecoverySeconds = 5f;
@@ -16,7 +15,6 @@ namespace DefenceGame.Core.Economy
         public float InitialMaterial { get; set; } = DefaultInitialMaterial;
         public float MaterialPerSecond { get; set; } = DefaultMaterialPerSecond;
         public int InitialEmitters { get; set; } = DefaultInitialEmitters;
-        public int MaxTrainingSlots { get; set; } = DefaultMaxTrainingSlots;
         public int EmitterCraftCost { get; set; } = DefaultEmitterCraftCost;
         public float EmitterCraftSeconds { get; set; } = DefaultEmitterCraftSeconds;
         public float EmitterRecoverySeconds { get; set; } = DefaultEmitterRecoverySeconds;

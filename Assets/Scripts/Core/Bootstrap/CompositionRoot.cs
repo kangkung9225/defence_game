@@ -16,18 +16,30 @@ namespace DefenceGame.Bootstrap
     {
         [SerializeField] private StageEconomyBehaviour _economyBehaviour;
         [SerializeField] private UnitDefinition[] _definitions;
+        [SerializeField] private StageDefinition _stageDefinition;
+        [SerializeField] private DifficultyDefinition _difficulty;
 
         public StageEconomyBehaviour EconomyBehaviour => _economyBehaviour;
         public StageEconomy Economy => _economyBehaviour != null ? _economyBehaviour.Economy : null;
         public BattleState BattleState { get; private set; }
         public BattleController Controller { get; private set; }
         public BattleHudView Hud { get; private set; }
+        public DeployBarView DeployBar { get; private set; }
+        public IBattlefield Battlefield { get; private set; }
+        public IProgressStore ProgressStore { get; private set; }
 
         public void RegisterDefinition(UnitDefinition definition)
         {
-            if (Controller != null)
+            if (Controller == null || definition == null)
             {
-                Controller.RegisterDefinition(definition);
+                return;
+            }
+
+            Controller.RegisterDefinition(definition);
+
+            if (DeployBar != null)
+            {
+                DeployBar.Initialize(Economy, Controller.Specs);
             }
         }
 
@@ -43,7 +55,9 @@ namespace DefenceGame.Bootstrap
                 _economyBehaviour = gameObject.AddComponent<StageEconomyBehaviour>();
             }
 
-            BattleState = new BattleState();
+            BattleState = CreateBattleState();
+            Battlefield = new Battlefield();
+            ProgressStore = new JsonProgressStore();
 
             UnitFactory factory = GetComponent<UnitFactory>();
             if (factory == null)
@@ -57,7 +71,7 @@ namespace DefenceGame.Bootstrap
                 Controller = gameObject.AddComponent<BattleController>();
             }
 
-            Controller.Initialize(_economyBehaviour, BattleState, factory);
+            Controller.Initialize(_economyBehaviour, BattleState, factory, Battlefield);
 
             if (_definitions != null)
             {
@@ -65,7 +79,7 @@ namespace DefenceGame.Bootstrap
                 {
                     if (definition != null)
                     {
-                        Controller.RegisterDefinition(definition);
+                        RegisterDefinition(definition);
                     }
                 }
             }
@@ -77,6 +91,45 @@ namespace DefenceGame.Bootstrap
             }
 
             Hud.Initialize(Economy, BattleState);
+
+            DeployBar = GetComponent<DeployBarView>();
+            if (DeployBar == null)
+            {
+                DeployBar = gameObject.AddComponent<DeployBarView>();
+            }
+
+            DeployBar.Initialize(Economy, Controller.Specs);
+            DeployBar.DeployRequested += HandleDeployRequested;
+        }
+
+        private void OnDestroy()
+        {
+            if (DeployBar != null)
+            {
+                DeployBar.DeployRequested -= HandleDeployRequested;
+            }
+        }
+
+        private BattleState CreateBattleState()
+        {
+            if (_stageDefinition == null)
+            {
+                return new BattleState();
+            }
+
+            DifficultyDefinition difficulty = _difficulty != null
+                ? _difficulty
+                : _stageDefinition.DefaultDifficulty;
+
+            return new BattleState(
+                allyBaseHp: _stageDefinition.AllyBaseHp,
+                enemyBaseHp: _stageDefinition.EnemyBaseHpFor(difficulty),
+                durationSeconds: _stageDefinition.DurationFor(difficulty));
+        }
+
+        private void HandleDeployRequested(string unitId)
+        {
+            Controller?.TryDeploy(unitId);
         }
     }
 }

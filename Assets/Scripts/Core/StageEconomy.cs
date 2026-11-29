@@ -4,26 +4,28 @@ using System.Collections.Generic;
 namespace DefenceGame.Core.Economy
 {
     /// <summary>
-    /// 광학 재료·출력기·훈련 슬롯을 관리하는 순수 규칙 클래스.
+    /// 광학 재료·출력기·카드 쿨다운을 관리하는 순수 규칙 클래스.
+    /// 소환은 즉시 일어나고(호출자 책임), 여기서는 비용 차감과 카드 재사용 대기만 관리한다.
     /// UnityEngine을 참조하지 않으므로 EditMode 테스트에서 그대로 검증한다.
     /// </summary>
     public sealed class StageEconomy
     {
-        private sealed class TrainingOrder
-        {
-            public string UnitId;
-            public float RemainingSeconds;
-        }
-
         private sealed class RecoveryOrder
         {
             public int Count;
             public float RemainingSeconds;
         }
 
+        private sealed class CardCooldown
+        {
+            public float RemainingSeconds;
+            public float TotalSeconds;
+        }
+
         private readonly EconomyConfig _config;
-        private readonly List<TrainingOrder> _trainings = new List<TrainingOrder>();
+        private readonly Dictionary<string, CardCooldown> _cooldowns = new Dictionary<string, CardCooldown>();
         private readonly List<RecoveryOrder> _recoveries = new List<RecoveryOrder>();
+        private readonly List<string> _expiredCooldowns = new List<string>();
         private float _craftRemainingSeconds;
 
         public StageEconomy(EconomyConfig config)
@@ -37,12 +39,22 @@ namespace DefenceGame.Core.Economy
         public float Material { get; private set; }
         public int TotalEmitters { get; private set; }
         public int AvailableEmitters { get; private set; }
-        public int ActiveTrainingCount => _trainings.Count;
-        public int MaxTrainingSlots => _config.MaxTrainingSlots;
         public bool IsCraftingEmitter { get; private set; }
         public float CraftRemainingSeconds => _craftRemainingSeconds;
+        public int RecoveringEmitters
+        {
+            get
+            {
+                int total = 0;
+                for (int i = 0; i < _recoveries.Count; i++)
+                {
+                    total += _recoveries[i].Count;
+                }
 
-        public event Action<string> UnitTrained;
+                return total;
+            }
+        }
+
         public event Action<int> EmittersRecovered;
         public event Action<string> ActionRejected;
 
@@ -54,17 +66,7 @@ namespace DefenceGame.Core.Economy
             }
 
             Material += _config.MaterialPerSecond * deltaTime;
-
-            for (int i = _trainings.Count - 1; i >= 0; i--)
-            {
-                TrainingOrder order = _trainings[i];
-                order.RemainingSeconds -= deltaTime;
-                if (order.RemainingSeconds <= 0f)
-                {
-                    _trainings.RemoveAt(i);
-                    UnitTrained?.Invoke(order.UnitId);
-                }
-            }
+            TickCooldowns(deltaTime);
 
             if (IsCraftingEmitter)
             {
@@ -92,20 +94,11 @@ namespace DefenceGame.Core.Economy
             }
         }
 
-        public bool IsUnitTraining(string unitId)
-        {
-            for (int i = 0; i < _trainings.Count; i++)
-            {
-                if (_trainings[i].UnitId == unitId)
-                {
-                    return true;
-                }
-            }
-
-            return false;
-        }
-
-        public bool TryStartTraining(string unitId, int materialCost, int emitterCost, float trainingSeconds)
+        /// <summary>
+        /// 소환 비용을 즉시 차감하고 카드 쿨다운을 시작한다.
+        /// 실제 유닛 생성은 호출자가 같은 프레임에 수행한다.
+        /// </summary>
+        public bool TryDeploy(string unitId, int materialCost, int emitterCost, float cooldownSeconds)
         {
             if (string.IsNullOrWhiteSpace(unitId))
             {
@@ -113,15 +106,15 @@ namespace DefenceGame.Core.Economy
                 return false;
             }
 
-            if (IsUnitTraining(unitId))
+            if (cooldownSeconds < 0f)
             {
-                Reject("이미 훈련 중인 병종입니다.");
+                Reject("쿨다운이 올바르지 않습니다.");
                 return false;
             }
 
-            if (_trainings.Count >= MaxTrainingSlots)
+            if (GetCooldownRemaining(unitId) > 0f)
             {
-                Reject("훈련 슬롯(2/2)이 가득 찼습니다.");
+                Reject("카드가 아직 재사용 대기 중입니다.");
                 return false;
             }
 
@@ -139,12 +132,33 @@ namespace DefenceGame.Core.Economy
 
             Material -= materialCost;
             AvailableEmitters -= emitterCost;
-            _trainings.Add(new TrainingOrder
+
+            _cooldowns[unitId] = new CardCooldown
             {
-                UnitId = unitId,
-                RemainingSeconds = trainingSeconds
-            });
+                RemainingSeconds = cooldownSeconds,
+                TotalSeconds = cooldownSeconds
+            };
+
             return true;
+        }
+
+        public bool IsDeployable(string unitId)
+        {
+            return GetCooldownRemaining(unitId) <= 0f;
+        }
+
+        public float GetCooldownRemaining(string unitId)
+        {
+            return _cooldowns.TryGetValue(unitId, out CardCooldown cooldown)
+                ? cooldown.RemainingSeconds
+                : 0f;
+        }
+
+        public float GetCooldownTotal(string unitId)
+        {
+            return _cooldowns.TryGetValue(unitId, out CardCooldown cooldown)
+                ? cooldown.TotalSeconds
+                : 0f;
         }
 
         public bool TryStartEmitterCraft()
@@ -156,7 +170,7 @@ namespace DefenceGame.Core.Economy
 
             if (Material < _config.EmitterCraftCost)
             {
-                Reject("출력기 제작 재료(60)가 부족합니다.");
+                Reject("출력기 제작 재료가 부족합니다.");
                 return false;
             }
 
@@ -178,6 +192,29 @@ namespace DefenceGame.Core.Economy
                 Count = count,
                 RemainingSeconds = _config.EmitterRecoverySeconds
             });
+        }
+
+        private void TickCooldowns(float deltaTime)
+        {
+            if (_cooldowns.Count == 0)
+            {
+                return;
+            }
+
+            _expiredCooldowns.Clear();
+            foreach (KeyValuePair<string, CardCooldown> entry in _cooldowns)
+            {
+                entry.Value.RemainingSeconds -= deltaTime;
+                if (entry.Value.RemainingSeconds <= 0f)
+                {
+                    _expiredCooldowns.Add(entry.Key);
+                }
+            }
+
+            for (int i = 0; i < _expiredCooldowns.Count; i++)
+            {
+                _cooldowns.Remove(_expiredCooldowns[i]);
+            }
         }
 
         private void Reject(string reason)
