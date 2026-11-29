@@ -1,4 +1,4 @@
-﻿# Unity 아키텍처 v1 — Stage 01 기준
+# Unity 아키텍처 v1 — Stage 01 기준
 
 작성 목적: 팀이 같은 경계 안에서 동시에 개발할 수 있도록 **층(layer)·계약(interface)·데이터 흐름**을 먼저 고정한다.
 대상: Unity 6000.6.9f1 / URP 2D / uGUI / Test Framework 1.8.0
@@ -93,7 +93,7 @@ Assets/
   Scripts/
     Core/                    DefenceGame.Core.asmdef
       StageEconomy.cs, EconomyConfig.cs
-      BattleState.cs, BattleResult.cs
+      BattleState.cs, BattleResult.cs, BaseTarget.cs
       UnitSpec.cs, IDamageable.cs
       IClock.cs, IRandom.cs, IProgressStore.cs,
       IUnitSpawner.cs, IBattleEvents.cs
@@ -102,7 +102,7 @@ Assets/
         CompositionRoot.cs
       Tests/EditMode/        DefenceGame.Tests.EditMode.asmdef
         StageEconomyTests.cs, UnitDefinitionTests.cs,
-        UnitRuntimeTests.cs, BattleStateTests.cs
+        UnitRuntimeTests.cs, BattleStateTests.cs, BaseTargetTests.cs
     Data/                    DefenceGame.Data.asmdef
       UnitDefinition.cs, StageConfig.cs, WaveTable.cs   (ScriptableObject)
     Units/                   DefenceGame.Units.asmdef

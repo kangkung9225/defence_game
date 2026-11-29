@@ -20,6 +20,7 @@ namespace DefenceGame.Units
         private StageEconomyBehaviour _economy;
         private BattleState _battleState;
         private UnitFactory _factory;
+        private BaseTarget _enemyBase;
         private IDamageable _enemyTarget;
         private float _enemyStopX = DefaultEnemyStopX;
 
@@ -36,6 +37,10 @@ namespace DefenceGame.Units
             _economy = economy;
             _battleState = battleState;
             _factory = factory;
+
+            _enemyBase = new BaseTarget(battleState, BattleSide.Enemy, DefaultEnemyStopX);
+            _enemyTarget = _enemyBase;
+            _enemyStopX = DefaultEnemyStopX;
 
             if (_economy != null)
             {

@@ -1,5 +1,7 @@
 using DefenceGame.Core;
 using DefenceGame.Core.Economy;
+using DefenceGame.UI;
+using DefenceGame.Units;
 using UnityEngine;
 
 namespace DefenceGame.Bootstrap
@@ -15,6 +17,9 @@ namespace DefenceGame.Bootstrap
 
         public StageEconomyBehaviour EconomyBehaviour => _economyBehaviour;
         public StageEconomy Economy => _economyBehaviour != null ? _economyBehaviour.Economy : null;
+        public BattleState BattleState { get; private set; }
+        public BattleController Controller { get; private set; }
+        public BattleHudView Hud { get; private set; }
 
         private void Awake()
         {
@@ -27,6 +32,30 @@ namespace DefenceGame.Bootstrap
             {
                 _economyBehaviour = gameObject.AddComponent<StageEconomyBehaviour>();
             }
+
+            BattleState = new BattleState();
+
+            UnitFactory factory = GetComponent<UnitFactory>();
+            if (factory == null)
+            {
+                factory = gameObject.AddComponent<UnitFactory>();
+            }
+
+            Controller = GetComponent<BattleController>();
+            if (Controller == null)
+            {
+                Controller = gameObject.AddComponent<BattleController>();
+            }
+
+            Controller.Initialize(_economyBehaviour, BattleState, factory);
+
+            Hud = GetComponent<BattleHudView>();
+            if (Hud == null)
+            {
+                Hud = gameObject.AddComponent<BattleHudView>();
+            }
+
+            Hud.Initialize(Economy, BattleState);
         }
     }
 }

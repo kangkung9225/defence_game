@@ -52,6 +52,44 @@ namespace DefenceGame.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator Deploy_AttacksEnemyBase_AndWins()
+        {
+            var economyHost = new GameObject("Economy");
+            var economy = economyHost.AddComponent<StageEconomyBehaviour>();
+
+            var prefab = new GameObject("RaiderPrefab");
+            prefab.AddComponent<UnitView>();
+
+            UnitDefinition definition = ScriptableObject.CreateInstance<UnitDefinition>();
+            definition.Configure(
+                new UnitSpec("raider", 100, 10, 1.2f, 0.2f, 20f, 20, 1, 0.1f),
+                prefab);
+
+            var factoryHost = new GameObject("Factory");
+            var factory = factoryHost.AddComponent<UnitFactory>();
+
+            var controllerHost = new GameObject("Battle");
+            var controller = controllerHost.AddComponent<BattleController>();
+            var state = new BattleState(allyBaseHp: 1200, enemyBaseHp: 10, durationSeconds: 60f);
+            controller.Initialize(economy, state, factory);
+            controller.RegisterDefinition(definition);
+
+            Assert.That(controller.TryDeploy("raider"), Is.True);
+
+            yield return new WaitForSeconds(1.2f);
+
+            Assert.That(state.IsFinished, Is.True, "기지 HP 0이면 전투가 끝나야 합니다.");
+            Assert.That(state.Result.Outcome, Is.EqualTo(BattleOutcome.Victory));
+
+            UnityEngine.Object.Destroy(controllerHost);
+            UnityEngine.Object.Destroy(factoryHost);
+            UnityEngine.Object.Destroy(economyHost);
+            UnityEngine.Object.Destroy(prefab);
+            UnityEngine.Object.Destroy(definition);
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator TryDeploy_UnknownUnit_ReturnsFalse()
         {
             var economyHost = new GameObject("Economy");
