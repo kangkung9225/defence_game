@@ -46,18 +46,21 @@ AI에게 작업을 지시할 때 "이 프로젝트의 DEVELOPMENT_GUIDE.md 규�
 Assets/
 ├── Scenes/          # Unity 씬 파일 (.unity)
 ├── Scripts/         # C# 스크립트
-│   ├── Core/        # 게임 루프, 싱글톤 매니저, 웨이브 스포너
+│   ├── Core/        # 게임 루프, 싱글톤 매니저, 웨이브 스포너, 공용 값 타입·계약
 │   ├── Units/       # 아군/적군 FSM 상태 머신, 스탯 컨트롤러, 투사체
 │   ├── UI/          # UI 바인딩, 체력 게이지, 코스트 디스플레이
 │   └── Data/        # ScriptableObject 기반 데이터 컨테이너
+├── Editor/          # Unity 에디터 전용 스크립트 (빌드 미포함)
 ├── Sprites/         # 2D 그래픽 리소스 (.png)
 │   ├── Units/       # 캐릭터 스프라이트
 │   ├── Environments/# 배경, 장애물, 타워/기지
 │   └── UI/          # 아이콘, 버튼, 프레임
 ├── Audio/           # BGM(.mp3, .ogg) 및 SFX(.wav)
 ├── Prefabs/         # 완성된 프리팹 (.prefab)
-└── Data/            # 정적 게임 데이터 (.json, .csv)
+└── Data/            # 정적 게임 데이터 (.json, .csv) 및 ScriptableObject 에셋(.asset)
 ```
+
+> 테스트는 각 계층 하위 `Tests/EditMode`, `Tests/PlayMode`에 둔다.
 
 ---
 
