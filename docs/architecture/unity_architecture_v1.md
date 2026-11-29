@@ -101,6 +101,7 @@ Assets/
       WaveStep.cs, IWaveSchedule.cs, WaveSchedule.cs, WaveRunner.cs
       ManaPool.cs, AbilitySpec.cs, AbilityRuntime.cs, RunModifiers.cs
       DraftOption.cs, DraftService.cs, SystemRandom.cs
+      StoryService.cs, EscortConfig.cs, EscortSignal.cs
       ProgressData.cs, ProgressRules.cs
       IClock.cs, IRandom.cs, IProgressStore.cs,
       IUnitSpawner.cs, IBattleEvents.cs
@@ -114,7 +115,8 @@ Assets/
         StatResolverTests.cs, ProgressRulesTests.cs,
         BattleClockTests.cs, WaveRunnerTests.cs,
         ManaPoolTests.cs, AbilityRuntimeTests.cs, RunModifiersTests.cs,
-        DraftServiceTests.cs, SystemRandomTests.cs
+        DraftServiceTests.cs, SystemRandomTests.cs,
+        StoryServiceTests.cs, EscortSignalTests.cs
     Data/                    DefenceGame.Data.asmdef
       UnitDefinition.cs, StageDefinition.cs, DifficultyDefinition.cs,
       WaveTable.cs, ModDefinition.cs                   (ScriptableObject)
@@ -156,6 +158,8 @@ Assets/
 | `ManaPool` / `AbilityRuntime` | 마나 회복·소비, 스킬 쿨다운 | 표시, 피해 적용 |
 | `RunModifiers` | 드래프트 누적 배율 | 데이터 에셋 |
 | `DraftService` / `DraftDirector` | 3택 후보·누적 배율, 시간에 맞춰 열고 전투 정지 | 데이터 에셋, UI |
+| `StoryService` | 본 장면 기록, 재생 대기열(중복 제거) | 대사/연출 |
+| `EscortSignal` | 호위 상태·진행도·보상 1회 | 카트 표시, 피해 적용 |
 | `EnemySpawner` | 적 정의 해석, 진영/위치 배정 | 웨이브 시간 결정 |
 | `BattleState` | 진행/승패, HP 합계 | 씬 로딩, UI 텍스트 |
 | `ProgressRules` | 별점·난이도 해금 | 파일 저장, UI |
@@ -279,6 +283,26 @@ public sealed class DraftService {
 
 `EnemySpawner`는 `IUnitSpawner` 구현으로, `WaveRunner`가 요청한 적 id를 `UnitDefinition`에서 찾아 오른쪽 끝(28)에서 소환한다. `DraftDirector`는 스테이지의 드래프트 시간이 되면 `BattleClock`을 멈추고, 선택이 끝나면 재개한다.
 
+### 스토리·호위 계약 (P2 준비)
+
+```csharp
+public sealed class StoryService {
+    public bool EnqueueOnce(string sceneId);        // 이미 봤거나 대기 중이면 false
+    public bool TryConsumeNext(out string sceneId); // 꺼내면서 "봤음" 기록
+    public bool IsSeen(string sceneId);
+}
+
+public sealed class EscortSignal {
+    public EscortState State { get; }               // Waiting → Escorting → Rescued/Lost
+    public float Progress01 { get; }
+    public void Tick(float dt, float battleElapsedSeconds, bool escorted);
+    public void ApplyDamage(int amount);
+    public bool TryCollectReward(out EscortReward reward);  // 구출 시 1회
+}
+```
+
+본 장면 id는 `ProgressData.Flags.SeenScenes`에 저장되고, `JsonProgressStore`가 함께 기록한다. 호위 설정은 `StageDefinition`의 Escort 항목에서 읽는다.
+
 `BattleClockBehaviour`가 프레임마다 `BattleClock`을 진행시키고, `BattleController`·`StageEconomyBehaviour`·`UnitAgent`·`WaveDirector`가 같은 `IClock.DeltaTime`을 사용한다. 일시정지·배속은 `BattleClock`만 건드리면 된다.
 
 데이터는 Core의 불변 구조체로 넘긴다. **Core가 ScriptableObject를 직접 참조하지 않는다.**
@@ -357,6 +381,8 @@ public readonly struct UnitSpec {
 15. 드래프트 3택이 중복 없이 열리고, 선택이 배율로 누적된다
 16. 적 스포너가 적을 전장에 등록한다
 17. 드래프트가 열리면 전투 시간이 멈추고, 선택하면 재개된다
+18. 스토리 장면은 중복 없이 대기열에 들어가고, 본 장면은 다시 요청되지 않는다
+19. 호위는 접촉 후 아군이 있을 때만 진행되고, 구출 보상은 1회만 지급된다
 
 추가 예정:
 - 웨이브 시간표가 제한 시간 이후에도 반복된다
@@ -480,10 +506,11 @@ unity build "<project>" --target Android `
 | 적 소환 어댑터 | 완료 | `Units/EnemySpawner.cs` |
 | 드래프트 규칙 | 완료(UI 미착수) | `Core/DraftService.cs`, `Units/DraftDirector.cs` |
 | 마나·스킬 | 계약 완료 / 실행·UI 미착수 | `Core/ManaPool.cs`, `AbilityRuntime.cs`, `RunModifiers.cs` |
-| 내러티브/호위 신호 | 미착수 | 다음 단계 |
+| 내러티브 | 계약 완료 / 연출·데이터 미착수 | `Core/StoryService.cs`, `ProgressData.Flags` |
+| 호위 신호 | 계약 완료 / 표시·연결 미착수 | `Core/EscortSignal.cs`, `StageDefinition` Escort |
 | 콘텐츠 수치·에셋 | 미착수 | 기획/구현 담당 |
 
-검증: EditMode **78/78**, PlayMode **22/22**, 컴파일 에러 0.
+검증: EditMode **92/92**, PlayMode **22/22**, 컴파일 에러 0.
 
 ---
 
@@ -508,7 +535,8 @@ unity build "<project>" --target Android `
 - [x] `BattleClock` 주입 (일시정지·배속), `WaveRunner` 실행기
 - [x] 마나·스킬·드래프트 계약 (`ManaPool`, `AbilityRuntime`, `RunModifiers`)
 - [x] 적 스포너 어댑터(`EnemySpawner`), 드래프트(`DraftService`/`DraftDirector`)
+- [x] 스토리 장면 대기열(`StoryService`), 호위 신호(`EscortSignal`)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)
 - [ ] 아군 4종 / 적 5종 프리팹·에셋 (구현 담당)
 - [ ] 마나·스킬·드래프트 UI (구현 담당)
-- [ ] 내러티브(VN/저널)·호위 신호 (구현 담당)
+- [ ] 내러티브 콘텐츠(VN/저널/엔딩)·호위 표시 (구현 담당)

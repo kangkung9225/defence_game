@@ -215,6 +215,7 @@
 | 저장 v2 | `ProgressData` v2 + `JsonProgressStore` + `ProgressRules` |
 | 시간·웨이브 | `BattleClock` 주입, `WaveRunner`/`WaveDirector` + `EnemySpawner` |
 | 마나·스킬·드래프트 | `ManaPool`/`AbilityRuntime`/`RunModifiers`, `DraftService`/`DraftDirector` |
-| 검증 | EditMode 78/78, PlayMode 22/22, 컴파일 에러 0 |
+| 내러티브·호위 | `StoryService`(장면 1회 기록), `EscortSignal`(구출 보상 1회) |
+| 검증 | EditMode 92/92, PlayMode 22/22, 컴파일 에러 0 |
 
-남은 것: 스테이지 1 웨이브/드래프트 **데이터 작성**, 마나·스킬·드래프트 **UI 실행**, 내러티브, 콘텐츠 수치.
+남은 것: 스테이지/드래프트/모드 **데이터 작성**, 마나·스킬·드래프트 **UI 실행**, VN/저널/엔딩 콘텐츠, 호위 표시, 유닛 수치.
