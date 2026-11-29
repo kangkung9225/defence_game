@@ -26,6 +26,7 @@ namespace DefenceGame.Tests.PlayMode
             Assert.That(root.DeployBar, Is.Not.Null);
             Assert.That(root.Battlefield, Is.Not.Null);
             Assert.That(root.ProgressStore, Is.Not.Null);
+            Assert.That(root.Story, Is.Not.Null);
             float before = root.Economy.Material;
 
             yield return new WaitForSeconds(0.25f);

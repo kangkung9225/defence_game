@@ -108,6 +108,11 @@ namespace DefenceGame.Bootstrap
                 }
             };
 
+            if (data.Flags.SeenScenes.Count > 0)
+            {
+                dto.flags.seenScenes.AddRange(data.Flags.SeenScenes);
+            }
+
             dto.unlockedUnits.AddRange(data.UnlockedUnits);
             dto.deckOrder.AddRange(data.DeckOrder);
 
@@ -155,6 +160,14 @@ namespace DefenceGame.Bootstrap
             if (unlockedUnits != null)
             {
                 data.UnlockedUnits.AddRange(unlockedUnits);
+            }
+
+            if (flags != null && flags.seenScenes != null)
+            {
+                for (int i = 0; i < flags.seenScenes.Count; i++)
+                {
+                    data.Flags.SetScene(flags.seenScenes[i]);
+                }
             }
 
             if (deckOrder != null)
@@ -218,5 +231,6 @@ namespace DefenceGame.Bootstrap
     {
         public bool prologueSeen;
         public bool onboardingDone;
+        public List<string> seenScenes = new List<string>();
     }
 }

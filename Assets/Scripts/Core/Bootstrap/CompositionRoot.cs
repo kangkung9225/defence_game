@@ -36,6 +36,8 @@ namespace DefenceGame.Bootstrap
         public DraftDirector DraftDirector { get; private set; }
         public IBattlefield Battlefield { get; private set; }
         public IProgressStore ProgressStore { get; private set; }
+        public StoryService Story { get; private set; }
+        public EscortSignal Escort { get; private set; }
         public BattleClock Clock => _clockBehaviour != null ? _clockBehaviour.Clock : null;
 
         public void RegisterDefinition(UnitDefinition definition)
@@ -84,6 +86,12 @@ namespace DefenceGame.Bootstrap
             BattleState = CreateBattleState();
             Battlefield = new Battlefield();
             ProgressStore = new JsonProgressStore();
+            Story = new StoryService(ProgressStore.Load());
+
+            if (_stageDefinition != null && _stageDefinition.HasEscort)
+            {
+                Escort = new EscortSignal(_stageDefinition.ToEscortConfig());
+            }
 
             UnitFactory factory = GetComponent<UnitFactory>();
             if (factory == null)

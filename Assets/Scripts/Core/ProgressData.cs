@@ -119,5 +119,25 @@ namespace DefenceGame.Core
     {
         public bool PrologueSeen { get; set; }
         public bool OnboardingDone { get; set; }
+
+        /// <summary>한 번 본 스토리 장면 id. 재생 여부 판단에 사용한다.</summary>
+        public List<string> SeenScenes { get; } = new List<string>();
+
+        public bool HasScene(string sceneId)
+        {
+            return !string.IsNullOrEmpty(sceneId) && SeenScenes.Contains(sceneId);
+        }
+
+        /// <summary>처음 추가되면 true, 이미 있으면 false.</summary>
+        public bool SetScene(string sceneId)
+        {
+            if (string.IsNullOrEmpty(sceneId) || SeenScenes.Contains(sceneId))
+            {
+                return false;
+            }
+
+            SeenScenes.Add(sceneId);
+            return true;
+        }
     }
 }

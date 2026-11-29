@@ -31,6 +31,15 @@ namespace DefenceGame.Data
         [Header("Drafts")]
         [SerializeField] private List<float> _draftTimesSeconds = new List<float>();
 
+        [Header("Escort Signal")]
+        [SerializeField] private bool _hasEscort;
+        [SerializeField, Min(0f)] private float _escortContactAtSeconds = EscortConfig.DefaultContactAtSeconds;
+        [SerializeField, Min(0.1f)] private float _escortDurationSeconds = EscortConfig.DefaultDurationSeconds;
+        [SerializeField, Min(1)] private int _escortHp = EscortConfig.DefaultMaxHp;
+        [SerializeField, Min(0)] private int _escortMaterialReward = EscortConfig.DefaultMaterialReward;
+        [SerializeField, Min(0)] private int _escortManaReward = EscortConfig.DefaultManaReward;
+        [SerializeField, Min(0f)] private float _escortBaseHeal = EscortConfig.DefaultBaseHeal;
+
         public string StageId => _stageId;
         public string DisplayName => _displayName;
         public float DurationSeconds => _durationSeconds;
@@ -39,6 +48,18 @@ namespace DefenceGame.Data
         public WaveTable WaveTable => _waveTable;
         public DifficultyDefinition DefaultDifficulty => _defaultDifficulty;
         public IReadOnlyList<float> DraftTimesSeconds => _draftTimesSeconds;
+        public bool HasEscort => _hasEscort;
+
+        public EscortConfig ToEscortConfig()
+        {
+            return new EscortConfig(
+                _escortContactAtSeconds,
+                _escortDurationSeconds,
+                _escortHp,
+                _escortMaterialReward,
+                _escortManaReward,
+                _escortBaseHeal);
+        }
 
         public float DurationFor(DifficultyDefinition difficulty)
         {

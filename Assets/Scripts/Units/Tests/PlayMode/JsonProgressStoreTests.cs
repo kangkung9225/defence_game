@@ -43,6 +43,8 @@ namespace DefenceGame.Tests.PlayMode
             data.Stats.Escorts = 1;
             data.Stats.Kills = 77;
             data.Flags.PrologueSeen = true;
+            data.Flags.SetScene("prologue_1");
+            data.Flags.SetScene("intro_1");
 
             store.Save(data);
             ProgressData loaded = store.Load();
@@ -58,6 +60,9 @@ namespace DefenceGame.Tests.PlayMode
             Assert.That(loaded.Stats.Escorts, Is.EqualTo(1));
             Assert.That(loaded.Stats.Kills, Is.EqualTo(77));
             Assert.That(loaded.Flags.PrologueSeen, Is.True);
+            Assert.That(loaded.Flags.HasScene("prologue_1"), Is.True);
+            Assert.That(loaded.Flags.HasScene("intro_1"), Is.True);
+            Assert.That(loaded.Flags.HasScene("ending_1"), Is.False);
         }
 
         [Test]
