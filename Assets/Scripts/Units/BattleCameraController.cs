@@ -19,6 +19,16 @@ namespace DefenceGame.Units
         private IClock _clock;
         private float _centerX;
 
+        private float? _manualCenter;
+
+        public void SetMapFocus(float ratio)
+        {
+            float halfSpan = _layout.ViewSpan * 0.5f;
+            _manualCenter = Mathf.Clamp(ratio * _layout.WorldLength, halfSpan, _layout.WorldLength - halfSpan);
+        }
+
+        public void FollowFront() => _manualCenter = null;
+
         public void Initialize(Camera targetCamera, BattleLayout layout, IBattlefield battlefield, IClock clock)
         {
             _camera = targetCamera;
@@ -44,6 +54,13 @@ namespace DefenceGame.Units
             }
 
             float deltaTime = _clock != null ? _clock.DeltaTime : Time.deltaTime;
+            if (_manualCenter.HasValue)
+            {
+                _centerX = _manualCenter.Value;
+                Apply(_centerX);
+                return;
+            }
+
             float allyFrontX = 0f;
             bool hasAlly = false;
 

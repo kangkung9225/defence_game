@@ -39,6 +39,13 @@ namespace DefenceGame.Tests.PlayMode
             Assert.That(camera.orthographicSize, Is.EqualTo(4.640625f).Within(0.01f), "화면 폭 16.5를 맞춰야 합니다.");
             Assert.That(camera.orthographic, Is.True);
 
+            controller.SetMapFocus(1f);
+            yield return null;
+            Assert.That(camera.transform.position.x, Is.EqualTo(27.75f).Within(0.01f));
+            controller.FollowFront();
+            yield return new WaitForSeconds(0.6f);
+            Assert.That(camera.transform.position.x, Is.InRange(21f, 25f));
+
             Object.Destroy(host);
             Object.Destroy(allyObject);
             Object.Destroy(cameraObject);

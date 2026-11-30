@@ -32,11 +32,17 @@ namespace DefenceGame.Tests.EditMode
         }
 
         [Test]
-        public void Tick_AtContact_BeginsEscorting()
+        public void Tick_AtContact_UnlocksCallWithoutDeparting()
         {
             var signal = new EscortSignal(Config(contactAt: 12f));
 
+            Assert.That(signal.TryDepart(), Is.False);
             signal.Tick(0.1f, 12f, false);
+            signal.Tick(15f, 27f, true);
+            Assert.That(signal.State, Is.EqualTo(EscortState.Ready));
+            Assert.That(signal.Progress01, Is.Zero);
+            Assert.That(signal.TryDepart(), Is.True);
+            Assert.That(signal.TryDepart(), Is.False);
 
             Assert.That(signal.State, Is.EqualTo(EscortState.Escorting));
         }
@@ -46,6 +52,7 @@ namespace DefenceGame.Tests.EditMode
         {
             var signal = new EscortSignal(Config(duration: 10f));
             signal.Tick(0.1f, 0f, false);
+            signal.TryDepart();
 
             signal.Tick(5f, 5f, false);
 
@@ -58,6 +65,7 @@ namespace DefenceGame.Tests.EditMode
         {
             var signal = new EscortSignal(Config(duration: 10f));
             signal.Tick(0.1f, 0f, true);
+            signal.TryDepart();
 
             signal.Tick(10f, 10f, true);
 
@@ -71,6 +79,7 @@ namespace DefenceGame.Tests.EditMode
         {
             var signal = new EscortSignal(Config(duration: 10f, maxHp: 50));
             signal.Tick(0.1f, 0f, false);
+            signal.TryDepart();
 
             signal.ApplyDamage(50);
             signal.Tick(5f, 5f, true);
@@ -96,6 +105,7 @@ namespace DefenceGame.Tests.EditMode
         {
             var signal = new EscortSignal(Config(duration: 5f));
             signal.Tick(0.1f, 0f, true);
+            signal.TryDepart();
             signal.Tick(5f, 5f, true);
 
             Assert.That(signal.TryCollectReward(out EscortReward reward), Is.True);
@@ -114,9 +124,10 @@ namespace DefenceGame.Tests.EditMode
             signal.StateChanged += state => states.Add(state);
 
             signal.Tick(0.1f, 0f, true);
+            signal.TryDepart();
             signal.Tick(5f, 5f, true);
 
-            Assert.That(states, Is.EqualTo(new[] { EscortState.Escorting, EscortState.Rescued }));
+            Assert.That(states, Is.EqualTo(new[] { EscortState.Ready, EscortState.Escorting, EscortState.Rescued }));
         }
     }
 }

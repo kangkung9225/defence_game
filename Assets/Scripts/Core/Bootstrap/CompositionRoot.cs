@@ -188,6 +188,7 @@ namespace DefenceGame.Bootstrap
             DeployBar.DeployRequested += HandleDeployRequested;
 
             Camera mainCamera = Camera.main;
+            GetComponentInChildren<BattlefieldScenery>()?.Bind(mainCamera, Layout, Escort);
             if (mainCamera != null)
             {
                 CameraController = GetComponent<BattleCameraController>();
@@ -198,6 +199,13 @@ namespace DefenceGame.Bootstrap
 
                 CameraController.Initialize(mainCamera, Layout, Battlefield, Clock);
             }
+
+            var header = Hud.GetComponent<BattleHeaderView>();
+            if (header != null)
+                header.Bind(BattleState, Clock, EscortRunner, Layout, mainCamera, Battlefield,
+                    _stageDefinition != null ? _stageDefinition.DisplayName : "전투",
+                    difficulty != null ? difficulty.DisplayName : "일반",
+                    ratio => CameraController?.SetMapFocus(ratio), () => CameraController?.FollowFront());
         }
 
         private void OnDestroy()
@@ -244,7 +252,7 @@ namespace DefenceGame.Bootstrap
         /// <summary>전투 시계와 같은 시간축으로 마나·스킬·호위를 진행한다.</summary>
         private void Update()
         {
-            if (Clock == null)
+            if (Clock == null || BattleState.IsFinished)
             {
                 return;
             }
@@ -255,9 +263,37 @@ namespace DefenceGame.Bootstrap
 
             if (EscortRunner != null && BattleState != null)
             {
-                bool escorted = Controller != null && Controller.Agents.Count > 0;
-                EscortRunner.Tick(deltaTime, BattleState.Elapsed, escorted);
+                bool routeClear = true;
+                if (Escort.IsEscorting)
+                {
+                    _cartX = Layout.EscortX(Escort.Progress01);
+                    _escortAllies = _escortEnemies = 0;
+                    Battlefield.ForEachUnit(_inspectEscortUnit ??= InspectEscortUnit);
+                    routeClear = _escortEnemies <= _escortAllies || _cartX <= Layout.EscortX(1f) + 1.2f;
+                }
+                EscortRunner.Tick(deltaTime, BattleState.Elapsed, routeClear);
+                if (Escort.IsResolved && !_escortAuraCleared)
+                {
+                    foreach (var agent in Controller.Agents) agent.Runtime.AttackRechargeMultiplier = 1f;
+                    _escortAuraCleared = true;
+                }
             }
+        }
+
+        private System.Action<IBattleUnit> _inspectEscortUnit;
+        private float _cartX;
+        private int _escortAllies, _escortEnemies;
+        private bool _escortAuraCleared;
+
+        private void InspectEscortUnit(IBattleUnit unit)
+        {
+            float distance = Mathf.Abs(unit.X - _cartX);
+            if (unit.Side == BattleSide.Ally)
+            {
+                if (distance <= 4.4f) _escortAllies++;
+                if (unit is UnitRuntime ally) ally.AttackRechargeMultiplier = distance <= 4.2f ? 1.18f : 1f;
+            }
+            else if (distance <= 2.9f) _escortEnemies++;
         }
 
         /// <summary>드래프트로 누적된 배율을 아군 소환 수치와 마나 회복에 반영한다.</summary>

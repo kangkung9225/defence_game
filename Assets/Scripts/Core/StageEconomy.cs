@@ -191,6 +191,13 @@ namespace DefenceGame.Core.Economy
             Material += amount;
         }
 
+        public bool TrySpendMaterial(int amount)
+        {
+            if (amount <= 0 || Material < amount) return false;
+            Material -= amount;
+            return true;
+        }
+
         public float GetCooldownRemaining(string unitId)
         {
             return _cooldowns.TryGetValue(unitId, out CardCooldown cooldown)

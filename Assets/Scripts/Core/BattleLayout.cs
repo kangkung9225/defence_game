@@ -46,6 +46,14 @@ namespace DefenceGame.Core
             return AllyBaseX + Math.Min(offset, (EnemyBaseX - AllyBaseX) * 0.5f);
         }
 
+        // 황금빛 국경의 접선 지점에서 성소 앞까지 이어지는 수레 귀환로.
+        public float EscortX(float progress)
+        {
+            float start = AllyBaseX + Math.Min(11.2f, (EnemyBaseX - AllyBaseX) * 0.5f);
+            float end = Math.Min(AllyBaseX + 0.65f, start);
+            return start + (end - start) * Math.Clamp(progress, 0f, 1f);
+        }
+
         public float AllySpawnX => AllyBaseX;
         public float EnemySpawnX => EnemyBaseX;
 
