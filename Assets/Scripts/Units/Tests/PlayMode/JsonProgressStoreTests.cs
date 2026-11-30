@@ -89,5 +89,41 @@ namespace DefenceGame.Tests.PlayMode
             Assert.That(loaded.Points, Is.EqualTo(0));
             Assert.That(loaded.Stages, Is.Empty);
         }
+
+        [Test]
+        public void Load_OldSchema_MigratesAndRewritesFile()
+        {
+            Directory.CreateDirectory(_directory);
+            var store = new JsonProgressStore(_directory);
+            File.WriteAllText(
+                store.FilePath,
+                "{\"schemaVersion\":1,\"points\":42,\"stats\":{\"wins\":2,\"losses\":1}}");
+
+            ProgressData loaded = store.Load();
+
+            Assert.That(loaded.SchemaVersion, Is.EqualTo(ProgressData.CurrentSchemaVersion));
+            Assert.That(loaded.Points, Is.EqualTo(42));
+            Assert.That(loaded.Stats.Wins, Is.EqualTo(2));
+            Assert.That(loaded.Stats.Losses, Is.EqualTo(1));
+            StringAssert.Contains(
+                "\"schemaVersion\": " + ProgressData.CurrentSchemaVersion,
+                File.ReadAllText(store.FilePath),
+                "마이그레이션 결과가 파일에 다시 저장되어야 합니다.");
+        }
+
+        [Test]
+        public void Load_FutureSchema_DoesNotDowngradeOrRewrite()
+        {
+            Directory.CreateDirectory(_directory);
+            var store = new JsonProgressStore(_directory);
+            const string original = "{\"schemaVersion\":99,\"points\":7}";
+            File.WriteAllText(store.FilePath, original);
+
+            ProgressData loaded = store.Load();
+
+            Assert.That(loaded.SchemaVersion, Is.EqualTo(99));
+            Assert.That(loaded.Points, Is.EqualTo(7));
+            Assert.That(File.ReadAllText(store.FilePath), Is.EqualTo(original), "미래 버전 파일은 덮어쓰지 않아야 합니다.");
+        }
     }
 }
