@@ -15,7 +15,6 @@ namespace DefenceGame.UI
         private const float PreviewMarchSpeed = 110f;
         private const float UnitWidth = 112f;
         private const float UnitHeight = 86f;
-        private const float FullFlaskMaterial = 200f;
         private const float LensFlashSeconds = 0.25f;
 
         private const float EmitterHighlightSeconds = 0.65f;
@@ -27,9 +26,8 @@ namespace DefenceGame.UI
         private CanvasGroup _lensFlash;
         private Text _resources;
         private Text _emitters;
-        private RectTransform _flaskFill;
         private Text _craftLabel;
-        private Text _craftAction;
+        private GameObject _craftAddBadge;
         private GameObject _craftGem;
         private GameObject _craftProgress;
         private RectTransform _craftFill;
@@ -51,12 +49,11 @@ namespace DefenceGame.UI
             _lensFlash = transform.Find("Field/Sanctuary/LensAlignment/LensFlash").GetComponent<CanvasGroup>();
             _resources = transform.Find("Dock/Supply/Material").GetComponent<Text>();
             _emitters = transform.Find("Dock/Supply/Emitters").GetComponent<Text>();
-            _flaskFill = (RectTransform)transform.Find("Dock/Supply/Flask/Fill");
             transform.Find("Dock/Supply/Rate").GetComponent<Text>().text = $"+{_economy.MaterialPerSecond:0.#}/초";
             _craft = transform.Find("Dock/Supply/Craft").GetComponent<Button>();
             _craftLabel = _craft.transform.Find("Value").GetComponent<Text>();
             _normalCraftCostColor = _craftLabel.color;
-            _craftAction = _craft.transform.Find("Action").GetComponent<Text>();
+            _craftAddBadge = _craft.transform.Find("Gear/AddBadge").gameObject;
             _craftGem = _craft.transform.Find("Gem").gameObject;
             _craftProgress = _craft.transform.Find("Progress").gameObject;
             _craftFill = (RectTransform)_craftProgress.transform.Find("Fill");
@@ -81,7 +78,6 @@ namespace DefenceGame.UI
             if (material != _lastMaterial)
             {
                 _resources.text = material.ToString();
-                _flaskFill.anchorMax = new Vector2(1f, Mathf.Clamp01(material / FullFlaskMaterial));
                 _lastMaterial = material;
             }
             if (_lastAvailable != _economy.AvailableEmitters || _lastTotal != _economy.TotalEmitters)
@@ -126,7 +122,7 @@ namespace DefenceGame.UI
             {
                 _craftProgress.SetActive(crafting);
                 _craftGem.SetActive(!crafting);
-                _craftAction.text = crafting ? "제작 중" : "출력기 제작";
+                _craftAddBadge.SetActive(!crafting);
             }
             if (crafting) _craftFill.anchorMax = new Vector2(_economy.EmitterCraftProgress, 1f);
 
