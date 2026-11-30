@@ -334,7 +334,9 @@ public readonly struct UnitSpec {
 ## 8. 씬 / 프리팹 흐름
 
 - **씬 2개**: `Lobby`, `Battle`. `Bootstrap`은 씬이 아니라 **씬에 있는 CompositionRoot**로 시작한다(초기엔 단일 씬 진입이 단순).
-- `SceneFlow`(Bootstrap): `Lobby → Battle → Result(오버레이) → Lobby`.
+- `SceneFlow`(Core): 화면 전환 계약. `Lobby → Briefing → Intro → Battle → Result → Lobby`, 최종 승리는 `Result → Ending → Lobby`.
+  - 실제 씬 로딩/패널 전환은 Bootstrap/UI가 하고, Core는 전환 순서만 검증한다.
+  - `Lobby → Intro`는 첫 출격(프롤로그) 경로를 위해 허용한다.
 - `Battle` 씬의 고정 구조:
   ```
   [CompositionRoot]  (빈 오브젝트, 모든 시스템 조립)
@@ -512,6 +514,7 @@ unity build "<project>" --target Android `
 | 유닛 기믹·처치 보상 필드 | 계약 완료 / 효과 미구현 | `Core/UnitSpec.cs`, `Data/UnitDefinition.cs` |
 | 중복 경제 단일화 | 완료 (프리뷰는 `StageEconomy` 어댑터) | `Core/Stage01EconomyManager.cs` |
 | 스테이지 경제 데이터화 | 완료 (StageDefinition → EconomyConfig) | `Data/StageDefinition.cs`, `Bootstrap/CompositionRoot.cs` |
+| 화면 흐름 계약 | 완료 (씬 로딩·UI는 미착수) | `Core/SceneFlow.cs` |
 | 공격 방식 분리(근접/원거리/힐) | 계약 + 근접 1개 | `Units/IAttackBehavior.cs` |
 | 스테이지/난이도/웨이브/모드 스키마 | 완료(에셋은 미작성) | `Data/StageDefinition.cs` 등 |
 | 저장 v2 + JSON 어댑터 | 완료 | `Core/ProgressData.cs`, `Bootstrap/JsonProgressStore.cs` |
@@ -584,6 +587,7 @@ unity build "<project>" --target Android `
 - [x] 중복 경제 단일화 (`Stage01EconomyManager` → `StageEconomy` 어댑터)
 - [x] 드래프트 배율 실행 연결 (아군 수치·마나 회복)
 - [x] 스테이지 경제 데이터화 (`StageDefinition.ToEconomyConfig`)
+- [x] 화면 흐름 계약 (`SceneFlow`, 씬 로딩·UI는 후속)
 - [ ] 저장 스키마 소유자·변경 절차 팀 확인 (#24)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)
 - [ ] 아군 4종 / 적 5종 프리팹·에셋 (구현 담당)
