@@ -11,6 +11,7 @@ namespace DefenceGame.UI
         [SerializeField, InspectorName("초상 테두리 충전 (끄면 비용 띠)")]
         private bool _usePortraitRim;
         public bool UsePortraitRim => _usePortraitRim;
+        [SerializeField] private Sprite _defendSprite;
 
         private const float PreviewMarchSpeed = 110f;
         private const float UnitWidth = 112f;
@@ -20,7 +21,11 @@ namespace DefenceGame.UI
         private const float EmitterHighlightSeconds = 0.65f;
         private static readonly Color MissingCraftCostColor = new Color32(151, 36, 40, 255);
 
-        private readonly List<(RectTransform unit, int emitters)> _marchers = new();
+        private readonly List<(RectTransform unit, int emitters, float formationOffset)> _marchers = new();
+        private Image _orderIcon;
+        private Sprite _marchSprite;
+        private Text _orderState;
+        private bool _defending;
         private Stage01EconomyManager _economy;
         private RectTransform _lane;
         private CanvasGroup _lensFlash;
@@ -46,6 +51,11 @@ namespace DefenceGame.UI
         {
             _economy = GetComponent<Stage01EconomyManager>();
             _lane = (RectTransform)transform.Find("Field/Lane");
+            var order = transform.Find("Field/Order");
+            _orderIcon = order.Find("Icon").GetComponent<Image>();
+            _marchSprite = _orderIcon.sprite;
+            _orderState = order.Find("OrderState").GetComponent<Text>();
+            order.GetComponent<Button>().onClick.AddListener(ToggleOrder);
             _lensFlash = transform.Find("Field/Sanctuary/LensAlignment/LensFlash").GetComponent<CanvasGroup>();
             _resources = transform.Find("Dock/Supply/Material").GetComponent<Text>();
             transform.Find("Dock/Supply/Rate").GetComponent<Text>().text = $"+{_economy.MaterialPerSecond:0.#}/초";
@@ -102,6 +112,13 @@ namespace DefenceGame.UI
             for (int i = _marchers.Count - 1; i >= 0; i--)
             {
                 var marcher = _marchers[i];
+                if (_defending)
+                {
+                    var rallyPoint = new Vector2(marcher.formationOffset, 0f);
+                    marcher.unit.anchoredPosition = Vector2.MoveTowards(
+                        marcher.unit.anchoredPosition, rallyPoint, PreviewMarchSpeed * Time.deltaTime);
+                    continue;
+                }
                 marcher.unit.anchoredPosition += Vector2.right * (PreviewMarchSpeed * Time.deltaTime);
                 if (marcher.unit.anchoredPosition.x < _lane.rect.width + UnitWidth) continue;
                 // The preview has no enemies. Leaving the lane stands in for removing a unit.
@@ -109,6 +126,13 @@ namespace DefenceGame.UI
                 Destroy(marcher.unit.gameObject);
                 _marchers.RemoveAt(i);
             }
+        }
+
+        private void ToggleOrder()
+        {
+            _defending = !_defending;
+            _orderIcon.sprite = _defending ? _defendSprite : _marchSprite;
+            _orderState.text = _defending ? "성소 방어" : "진격 중";
         }
 
         private void RefreshCraftButton(int material)
@@ -147,7 +171,7 @@ namespace DefenceGame.UI
             rect.pivot = new Vector2(0f, 0f);
             rect.sizeDelta = new Vector2(UnitWidth, UnitHeight);
             rect.anchoredPosition = new Vector2(formationOffset, 0f);
-            _marchers.Add((rect, emitterCount));
+            _marchers.Add((rect, emitterCount, formationOffset));
             _lensFlash.alpha = 1f;
         }
 
