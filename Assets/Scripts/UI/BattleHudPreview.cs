@@ -57,9 +57,10 @@ namespace DefenceGame.UI
             _orderState = order.Find("OrderState").GetComponent<Text>();
             order.GetComponent<Button>().onClick.AddListener(ToggleOrder);
             _lensFlash = transform.Find("Field/Sanctuary/LensAlignment/LensFlash").GetComponent<CanvasGroup>();
-            _resources = transform.Find("Dock/Supply/Material").GetComponent<Text>();
-            transform.Find("Dock/Supply/Rate").GetComponent<Text>().text = $"+{_economy.MaterialPerSecond:0.#}/초";
-            _craft = transform.Find("Dock/Supply/Craft").GetComponent<Button>();
+            var supply = transform.Find("Field/SupplyFrame/Supply");
+            _resources = supply.Find("Material").GetComponent<Text>();
+            supply.Find("Rate").GetComponent<Text>().text = $"+{_economy.MaterialPerSecond:0.#}/초";
+            _craft = supply.Find("Craft").GetComponent<Button>();
             _emitters = _craft.transform.Find("Emitters").GetComponent<Text>();
             _craftLabel = _craft.transform.Find("Value").GetComponent<Text>();
             _normalCraftCostColor = _craftLabel.color;
