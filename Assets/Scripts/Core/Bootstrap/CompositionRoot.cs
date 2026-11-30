@@ -88,7 +88,10 @@ namespace DefenceGame.Bootstrap
                 _clockBehaviour = gameObject.AddComponent<BattleClockBehaviour>();
             }
 
-            _economyBehaviour.Configure(new EconomyConfig(), Clock);
+            EconomyConfig economyConfig = _stageDefinition != null
+                ? _stageDefinition.ToEconomyConfig()
+                : new EconomyConfig();
+            _economyBehaviour.Configure(economyConfig, Clock);
 
             Layout = BattleLayout.Default;
             BattleState = CreateBattleState();
@@ -255,6 +258,7 @@ namespace DefenceGame.Bootstrap
             }
 
             float deltaTime = Clock.DeltaTime;
+            ApplyDraftModifiers();
             Abilities?.Tick(deltaTime);
 
             if (EscortRunner != null && BattleState != null)
@@ -290,6 +294,23 @@ namespace DefenceGame.Bootstrap
                 if (unit is UnitRuntime ally) ally.AttackRechargeMultiplier = distance <= 4.2f ? 1.18f : 1f;
             }
             else if (distance <= 2.9f) _escortEnemies++;
+        }
+
+        /// <summary>드래프트로 누적된 배율을 아군 소환 수치와 마나 회복에 반영한다.</summary>
+        private void ApplyDraftModifiers()
+        {
+            if (Drafts == null)
+            {
+                return;
+            }
+
+            RunModifiers modifiers = Drafts.Modifiers;
+            Controller?.ConfigureModifiers(modifiers.UnitModifiers);
+
+            if (Mana != null)
+            {
+                Mana.RegenMultiplier = modifiers.ManaRegenMultiplier;
+            }
         }
 
         private void CreateDrafts()

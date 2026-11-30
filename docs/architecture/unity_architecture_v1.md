@@ -334,7 +334,9 @@ public readonly struct UnitSpec {
 ## 8. 씬 / 프리팹 흐름
 
 - **씬 2개**: `Lobby`, `Battle`. `Bootstrap`은 씬이 아니라 **씬에 있는 CompositionRoot**로 시작한다(초기엔 단일 씬 진입이 단순).
-- `SceneFlow`(Bootstrap): `Lobby → Battle → Result(오버레이) → Lobby`.
+- `SceneFlow`(Core): 화면 전환 계약. `Lobby → Briefing → Intro → Battle → Result → Lobby`, 최종 승리는 `Result → Ending → Lobby`.
+  - 실제 씬 로딩/패널 전환은 Bootstrap/UI가 하고, Core는 전환 순서만 검증한다.
+  - `Lobby → Intro`는 첫 출격(프롤로그) 경로를 위해 허용한다.
 - `Battle` 씬의 고정 구조:
   ```
   [CompositionRoot]  (빈 오브젝트, 모든 시스템 조립)
@@ -362,12 +364,14 @@ public readonly struct UnitSpec {
 
 | 에셋 | 필드 | 비고 |
 |---|---|---|
-| `UnitDefinition` | id, 이름, HP, 공격력, 사거리, 공격주기, 이동속도, 재료/출력기 비용, 훈련시간, 프리팹 | Stage 01: 전사 4초, 궁수 6초 |
-| `StageConfig` | 시작 재료 150, 초당 +5, 시작 출력기 10, 제작 60/8초, 회수 5초, 아군/적 기지 HP 1,200, 제한시간 | 기획서 수치 그대로 |
+| `UnitDefinition` | id, 이름, HP, 공격력, 사거리, 공격주기, 이동속도, 재료/출력기 비용, 훈련시간, 프리팹, 역할, 보스 여부, 피해감소·스플래시·넉백·투사체속도, 초당재생, 방벽(HP/시간), 처치 마나·전공 보상 | Stage 01: 전사 CD 3.6초, 궁수 5.5초 |
+| `StageDefinition` | 시작 재료 150, 초당 +5, 시작 출력기 9, 제작 60/8초, 회수 5초, 아군/적 기지 HP, 제한시간, 웨이브·드래프트·호위 설정 | 난이도 배율은 `DifficultyDefinition` |
 | `WaveTable` | (시간초, 유닛id, 수량) 목록 | 10/22/37/52/76/95/115/140, 이후 36초 반복 |
 | `BattleRulesConfig` | 과잉 사격 허용치, 범위 감쇠, 보스 브레이크 배율 | 후속 |
 
 **숫자를 코드에 쓰지 않는다.** 예외: 0, 1, 인덱스.
+
+저장 스키마 상세와 변경 절차는 [진행 데이터 스키마 v2](progress_schema_v2.md)를 따른다.
 
 ---
 
@@ -507,16 +511,21 @@ unity build "<project>" --target Android `
 | 전장 질의(다중 타깃) | 완료 | `Core/IBattlefield.cs`, `Battlefield.cs` |
 | 피해 감소·스플래시 | 완료 | `Core/CombatRules.cs` |
 | 난이도·업그레이드 배율 | 완료 | `Core/StatModifiers.cs`, `StatResolver.cs` |
+| 유닛 기믹·처치 보상 필드 | 계약 완료 / 효과 미구현 | `Core/UnitSpec.cs`, `Data/UnitDefinition.cs` |
+| 중복 경제 단일화 | 완료 (프리뷰는 `StageEconomy` 어댑터) | `Core/Stage01EconomyManager.cs` |
+| 스테이지 경제 데이터화 | 완료 (StageDefinition → EconomyConfig) | `Data/StageDefinition.cs`, `Bootstrap/CompositionRoot.cs` |
+| 화면 흐름 계약 | 완료 (씬 로딩·UI는 미착수) | `Core/SceneFlow.cs` |
 | 공격 방식 분리(근접/원거리/힐) | 계약 + 근접 1개 | `Units/IAttackBehavior.cs` |
 | 스테이지/난이도/웨이브/모드 스키마 | 완료(에셋은 미작성) | `Data/StageDefinition.cs` 등 |
 | 저장 v2 + JSON 어댑터 | 완료 | `Core/ProgressData.cs`, `Bootstrap/JsonProgressStore.cs` |
+| 스키마 마이그레이션 | 완료 (v1→v2) | `Core/ProgressMigrations.cs` |
 | 전투 종료 기록·저장 | 완료 | `Core/BattleReport.cs`, `Core/ProgressRecorder.cs` |
 | 별점·난이도 해금 규칙 | 완료 | `Core/ProgressRules.cs` |
 | UI 코드 바인딩 결정 | 완료(가이드 반영) | `DEVELOPMENT_GUIDE.md` 2장 4항 |
 | 전투 시간(일시정지·배속) | 완료 | `Core/BattleClock.cs`, `BattleClockBehaviour.cs` |
 | 웨이브 실행기 | 완료(데이터 미작성) | `Core/WaveRunner.cs`, `Units/WaveDirector.cs` |
 | 적 소환 어댑터 | 완료 | `Units/EnemySpawner.cs` |
-| 드래프트 규칙 | 완료(UI 미착수) | `Core/DraftService.cs`, `Units/DraftDirector.cs` |
+| 드래프트 규칙 | 완료 (배율 실행 연결 포함, UI 미착수) | `Core/DraftService.cs`, `Units/DraftDirector.cs` |
 | 마나·스킬 | 계약 + 실행 연결(`AbilitySet`) / UI·데이터 미착수 | `Core/ManaPool.cs`, `AbilitySet.cs`, `AbilityRuntime.cs` |
 | 내러티브 | 계약 완료 / 연출·데이터 미착수 | `Core/StoryService.cs`, `ProgressData.Flags` |
 | 호위 신호 | 계약 + 실행 연결(`EscortRunner`: 틱·보상) / 표시 미착수 | `Core/EscortSignal.cs`, `EscortRunner.cs` |
@@ -573,7 +582,13 @@ unity build "<project>" --target Android `
 - [x] 호위 실행 연결(`EscortRunner`)·마나/스킬 실행 연결(`AbilitySet`)
 - [x] TMP 한글 폰트 전환 (NanumGothic, HUD/소환바)
 - [x] 전투 종료 기록·저장 (`ProgressRecorder`)
-- [ ] 저장 스키마 소유자·변경 절차 확정 (#24)
+- [x] 유닛 기믹·처치 보상 필드 계약 (`UnitSpec`/`UnitDefinition`, 효과 구현은 후속)
+- [x] 진행 데이터 스키마 v2 문서·마이그레이션 (`progress_schema_v2.md`)
+- [x] 중복 경제 단일화 (`Stage01EconomyManager` → `StageEconomy` 어댑터)
+- [x] 드래프트 배율 실행 연결 (아군 수치·마나 회복)
+- [x] 스테이지 경제 데이터화 (`StageDefinition.ToEconomyConfig`)
+- [x] 화면 흐름 계약 (`SceneFlow`, 씬 로딩·UI는 후속)
+- [ ] 저장 스키마 소유자·변경 절차 팀 확인 (#24)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)
 - [ ] 아군 4종 / 적 5종 프리팹·에셋 (구현 담당)
 - [ ] 마나·스킬·드래프트 UI (구현 담당)

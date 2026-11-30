@@ -26,21 +26,37 @@ namespace DefenceGame.Core
             Current = Math.Min(max, initial);
         }
 
+        private float _regenMultiplier = 1f;
+
         public int Max { get; }
         public float Current { get; private set; }
         public float RegenPerSecond { get; }
+        public float RegenMultiplier
+        {
+            get => _regenMultiplier;
+            set
+            {
+                if (value < 0f)
+                {
+                    throw new ArgumentOutOfRangeException(nameof(value));
+                }
+
+                _regenMultiplier = value;
+            }
+        }
+
         public float Ratio => Max > 0 ? Current / Max : 0f;
 
         public event Action<float> Changed;
 
         public void Tick(float deltaTime)
         {
-            if (deltaTime <= 0f || RegenPerSecond <= 0f)
+            if (deltaTime <= 0f || RegenPerSecond <= 0f || _regenMultiplier <= 0f)
             {
                 return;
             }
 
-            SetCurrent(Current + RegenPerSecond * deltaTime);
+            SetCurrent(Current + RegenPerSecond * _regenMultiplier * deltaTime);
         }
 
         public void Add(float amount)

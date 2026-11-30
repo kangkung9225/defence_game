@@ -1,0 +1,79 @@
+# 진행 데이터 스키마 v2 (`progress.json`)
+
+> 소유자: **아키텍처 담당(@lazycat0813)**
+> 관련 이슈: #24
+> 구현: `Assets/Scripts/Core/ProgressData.cs`, `Core/ProgressMigrations.cs`, `Core/Bootstrap/JsonProgressStore.cs`
+
+## 1. 소유와 변경 권한
+
+- **스키마 정의·버전·마이그레이션은 아키텍처 담당이 소유**한다.
+- 필드 추가가 필요한 파트(UI/기획/구현)는 **#24 이슈 또는 PR에 요청**하고, 아키텍처 담당이 필드명·기본값·마이그레이션을 확정한다.
+- 저장 사용처(`ProgressRecorder`, `StoryService`, `CompositionRoot`)는 스키마를 **읽고 쓰기만** 하며 필드 의미를 바꾸지 않는다.
+- 저장 포맷을 직접 만지는 코드는 `JsonProgressStore`의 DTO뿐이다. 다른 파트는 `ProgressData`/`IProgressStore`만 사용한다.
+
+## 2. 파일과 저장 방식
+
+| 항목 | 값 |
+|---|---|
+| 위치 | `Application.persistentDataPath/progress.json` |
+| 포맷 | `JsonUtility` + `ProgressDto` (public 필드) |
+| 쓰기 | `progress.json.tmp`에 쓴 뒤 기존 파일 삭제 → 이동 (중간 깨짐 방지) |
+| 읽기 실패 | 경고 후 새 `ProgressData`로 시작 |
+| 저장 시점 | 전투 종료(`ProgressRecorder.Record`), 마이그레이션 직후. **매 프레임 저장 금지** |
+
+## 3. 현재 버전
+
+- `ProgressData.CurrentSchemaVersion = 2`
+- 버전이 다른 파일은 `ProgressMigrations.Migrate`를 통과한 뒤 사용한다.
+- 현재 버전보다 **높은** 파일은 다운그레이드하지 않고 그대로 둔다(경고 로그, 덮어쓰기 금지).
+
+## 4. 필드
+
+### `ProgressData`
+| 필드 | 타입 | 의미 |
+|---|---|---|
+| `SchemaVersion` | int | 저장 포맷 버전 |
+| `Points` | int | 전공 포인트 |
+| `UnlockedUnits` | List\<string\> | 해금한 병종 id |
+| `DeckOrder` | List\<string\> | 편성 순서 |
+| `Upgrades` | List\<UpgradeLevel\> | 영구 강화 id/level |
+| `Stages` | List\<StageClear\> | 난이도·스테이지별 클리어/별점 |
+| `Stats` | ProgressStats | 승/패/킬/보스/호위 누적 |
+| `Flags` | ProgressFlags | 프롤로그·온보딩·본 장면 |
+
+### `StageClear`
+`DifficultyId`(string), `StageId`(int), `BestStars`(0~3), `Cleared`(bool)
+
+### `ProgressStats`
+`Kills`, `Bosses`, `Wins`, `Losses`, `Escorts` (모두 int)
+
+### `ProgressFlags`
+`PrologueSeen`, `OnboardingDone`(bool), `SeenScenes`(List\<string\>)
+
+## 5. 변경 절차 (필수)
+
+1. 필드 추가/의미 변경을 이슈(#24)나 PR로 제안한다.
+2. 필드명·타입·기본값·마이그레이션 필요 여부를 확정한다.
+3. `ProgressData`에 필드를 추가하고 **기본값**을 명시한다.
+4. `ProgressDto`의 `From`/`ToProgressData`에 매핑을 추가한다.
+5. 버전을 올릴 경우:
+   - `ProgressData.CurrentSchemaVersion`을 올린다.
+   - `ProgressMigrations`에 이전 버전 → 새 버전 단계를 추가한다.
+   - 기존 필드 의미를 바꾸는 경우 반드시 버전을 올린다.
+6. 테스트를 갱신한다.
+   - `JsonProgressStoreTests`: 저장/로드 왕복, 구버전 마이그레이션, 손상 파일
+   - `ProgressMigrationsTests`: 버전별 마이그레이션
+7. PR 본문에 **저장 호환성 영향**을 적는다.
+
+## 6. 금지 사항
+
+- 버전을 올리지 않고 기존 필드의 의미를 바꾸기
+- 필드 삭제(한 버전 이상 deprecated 후 제거)
+- `ProgressDto` 밖에서 JSON 직접 파싱/쓰기
+- 매 프레임 `Save` 호출
+- 미래 버전 파일을 현재 버전으로 덮어쓰기
+
+## 7. 현재 저장 지점
+
+- 전투 종료: `BattleState.Finished` → `CompositionRoot.HandleBattleFinished` → `ProgressRecorder.Record` → `IProgressStore.Save`
+- 스토리 본 장면: `StoryService`가 `ProgressData.Flags.SeenScenes`를 갱신하지만, 저장은 다음 전투 종료 시점에 함께 기록된다. 별도 저장이 필요해지면 이 문서의 절차로 저장 지점을 추가한다.
