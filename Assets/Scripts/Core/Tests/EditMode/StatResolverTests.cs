@@ -37,6 +37,42 @@ namespace DefenceGame.Tests.EditMode
         }
 
         [Test]
+        public void Resolve_KeepsGimmicksAndRewards()
+        {
+            var original = new UnitSpec(
+                "creeper",
+                105,
+                20,
+                1.2f,
+                1.05f,
+                1.9f,
+                0,
+                0,
+                0f,
+                UnitRole.Melee,
+                0.1f,
+                1.3f,
+                0.4f,
+                0f,
+                4f,
+                0,
+                0f,
+                7,
+                14,
+                isBoss: true);
+
+            UnitSpec resolved = StatResolver.Resolve(original, new StatModifiers(2f, 1.5f, 1.2f, 0.9f));
+
+            Assert.That(resolved.HpRegenPerSecond, Is.EqualTo(4f).Within(0.0001f));
+            Assert.That(resolved.BarrierHp, Is.EqualTo(0));
+            Assert.That(resolved.ManaReward, Is.EqualTo(7));
+            Assert.That(resolved.PointReward, Is.EqualTo(14));
+            Assert.That(resolved.SplashRadius, Is.EqualTo(1.3f).Within(0.0001f));
+            Assert.That(resolved.Knockback, Is.EqualTo(0.4f).Within(0.0001f));
+            Assert.That(resolved.IsBoss, Is.True);
+        }
+
+        [Test]
         public void Resolve_KeepsHpAtLeastOne()
         {
             var modifiers = new StatModifiers(0.01f, 0f, 0f, 1f);

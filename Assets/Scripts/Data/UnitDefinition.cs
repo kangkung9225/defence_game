@@ -23,6 +23,8 @@ namespace DefenceGame.Data
         [Header("Identity")]
         [SerializeField] private string _unitId = DefaultUnitId;
         [SerializeField] private GameObject _prefab;
+        [SerializeField] private UnitRole _role = UnitRole.Melee;
+        [SerializeField] private bool _isBoss;
 
         [Header("Stats")]
         [SerializeField, Min(1)] private int _hp = DefaultHp;
@@ -31,13 +33,26 @@ namespace DefenceGame.Data
         [SerializeField, Min(0.1f)] private float _attackInterval = DefaultAttackInterval;
         [SerializeField, Min(0f)] private float _moveSpeed = DefaultMoveSpeed;
 
+        [Header("Combat Gimmicks")]
+        [SerializeField, Range(0f, 0.95f)] private float _damageReduction;
+        [SerializeField, Min(0f)] private float _splashRadius;
+        [SerializeField, Min(0f)] private float _knockback;
+        [SerializeField, Min(0f)] private float _projectileSpeed;
+        [SerializeField, Min(0f)] private float _hpRegenPerSecond;
+        [SerializeField, Min(0)] private int _barrierHp;
+        [SerializeField, Min(0f)] private float _barrierDurationSeconds;
+
         [Header("Economy")]
         [SerializeField, Min(0)] private int _materialCost = DefaultMaterialCost;
         [SerializeField, Min(0)] private int _emitterCost = DefaultEmitterCost;
         [SerializeField, Min(0f)] private float _trainingSeconds = DefaultTrainingSeconds;
+        [SerializeField, Min(0)] private int _manaReward;
+        [SerializeField, Min(0)] private int _pointReward;
 
         public string UnitId => _unitId;
         public GameObject Prefab => _prefab;
+        public UnitRole Role => _role;
+        public bool IsBoss => _isBoss;
 
         public UnitSpec ToSpec()
         {
@@ -50,7 +65,18 @@ namespace DefenceGame.Data
                 _moveSpeed,
                 _materialCost,
                 _emitterCost,
-                _trainingSeconds);
+                _trainingSeconds,
+                _role,
+                _damageReduction,
+                _splashRadius,
+                _knockback,
+                _projectileSpeed,
+                _hpRegenPerSecond,
+                _barrierHp,
+                _barrierDurationSeconds,
+                _manaReward,
+                _pointReward,
+                _isBoss);
         }
 
         /// <summary>
@@ -68,6 +94,17 @@ namespace DefenceGame.Data
             _materialCost = spec.MaterialCost;
             _emitterCost = spec.EmitterCost;
             _trainingSeconds = spec.TrainingSeconds;
+            _role = spec.Role;
+            _damageReduction = spec.DamageReduction;
+            _splashRadius = spec.SplashRadius;
+            _knockback = spec.Knockback;
+            _projectileSpeed = spec.ProjectileSpeed;
+            _hpRegenPerSecond = spec.HpRegenPerSecond;
+            _barrierHp = spec.BarrierHp;
+            _barrierDurationSeconds = spec.BarrierDurationSeconds;
+            _manaReward = spec.ManaReward;
+            _pointReward = spec.PointReward;
+            _isBoss = spec.IsBoss;
             _prefab = unitPrefab;
         }
 
