@@ -510,6 +510,7 @@ unity build "<project>" --target Android `
 | 공격 방식 분리(근접/원거리/힐) | 계약 + 근접 1개 | `Units/IAttackBehavior.cs` |
 | 스테이지/난이도/웨이브/모드 스키마 | 완료(에셋은 미작성) | `Data/StageDefinition.cs` 등 |
 | 저장 v2 + JSON 어댑터 | 완료 | `Core/ProgressData.cs`, `Bootstrap/JsonProgressStore.cs` |
+| 전투 종료 기록·저장 | 완료 | `Core/BattleReport.cs`, `Core/ProgressRecorder.cs` |
 | 별점·난이도 해금 규칙 | 완료 | `Core/ProgressRules.cs` |
 | UI 코드 바인딩 결정 | 완료(가이드 반영) | `DEVELOPMENT_GUIDE.md` 2장 4항 |
 | 전투 시간(일시정지·배속) | 완료 | `Core/BattleClock.cs`, `BattleClockBehaviour.cs` |
@@ -571,7 +572,8 @@ unity build "<project>" --target Android `
 - [x] 리뷰 수정: 입력(EventSystem) · 전장 좌표/카메라 · HUD 최대 HP · 빌드 씬 · 배포 가드 · 풀링
 - [x] 호위 실행 연결(`EscortRunner`)·마나/스킬 실행 연결(`AbilitySet`)
 - [x] TMP 한글 폰트 전환 (NanumGothic, HUD/소환바)
-- [ ] 저장 실행 연결 (후속)
+- [x] 전투 종료 기록·저장 (`ProgressRecorder`)
+- [ ] 저장 스키마 소유자·변경 절차 확정 (#24)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)
 - [ ] 아군 4종 / 적 5종 프리팹·에셋 (구현 담당)
 - [ ] 마나·스킬·드래프트 UI (구현 담당)
