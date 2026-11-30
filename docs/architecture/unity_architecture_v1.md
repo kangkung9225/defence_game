@@ -363,7 +363,7 @@ public readonly struct UnitSpec {
 | 에셋 | 필드 | 비고 |
 |---|---|---|
 | `UnitDefinition` | id, 이름, HP, 공격력, 사거리, 공격주기, 이동속도, 재료/출력기 비용, 훈련시간, 프리팹, 역할, 보스 여부, 피해감소·스플래시·넉백·투사체속도, 초당재생, 방벽(HP/시간), 처치 마나·전공 보상 | Stage 01: 전사 CD 3.6초, 궁수 5.5초 |
-| `StageConfig` | 시작 재료 150, 초당 +5, 시작 출력기 10, 제작 60/8초, 회수 5초, 아군/적 기지 HP 1,200, 제한시간 | 기획서 수치 그대로 |
+| `StageDefinition` | 시작 재료 150, 초당 +5, 시작 출력기 9, 제작 60/8초, 회수 5초, 아군/적 기지 HP, 제한시간, 웨이브·드래프트·호위 설정 | 난이도 배율은 `DifficultyDefinition` |
 | `WaveTable` | (시간초, 유닛id, 수량) 목록 | 10/22/37/52/76/95/115/140, 이후 36초 반복 |
 | `BattleRulesConfig` | 과잉 사격 허용치, 범위 감쇠, 보스 브레이크 배율 | 후속 |
 
@@ -511,6 +511,7 @@ unity build "<project>" --target Android `
 | 난이도·업그레이드 배율 | 완료 | `Core/StatModifiers.cs`, `StatResolver.cs` |
 | 유닛 기믹·처치 보상 필드 | 계약 완료 / 효과 미구현 | `Core/UnitSpec.cs`, `Data/UnitDefinition.cs` |
 | 중복 경제 단일화 | 완료 (프리뷰는 `StageEconomy` 어댑터) | `Core/Stage01EconomyManager.cs` |
+| 스테이지 경제 데이터화 | 완료 (StageDefinition → EconomyConfig) | `Data/StageDefinition.cs`, `Bootstrap/CompositionRoot.cs` |
 | 공격 방식 분리(근접/원거리/힐) | 계약 + 근접 1개 | `Units/IAttackBehavior.cs` |
 | 스테이지/난이도/웨이브/모드 스키마 | 완료(에셋은 미작성) | `Data/StageDefinition.cs` 등 |
 | 저장 v2 + JSON 어댑터 | 완료 | `Core/ProgressData.cs`, `Bootstrap/JsonProgressStore.cs` |
@@ -582,6 +583,7 @@ unity build "<project>" --target Android `
 - [x] 진행 데이터 스키마 v2 문서·마이그레이션 (`progress_schema_v2.md`)
 - [x] 중복 경제 단일화 (`Stage01EconomyManager` → `StageEconomy` 어댑터)
 - [x] 드래프트 배율 실행 연결 (아군 수치·마나 회복)
+- [x] 스테이지 경제 데이터화 (`StageDefinition.ToEconomyConfig`)
 - [ ] 저장 스키마 소유자·변경 절차 팀 확인 (#24)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)
 - [ ] 아군 4종 / 적 5종 프리팹·에셋 (구현 담당)
