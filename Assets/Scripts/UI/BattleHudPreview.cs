@@ -24,6 +24,7 @@ namespace DefenceGame.UI
         private Text _craftLabel;
         private Button _craft;
         private Font _font;
+        private GameObject _unitInfo;
         private int _lastMaterial = -1;
         private int _lastAvailable = -1;
         private int _lastTotal = -1;
@@ -41,6 +42,9 @@ namespace DefenceGame.UI
             _craft = transform.Find("Dock/Supply/Craft").GetComponent<Button>();
             _craftLabel = _craft.transform.Find("Value").GetComponent<Text>();
             _craft.onClick.AddListener(() => _economy.TryStartEmitterCraft());
+            _unitInfo = transform.Find("UnitInfo").gameObject;
+            _unitInfo.transform.Find("Backdrop").GetComponent<Button>().onClick.AddListener(CloseUnitInfo);
+            _unitInfo.transform.Find("Panel/Close").GetComponent<Button>().onClick.AddListener(CloseUnitInfo);
 
             _font = Font.CreateDynamicFontFromOSFont(
                 new[] { "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", "Arial" }, 28);
@@ -102,6 +106,18 @@ namespace DefenceGame.UI
             _marchers.Add((rect, emitterCount));
             _lensFlash.alpha = 1f;
         }
+
+        public void ShowUnitInfo(Sprite portrait, string unitName, string role, int materialCost, int emitterCost)
+        {
+            var panel = _unitInfo.transform.Find("Panel");
+            panel.Find("Portrait").GetComponent<Image>().sprite = portrait;
+            panel.Find("Name").GetComponent<Text>().text = unitName;
+            panel.Find("Role").GetComponent<Text>().text = role;
+            panel.Find("Cost").GetComponent<Text>().text = $"광학 재료  {materialCost}     출력기  {emitterCost}";
+            _unitInfo.SetActive(true);
+        }
+
+        private void CloseUnitInfo() => _unitInfo.SetActive(false);
 
         private void OnDestroy()
         {

@@ -11,19 +11,18 @@ namespace DefenceGame.UI
         [SerializeField] private int _emitterCost;
         [SerializeField] private float _cooldownSeconds;
         [SerializeField, Min(0f)] private float _formationOffset;
+        [SerializeField] private string _unitName;
+        [SerializeField] private string _role;
         private Stage01EconomyManager _economy;
         private BattleHudPreview _preview;
         private Button _button;
         private Image _portrait;
         private Image _cooldownShade;
-        private Text _countdown;
         private Text _materialLabel;
         private Text _emitterLabel;
         private Color _normalCostColor;
         private static readonly Color MissingCostColor = new Color32(255, 180, 154, 255);
-        private string _unitName;
         private float _readyAt;
-        private int _shownSeconds = -1;
         private int _shownMaterialShortfall = -1;
         private int _shownEmitterShortfall = -1;
 
@@ -34,13 +33,15 @@ namespace DefenceGame.UI
             _button = GetComponent<Button>();
             _portrait = transform.Find("Portrait").GetComponent<Image>();
             _cooldownShade = transform.Find("CooldownShade").GetComponent<Image>();
-            _countdown = transform.Find("Timer/Seconds").GetComponent<Text>();
-            _unitName = transform.Find("Name").GetComponent<Text>().text;
             _materialLabel = transform.Find("MaterialCost").GetComponent<Text>();
             _emitterLabel = transform.Find("EmitterCost").GetComponent<Text>();
             _normalCostColor = _materialLabel.color;
             _button.onClick.AddListener(TrySummon);
+            transform.Find("Info").GetComponent<Button>().onClick.AddListener(ShowInfo);
         }
+
+        private void ShowInfo() =>
+            _preview.ShowUnitInfo(_portrait.sprite, _unitName, _role, _materialCost, _emitterCost);
 
         private void TrySummon()
         {
@@ -56,19 +57,12 @@ namespace DefenceGame.UI
         {
             float remaining = Mathf.Max(0f, _readyAt - Time.time);
             _cooldownShade.fillAmount = remaining > 0f ? remaining / _cooldownSeconds : 0f;
-            int seconds = Mathf.CeilToInt(remaining);
-            if (seconds != _shownSeconds)
-            {
-                _shownSeconds = seconds;
-                _countdown.transform.parent.gameObject.SetActive(seconds > 0);
-                if (seconds > 0) _countdown.text = $"{seconds}초";
-            }
 
             int missingMaterials = Mathf.Max(0, _materialCost - Mathf.FloorToInt(_economy.CurrentMaterial));
             int missingEmitters = Mathf.Max(0, _emitterCost - _economy.AvailableEmitters);
             ShowCost(_materialLabel, _materialCost, missingMaterials, ref _shownMaterialShortfall);
             ShowCost(_emitterLabel, _emitterCost, missingEmitters, ref _shownEmitterShortfall);
-            _button.interactable = seconds == 0 && missingMaterials == 0 && missingEmitters == 0;
+            _button.interactable = remaining == 0f && missingMaterials == 0 && missingEmitters == 0;
         }
 
         private void ShowCost(Text label, int cost, int shortfall, ref int shownShortfall)
