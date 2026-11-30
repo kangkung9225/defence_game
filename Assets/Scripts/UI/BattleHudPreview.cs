@@ -8,6 +8,10 @@ namespace DefenceGame.UI
     [RequireComponent(typeof(Stage01EconomyManager))]
     public sealed class BattleHudPreview : MonoBehaviour
     {
+        [SerializeField, InspectorName("초상 테두리 충전 (끄면 비용 띠)")]
+        private bool _usePortraitRim;
+        public bool UsePortraitRim => _usePortraitRim;
+
         private const float PreviewMarchSpeed = 110f;
         private const float UnitWidth = 112f;
         private const float UnitHeight = 86f;
