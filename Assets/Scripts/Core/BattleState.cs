@@ -34,6 +34,13 @@ namespace DefenceGame.Core
         public int MaxEnemyBaseHp { get; }
         public float Duration { get; }
         public float Elapsed { get; private set; }
+        public bool IsDefending { get; private set; }
+
+        public void ToggleOrder()
+        {
+            if (!IsFinished) IsDefending = !IsDefending;
+        }
+
         public bool IsFinished { get; private set; }
         public BattleResult Result { get; private set; }
 

@@ -136,6 +136,7 @@ namespace DefenceGame.Units
                 transform,
                 _clock);
 
+            agent.FollowOrders(_battleState, _layout.AllyDefenseX(spec.Range));
             _agents.Add(agent);
             agent.Died += HandleAgentDied;
         }

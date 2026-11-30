@@ -10,6 +10,34 @@
 
 [웹 원형에서 전사를 눌렀을 때의 화면](images/web-warrior-cooldown.webp)
 
+## 팀 전투 씬에서 사용하기
+
+Unity에서 [Battle.unity](../../../Assets/Scenes/Battle.unity)를 열고 ▶ Play를 누른다. 하단의 전사 카드를 누르면 광학 재료 20과 출력기 1개를 사용해 즉시 출전한다. 현재 팀 [전사 데이터](../../../Assets/Data/Units/Warrior.asset)의 재소환 시간은 2초다. 나머지 세 칸은 잠겨 있다. 왼쪽 위 출력기 행을 누르면 재료 60으로 제작을 시작하고 8초 뒤 가용 수량과 용량이 하나씩 늘어난다.
+
+전투 시작 시 부대는 진격한다. 오른쪽 아래의 **진격 중**을 누르면 **수비 중**으로 바뀐다. 앞서간 아군은 성소 앞 방어선으로 돌아오고, 새로 소환한 전사도 그 선에서 대기한다. **수비 중**을 다시 누르면 전진한다. [수비 화면](images/shared-battle-defend.png) · [진격 재개 화면](images/shared-battle-advance.png)
+
+오른쪽 스킬 위에는 광학 마나의 현재량과 최대량이 표시된다. 전투 시작 시 25/100이며, 전투 시간 1초마다 5씩 회복한다. 회복하거나 소모하면 숫자와 보라색 게이지가 함께 바뀐다. [마나 표시 캡처](images/shared-battle-mana.png)
+
+재료 수량, 양쪽 기지 HP, 타이머, 승패 표시는 숫자와 필요한 한글을 미리 담은 TMP 폰트를 쓴다. [재료 158 · 성소 1200/1200 · 남은 시간 04:58 캡처](images/shared-battle-resources.png)
+
+![공용 전투 씬에서 전사를 소환하고 출력기를 제작하는 화면](images/shared-battle-deploy.png)
+
+왼쪽 위 자원 패널의 가로·세로를 각각 15% 줄였다. 하단 카드 한 칸은 Canvas 기준 134×106에서 116×88로 줄이고 카드 간격은 10에서 8로 좁혔다. 소환 비용 글자와 정보 버튼의 터치 영역은 이전 크기를 유지한다.
+
+| 조정 전 | 조정 후 |
+| --- | --- |
+| ![조정 전 자원 패널과 편성 카드](images/shared-battle-mana.png) | ![자원 패널과 편성 카드를 줄인 전투 화면](images/shared-battle-compact.png) |
+
+### 다른 전투 씬에 붙이기
+
+1. Unity에서 작업할 씬을 열고 Hierarchy에서 `CompositionRoot` 컴포넌트가 붙은 오브젝트를 선택한다. 팀 전투 씬에서는 이름이 `GameRoot`다.
+2. Project 창에서 [BattleHud.prefab](../../../Assets/Prefabs/UI/BattleHud.prefab)을 해당 오브젝트 위로 드래그해서 활성 자식으로 하나 배치한다. 기존 `BattleHud` 자식이 있으면 그 인스턴스를 사용한다.
+3. Inspector에서 `CompositionRoot → Definitions`에 소환할 아군의 `UnitDefinition` 에셋을 넣는다. 처음 확인할 때는 [Warrior.asset](../../../Assets/Data/Units/Warrior.asset) 하나면 된다. 프리팹은 Play를 누르면 등록된 병종을 최대 네 칸에 표시한다. 네 칸 모두 잠겨 있다면 이 목록부터 확인한다.
+4. 씬을 저장하고 Play를 누른다. 카드의 **!**를 누르면 비용 차감 없이 정보창이 열린다. 창을 닫고 초상화를 누르면 전사가 한 기 출전하고, 카드 테두리가 2초 동안 차오른다.
+
+- **디자인 실험** — [BattleHudTest.unity](../../../Assets/Scenes/Ildo_test/BattleHudTest.unity)에서 두 유닛과 부대 명령을 비교할 수 있다. 위 공용 씬에 보이는 주황색 사각형은 팀 전사의 현재 전장 표현이다. 스킬 연동과 Android 터치 확인은 후속 작업이다.
+- **검증** — Unity 프로젝트 테스트 145개 통과. 공용 씬에서 전사 연속 탭 시 한 기 출전, 정보창 열기·닫기, 부족한 비용 표시, 제작 완료, 실제 기지 HP와 승패 표시를 확인했다. [출력기 부족 캡처](images/shared-battle-no-emitters.png) · [적용 계획 및 완료 기준](shared-hud-plan.md)
+
 ## 화면 변화
 
 ### 01 · 재료 수급과 즉시 소환

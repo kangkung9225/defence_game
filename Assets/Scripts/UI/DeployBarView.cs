@@ -10,7 +10,7 @@ namespace DefenceGame.UI
 {
     /// <summary>
     /// 하단 소환 바. 병종 버튼을 보여주고, 클릭은 "의도"로만 발행한다.
-    /// 실제 재료 차감·훈련은 이 클래스가 아니라 CompositionRoot가 연결한 BattleController가 담당한다.
+    /// 실제 재료 차감·소환은 이 클래스가 아니라 CompositionRoot가 연결한 BattleController가 담당한다.
     /// </summary>
     public sealed class DeployBarView : MonoBehaviour
     {
@@ -28,6 +28,7 @@ namespace DefenceGame.UI
         private readonly Dictionary<string, int> _costs = new Dictionary<string, int>();
         private readonly Dictionary<string, int> _emitterCosts = new Dictionary<string, int>();
 
+        private SharedBattleHud _shared;
         private StageEconomy _economy;
         private BattleState _battleState;
         private int _nextIndex;
@@ -40,7 +41,9 @@ namespace DefenceGame.UI
         {
             _economy = economy;
             _battleState = battleState;
-            EnsureCanvas();
+            _shared = GetComponent<SharedBattleHud>();
+            if (_shared == null) EnsureCanvas();
+            else UiInputBootstrap.Ensure();
 
             if (specs == null)
             {
@@ -76,6 +79,7 @@ namespace DefenceGame.UI
                 return string.Empty;
             }
 
+            if (_shared != null) return string.Format(LabelFormat, unitId, _costs[unitId]);
             TMP_Text label = button.GetComponentInChildren<TMP_Text>();
             return label != null ? label.text : string.Empty;
         }
@@ -127,11 +131,23 @@ namespace DefenceGame.UI
 
         private void CreateButton(UnitSpec spec)
         {
-            if (_buttons.ContainsKey(spec.Id))
+            if (!_buttons.TryGetValue(spec.Id, out Button button))
             {
-                return;
+                button = _shared != null ? _shared.CreateCard(spec, _buttons.Count) : CreateBasicButton(spec);
+                if (button == null) return;
+                string id = spec.Id;
+                button.onClick.AddListener(() => DeployRequested?.Invoke(id));
+                _buttons.Add(id, button);
             }
 
+            _costs[spec.Id] = spec.MaterialCost;
+            _emitterCosts[spec.Id] = spec.EmitterCost;
+            if (_shared != null)
+                button.GetComponent<BattleSummonCard>().BindBattle(spec, _economy, _shared);
+        }
+
+        private Button CreateBasicButton(UnitSpec spec)
+        {
             Transform canvasTransform = transform.Find(CanvasName);
             var buttonObject = new GameObject(
                 string.Format(ButtonNameFormat, spec.Id),
@@ -151,15 +167,11 @@ namespace DefenceGame.UI
             _nextIndex++;
 
             var button = buttonObject.GetComponent<Button>();
-            string unitId = spec.Id;
-            button.onClick.AddListener(() => DeployRequested?.Invoke(unitId));
 
             TMP_Text label = CreateLabel(buttonObject.transform, spec);
             label.raycastTarget = false;
 
-            _buttons[unitId] = button;
-            _costs[unitId] = spec.MaterialCost;
-            _emitterCosts[unitId] = spec.EmitterCost;
+            return button;
         }
 
         private static TMP_Text CreateLabel(Transform parent, UnitSpec spec)

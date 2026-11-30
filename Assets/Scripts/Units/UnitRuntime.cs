@@ -52,7 +52,7 @@ namespace DefenceGame.Units
             return true;
         }
 
-        public void Tick(float deltaTime, IBattlefield battlefield, float enemyStopX, IDamageable enemyBase)
+        public void Tick(float deltaTime, IBattlefield battlefield, float enemyStopX, IDamageable enemyBase, float? defenseX = null)
         {
             if (deltaTime <= 0f || IsDead)
             {
@@ -64,6 +64,12 @@ namespace DefenceGame.Units
                 _attackCooldown = Math.Max(0f, _attackCooldown - deltaTime);
             }
 
+            if (defenseX.HasValue && X > defenseX.Value)
+            {
+                MoveTowards(defenseX.Value, deltaTime);
+                return;
+            }
+
             IBattleUnit enemy = battlefield != null
                 ? battlefield.FindNearestEnemy(Side, X, Spec.Range)
                 : null;
@@ -72,6 +78,13 @@ namespace DefenceGame.Units
             {
                 State = UnitState.Attack;
                 _behavior.TryAttack(this, enemy, battlefield);
+                return;
+            }
+
+            if (defenseX.HasValue)
+            {
+                if (X < defenseX.Value) MoveTowards(defenseX.Value, deltaTime);
+                else State = UnitState.Idle;
                 return;
             }
 
@@ -88,20 +101,15 @@ namespace DefenceGame.Units
                 return;
             }
 
+            MoveTowards(enemyStopX, deltaTime);
+        }
+
+        private void MoveTowards(float destination, float deltaTime)
+        {
             State = UnitState.Advance;
-            float direction = Math.Sign(enemyStopX - X);
-            if (direction == 0)
-            {
-                return;
-            }
-
-            float next = X + direction * Spec.MoveSpeed * deltaTime;
-            if ((enemyStopX - next) * direction < 0f)
-            {
-                next = enemyStopX;
-            }
-
-            X = next;
+            float distance = destination - X;
+            float step = Spec.MoveSpeed * deltaTime;
+            X = Math.Abs(distance) <= step ? destination : X + Math.Sign(distance) * step;
         }
 
         public void ApplyDamage(int amount)

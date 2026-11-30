@@ -18,6 +18,14 @@ namespace DefenceGame.Units
         private IDamageable _enemyBase;
         private IClock _clock;
         private float _enemyStopX;
+        private BattleState _orders;
+        private float _defenseX;
+
+        public void FollowOrders(BattleState orders, float defenseX)
+        {
+            _orders = orders;
+            _defenseX = defenseX;
+        }
         private bool _deathReported;
 
         public UnitRuntime Runtime { get; private set; }
@@ -74,6 +82,7 @@ namespace DefenceGame.Units
                 _battlefield?.Unregister(Runtime);
             }
 
+            _orders = null;
             Runtime = null;
             Died = null;
             _deathReported = false;
@@ -88,7 +97,8 @@ namespace DefenceGame.Units
             }
 
             float deltaTime = _clock != null ? _clock.DeltaTime : Time.deltaTime;
-            Runtime.Tick(deltaTime, _battlefield, _enemyStopX, _enemyBase);
+            float? defenseX = _orders != null && _orders.IsDefending ? _defenseX : (float?)null;
+            Runtime.Tick(deltaTime, _battlefield, _enemyStopX, _enemyBase, defenseX);
 
             Vector3 position = transform.position;
             transform.position = new Vector3(Runtime.X, position.y, position.z);
