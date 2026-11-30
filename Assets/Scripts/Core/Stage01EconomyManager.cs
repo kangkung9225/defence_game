@@ -43,6 +43,10 @@ namespace DefenceGame.Core
         public bool IsCraftingEmitter => _isCraftingEmitter;
         public float EmitterCraftRemainingSeconds => _emitterCraftRemainingSeconds;
 
+        public float EmitterCraftProgress => _isCraftingEmitter
+            ? Mathf.Clamp01(1f - _emitterCraftRemainingSeconds / DefaultEmitterCraftSeconds)
+            : 0f;
+
         public event Action<string> OnUnitTrained;
         public event Action<int> OnEmittersRecovered;
         public event Action<string> OnActionRejected;

@@ -18,6 +18,9 @@ namespace DefenceGame.UI
         private const float FullFlaskMaterial = 200f;
         private const float LensFlashSeconds = 0.25f;
 
+        private const float EmitterHighlightSeconds = 0.65f;
+        private static readonly Color MissingCraftCostColor = new Color32(151, 36, 40, 255);
+
         private readonly List<(RectTransform unit, int emitters)> _marchers = new();
         private Stage01EconomyManager _economy;
         private RectTransform _lane;
@@ -26,6 +29,13 @@ namespace DefenceGame.UI
         private Text _emitters;
         private RectTransform _flaskFill;
         private Text _craftLabel;
+        private Text _craftAction;
+        private GameObject _craftGem;
+        private GameObject _craftProgress;
+        private RectTransform _craftFill;
+        private Image _emitterHighlight;
+        private Color _normalCraftCostColor;
+        private float _highlightRemaining;
         private Button _craft;
         private Font _font;
         private GameObject _unitInfo;
@@ -45,6 +55,12 @@ namespace DefenceGame.UI
             transform.Find("Dock/Supply/Rate").GetComponent<Text>().text = $"+{_economy.MaterialPerSecond:0.#}/초";
             _craft = transform.Find("Dock/Supply/Craft").GetComponent<Button>();
             _craftLabel = _craft.transform.Find("Value").GetComponent<Text>();
+            _normalCraftCostColor = _craftLabel.color;
+            _craftAction = _craft.transform.Find("Action").GetComponent<Text>();
+            _craftGem = _craft.transform.Find("Gem").gameObject;
+            _craftProgress = _craft.transform.Find("Progress").gameObject;
+            _craftFill = (RectTransform)_craftProgress.transform.Find("Fill");
+            _emitterHighlight = transform.Find("Dock/Supply/EmitterHighlight").GetComponent<Image>();
             _craft.onClick.AddListener(() => _economy.TryStartEmitterCraft());
             _unitInfo = transform.Find("UnitInfo").gameObject;
             _unitInfo.transform.Find("Backdrop").GetComponent<Button>().onClick.AddListener(CloseUnitInfo);
@@ -70,17 +86,22 @@ namespace DefenceGame.UI
             }
             if (_lastAvailable != _economy.AvailableEmitters || _lastTotal != _economy.TotalEmitters)
             {
+                if (_lastTotal >= 0 && _economy.TotalEmitters > _lastTotal)
+                {
+                    _highlightRemaining = EmitterHighlightSeconds;
+                    _emitterHighlight.gameObject.SetActive(true);
+                }
                 _lastAvailable = _economy.AvailableEmitters;
                 _lastTotal = _economy.TotalEmitters;
                 _emitters.text = $"{_lastAvailable} / {_lastTotal}";
             }
-            int craftSecond = Mathf.CeilToInt(_economy.EmitterCraftRemainingSeconds);
-            if (_lastCraftSecond != craftSecond)
+            if (_highlightRemaining > 0f)
             {
-                _lastCraftSecond = craftSecond;
-                _craftLabel.text = _economy.IsCraftingEmitter ? $"{craftSecond}초" : _economy.EmitterCraftCost.ToString();
+                _emitterHighlight.canvasRenderer.SetAlpha(_highlightRemaining / EmitterHighlightSeconds);
+                _highlightRemaining = Mathf.Max(0f, _highlightRemaining - Time.deltaTime);
+                if (_highlightRemaining == 0f) _emitterHighlight.gameObject.SetActive(false);
             }
-            _craft.interactable = !_economy.IsCraftingEmitter && material >= _economy.EmitterCraftCost;
+            RefreshCraftButton(material);
 
             for (int i = _marchers.Count - 1; i >= 0; i--)
             {
@@ -91,6 +112,29 @@ namespace DefenceGame.UI
                 _economy.QueueEmitterRecovery(marcher.emitters);
                 Destroy(marcher.unit.gameObject);
                 _marchers.RemoveAt(i);
+            }
+        }
+
+        private void RefreshCraftButton(int material)
+        {
+            bool crafting = _economy.IsCraftingEmitter;
+            bool affordable = material >= _economy.EmitterCraftCost;
+            _craft.interactable = !crafting && affordable;
+            _craftLabel.color = !crafting && !affordable ? MissingCraftCostColor : _normalCraftCostColor;
+
+            if (_craftProgress.activeSelf != crafting)
+            {
+                _craftProgress.SetActive(crafting);
+                _craftGem.SetActive(!crafting);
+                _craftAction.text = crafting ? "제작 중" : "출력기 제작";
+            }
+            if (crafting) _craftFill.anchorMax = new Vector2(_economy.EmitterCraftProgress, 1f);
+
+            int second = Mathf.CeilToInt(_economy.EmitterCraftRemainingSeconds);
+            if (second != _lastCraftSecond)
+            {
+                _craftLabel.text = crafting ? $"{second}초" : _economy.EmitterCraftCost.ToString();
+                _lastCraftSecond = second;
             }
         }
 
