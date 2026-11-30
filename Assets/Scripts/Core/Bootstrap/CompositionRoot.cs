@@ -88,7 +88,10 @@ namespace DefenceGame.Bootstrap
                 _clockBehaviour = gameObject.AddComponent<BattleClockBehaviour>();
             }
 
-            _economyBehaviour.Configure(new EconomyConfig(), Clock);
+            EconomyConfig economyConfig = _stageDefinition != null
+                ? _stageDefinition.ToEconomyConfig()
+                : new EconomyConfig();
+            _economyBehaviour.Configure(economyConfig, Clock);
 
             Layout = BattleLayout.Default;
             BattleState = CreateBattleState();

@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using DefenceGame.Core;
+using DefenceGame.Core.Economy;
 using UnityEngine;
 
 namespace DefenceGame.Data
@@ -23,6 +24,14 @@ namespace DefenceGame.Data
         [SerializeField, Min(30f)] private float _durationSeconds = DefaultDurationSeconds;
         [SerializeField, Min(1)] private int _allyBaseHp = DefaultAllyBaseHp;
         [SerializeField, Min(1)] private int _enemyBaseHp = DefaultEnemyBaseHp;
+
+        [Header("Economy")]
+        [SerializeField, Min(0f)] private float _initialMaterial = EconomyConfig.DefaultInitialMaterial;
+        [SerializeField, Min(0f)] private float _materialPerSecond = EconomyConfig.DefaultMaterialPerSecond;
+        [SerializeField, Min(1)] private int _initialEmitters = EconomyConfig.DefaultInitialEmitters;
+        [SerializeField, Min(0)] private int _emitterCraftCost = EconomyConfig.DefaultEmitterCraftCost;
+        [SerializeField, Min(0.1f)] private float _emitterCraftSeconds = EconomyConfig.DefaultEmitterCraftSeconds;
+        [SerializeField, Min(0f)] private float _emitterRecoverySeconds = EconomyConfig.DefaultEmitterRecoverySeconds;
 
         [Header("Waves")]
         [SerializeField] private WaveTable _waveTable;
@@ -49,6 +58,19 @@ namespace DefenceGame.Data
         public DifficultyDefinition DefaultDifficulty => _defaultDifficulty;
         public IReadOnlyList<float> DraftTimesSeconds => _draftTimesSeconds;
         public bool HasEscort => _hasEscort;
+
+        public EconomyConfig ToEconomyConfig()
+        {
+            return new EconomyConfig
+            {
+                InitialMaterial = _initialMaterial,
+                MaterialPerSecond = _materialPerSecond,
+                InitialEmitters = _initialEmitters,
+                EmitterCraftCost = _emitterCraftCost,
+                EmitterCraftSeconds = _emitterCraftSeconds,
+                EmitterRecoverySeconds = _emitterRecoverySeconds
+            };
+        }
 
         public EscortConfig ToEscortConfig()
         {
