@@ -36,6 +36,7 @@ namespace DefenceGame.Units
         public int Hp { get; private set; }
         public int MaxHp => Spec.Hp;
         public float DamageReduction => Spec.DamageReduction;
+        public float AttackRechargeMultiplier { get; set; } = 1f;
         public UnitState State { get; private set; }
         public bool IsAlive => State != UnitState.Dead;
         public bool IsDead => !IsAlive;
@@ -61,7 +62,7 @@ namespace DefenceGame.Units
 
             if (_attackCooldown > 0f)
             {
-                _attackCooldown = Math.Max(0f, _attackCooldown - deltaTime);
+                _attackCooldown = Math.Max(0f, _attackCooldown - deltaTime * AttackRechargeMultiplier);
             }
 
             if (defenseX.HasValue && X > defenseX.Value)

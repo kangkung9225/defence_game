@@ -23,7 +23,7 @@ namespace DefenceGame.UI
         private RectTransform _progress;
         private RectTransform _fill;
         private GameObject _gem;
-        private GameObject _add;
+        private Text _craftLabel;
         private GameObject _info;
         private RectTransform _allyFill;
         private RectTransform _enemyFill;
@@ -45,13 +45,13 @@ namespace DefenceGame.UI
                 _order.onClick.AddListener(ToggleOrder);
                 _craft = supply.Find("Craft").GetComponent<Button>();
                 _craft.onClick.AddListener(TryCraft);
-                _available = _craft.transform.Find("Emitters").GetComponent<Text>();
+                _available = supply.Find("Emitters").GetComponent<Text>();
                 _value = _craft.transform.Find("Value").GetComponent<Text>();
                 _valueColor = _value.color;
                 _progress = (RectTransform)_craft.transform.Find("Progress");
                 _fill = (RectTransform)_progress.Find("Fill");
                 _gem = _craft.transform.Find("Gem").gameObject;
-                _add = _craft.transform.Find("Gear/AddBadge").gameObject;
+                _craftLabel = _craft.transform.Find("Action").GetComponent<Text>();
                 _info = transform.Find("UnitInfo").gameObject;
                 _info.transform.Find("Backdrop").GetComponent<Button>().onClick.AddListener(CloseInfo);
                 _info.transform.Find("Panel/Close").GetComponent<Button>().onClick.AddListener(CloseInfo);
@@ -146,7 +146,7 @@ namespace DefenceGame.UI
             {
                 _progress.gameObject.SetActive(crafting);
                 _gem.SetActive(!crafting);
-                _add.SetActive(!crafting);
+                _craftLabel.text = crafting ? "제작 중" : "출력기 제작";
             }
             if (crafting && _economy.EmitterCraftSeconds > 0f)
                 _fill.anchorMax = new Vector2(1f - _economy.CraftRemainingSeconds / _economy.EmitterCraftSeconds, 1f);

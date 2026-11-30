@@ -123,13 +123,13 @@ namespace DefenceGame.UI
             }
 
             float remaining = Mathf.Max(0f, _battleState.Duration - _battleState.Elapsed);
-            int remainingSeconds = Mathf.FloorToInt(remaining);
+            int remainingSeconds = Mathf.CeilToInt(remaining);
             if (remainingSeconds != _lastRemainingSeconds)
             {
                 _lastRemainingSeconds = remainingSeconds;
                 int minutes = remainingSeconds / 60;
                 int seconds = remainingSeconds % 60;
-                _timerText.text = string.Format(TimerFormat, minutes, seconds);
+                _timerText.text = string.Format(_shared != null ? "{0:00}:{1:00}" : TimerFormat, minutes, seconds);
             }
         }
 
