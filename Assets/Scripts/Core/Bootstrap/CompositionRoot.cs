@@ -37,10 +37,12 @@ namespace DefenceGame.Bootstrap
         public IBattlefield Battlefield { get; private set; }
         public IProgressStore ProgressStore { get; private set; }
         public StoryService Story { get; private set; }
+        public ProgressRecorder Recorder { get; private set; }
         public EscortSignal Escort { get; private set; }
         public EscortRunner EscortRunner { get; private set; }
         public ManaPool Mana { get; private set; }
         public AbilitySet Abilities { get; private set; }
+        public ProgressData Progress { get; private set; }
         public BattleLayout Layout { get; private set; }
         public BattleCameraController CameraController { get; private set; }
         public BattleClock Clock => _clockBehaviour != null ? _clockBehaviour.Clock : null;
@@ -92,9 +94,13 @@ namespace DefenceGame.Bootstrap
             BattleState = CreateBattleState();
             Battlefield = new Battlefield();
             ProgressStore = new JsonProgressStore();
-            Story = new StoryService(ProgressStore.Load());
+            Progress = ProgressStore.Load();
+            Story = new StoryService(Progress);
+            Recorder = new ProgressRecorder(Progress, ProgressStore);
             Mana = new ManaPool();
             Abilities = new AbilitySet(Mana);
+
+            BattleState.Finished += HandleBattleFinished;
 
             if (_stageDefinition != null && _stageDefinition.HasEscort)
             {
@@ -197,6 +203,39 @@ namespace DefenceGame.Bootstrap
             {
                 DeployBar.DeployRequested -= HandleDeployRequested;
             }
+
+            if (BattleState != null)
+            {
+                BattleState.Finished -= HandleBattleFinished;
+            }
+        }
+
+        /// <summary>전투 종료 결과를 진행 데이터에 기록하고 저장한다.</summary>
+        private void HandleBattleFinished(BattleResult result)
+        {
+            if (Recorder == null || BattleState == null || _stageDefinition == null)
+            {
+                return;
+            }
+
+            if (!int.TryParse(_stageDefinition.StageId, out int stageId) || stageId <= 0)
+            {
+                Debug.LogWarning("스테이지 id를 숫자로 해석하지 못해 진행도를 저장하지 않습니다: " + _stageDefinition.StageId);
+                return;
+            }
+
+            DifficultyDefinition difficulty = ResolveDifficulty();
+            string difficultyId = difficulty != null ? difficulty.Id : "normal";
+            bool escortRescued = Escort != null && Escort.State == EscortState.Rescued;
+
+            Recorder.Record(new BattleReport(
+                stageId,
+                difficultyId,
+                result,
+                BattleState.AllyBaseHp,
+                BattleState.MaxAllyBaseHp,
+                BattleState.Duration,
+                escortRescued));
         }
 
         /// <summary>전투 시계와 같은 시간축으로 마나·스킬·호위를 진행한다.</summary>

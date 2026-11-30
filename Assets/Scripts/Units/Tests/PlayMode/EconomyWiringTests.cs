@@ -27,6 +27,8 @@ namespace DefenceGame.Tests.PlayMode
             Assert.That(root.Battlefield, Is.Not.Null);
             Assert.That(root.ProgressStore, Is.Not.Null);
             Assert.That(root.Story, Is.Not.Null);
+            Assert.That(root.Progress, Is.Not.Null);
+            Assert.That(root.Recorder, Is.Not.Null);
             Assert.That(root.Mana, Is.Not.Null, "CompositionRoot가 ManaPool을 만들지 못했습니다.");
             Assert.That(root.Abilities, Is.Not.Null, "CompositionRoot가 AbilitySet을 만들지 못했습니다.");
             Assert.That(root.Abilities.Mana, Is.SameAs(root.Mana));
