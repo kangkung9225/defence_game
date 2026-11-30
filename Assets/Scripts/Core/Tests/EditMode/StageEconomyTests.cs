@@ -142,5 +142,30 @@ namespace DefenceGame.Tests.EditMode
 
             Assert.That(economy.Material, Is.EqualTo(225f).Within(0.0001f));
         }
+
+        [Test]
+        public void TrySpend_DeductsCostWithoutStartingCooldown()
+        {
+            StageEconomy economy = Create();
+
+            bool spent = economy.TrySpend(20, 1);
+
+            Assert.That(spent, Is.True);
+            Assert.That(economy.Material, Is.EqualTo(130f).Within(0.0001f));
+            Assert.That(economy.AvailableEmitters, Is.EqualTo(8));
+            Assert.That(economy.IsDeployable(Warrior), Is.True, "TrySpend는 카드 쿨다운을 시작하지 않습니다.");
+        }
+
+        [Test]
+        public void TrySpend_WithoutMaterial_IsRejectedWithoutCharge()
+        {
+            StageEconomy economy = Create();
+
+            bool spent = economy.TrySpend(9999, 1);
+
+            Assert.That(spent, Is.False);
+            Assert.That(economy.Material, Is.EqualTo(150f).Within(0.0001f));
+            Assert.That(economy.AvailableEmitters, Is.EqualTo(9));
+        }
     }
 }

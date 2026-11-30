@@ -510,6 +510,7 @@ unity build "<project>" --target Android `
 | 피해 감소·스플래시 | 완료 | `Core/CombatRules.cs` |
 | 난이도·업그레이드 배율 | 완료 | `Core/StatModifiers.cs`, `StatResolver.cs` |
 | 유닛 기믹·처치 보상 필드 | 계약 완료 / 효과 미구현 | `Core/UnitSpec.cs`, `Data/UnitDefinition.cs` |
+| 중복 경제 단일화 | 완료 (프리뷰는 `StageEconomy` 어댑터) | `Core/Stage01EconomyManager.cs` |
 | 공격 방식 분리(근접/원거리/힐) | 계약 + 근접 1개 | `Units/IAttackBehavior.cs` |
 | 스테이지/난이도/웨이브/모드 스키마 | 완료(에셋은 미작성) | `Data/StageDefinition.cs` 등 |
 | 저장 v2 + JSON 어댑터 | 완료 | `Core/ProgressData.cs`, `Bootstrap/JsonProgressStore.cs` |
@@ -579,6 +580,7 @@ unity build "<project>" --target Android `
 - [x] 전투 종료 기록·저장 (`ProgressRecorder`)
 - [x] 유닛 기믹·처치 보상 필드 계약 (`UnitSpec`/`UnitDefinition`, 효과 구현은 후속)
 - [x] 진행 데이터 스키마 v2 문서·마이그레이션 (`progress_schema_v2.md`)
+- [x] 중복 경제 단일화 (`Stage01EconomyManager` → `StageEconomy` 어댑터)
 - [ ] 저장 스키마 소유자·변경 절차 팀 확인 (#24)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)
 - [ ] 아군 4종 / 적 5종 프리팹·에셋 (구현 담당)
