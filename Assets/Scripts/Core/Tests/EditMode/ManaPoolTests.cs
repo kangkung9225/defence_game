@@ -60,5 +60,33 @@ namespace DefenceGame.Tests.EditMode
 
             Assert.That(reported, Is.EqualTo(25f).Within(0.0001f));
         }
+
+        [Test]
+        public void RegenMultiplier_ScalesRegen()
+        {
+            var pool = new ManaPool(max: 100, regenPerSecond: 5f, initial: 25f) { RegenMultiplier = 1.5f };
+
+            pool.Tick(2f);
+
+            Assert.That(pool.Current, Is.EqualTo(40f).Within(0.0001f));
+        }
+
+        [Test]
+        public void RegenMultiplier_Zero_StopsRegen()
+        {
+            var pool = new ManaPool(max: 100, regenPerSecond: 5f, initial: 25f) { RegenMultiplier = 0f };
+
+            pool.Tick(10f);
+
+            Assert.That(pool.Current, Is.EqualTo(25f).Within(0.0001f));
+        }
+
+        [Test]
+        public void RegenMultiplier_Negative_Throws()
+        {
+            var pool = new ManaPool();
+
+            Assert.Throws<System.ArgumentOutOfRangeException>(() => pool.RegenMultiplier = -0.1f);
+        }
     }
 }

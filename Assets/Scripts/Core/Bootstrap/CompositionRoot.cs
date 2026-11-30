@@ -247,12 +247,30 @@ namespace DefenceGame.Bootstrap
             }
 
             float deltaTime = Clock.DeltaTime;
+            ApplyDraftModifiers();
             Abilities?.Tick(deltaTime);
 
             if (EscortRunner != null && BattleState != null)
             {
                 bool escorted = Controller != null && Controller.Agents.Count > 0;
                 EscortRunner.Tick(deltaTime, BattleState.Elapsed, escorted);
+            }
+        }
+
+        /// <summary>드래프트로 누적된 배율을 아군 소환 수치와 마나 회복에 반영한다.</summary>
+        private void ApplyDraftModifiers()
+        {
+            if (Drafts == null)
+            {
+                return;
+            }
+
+            RunModifiers modifiers = Drafts.Modifiers;
+            Controller?.ConfigureModifiers(modifiers.UnitModifiers);
+
+            if (Mana != null)
+            {
+                Mana.RegenMultiplier = modifiers.ManaRegenMultiplier;
             }
         }
 

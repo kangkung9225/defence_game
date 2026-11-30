@@ -521,7 +521,7 @@ unity build "<project>" --target Android `
 | 전투 시간(일시정지·배속) | 완료 | `Core/BattleClock.cs`, `BattleClockBehaviour.cs` |
 | 웨이브 실행기 | 완료(데이터 미작성) | `Core/WaveRunner.cs`, `Units/WaveDirector.cs` |
 | 적 소환 어댑터 | 완료 | `Units/EnemySpawner.cs` |
-| 드래프트 규칙 | 완료(UI 미착수) | `Core/DraftService.cs`, `Units/DraftDirector.cs` |
+| 드래프트 규칙 | 완료 (배율 실행 연결 포함, UI 미착수) | `Core/DraftService.cs`, `Units/DraftDirector.cs` |
 | 마나·스킬 | 계약 + 실행 연결(`AbilitySet`) / UI·데이터 미착수 | `Core/ManaPool.cs`, `AbilitySet.cs`, `AbilityRuntime.cs` |
 | 내러티브 | 계약 완료 / 연출·데이터 미착수 | `Core/StoryService.cs`, `ProgressData.Flags` |
 | 호위 신호 | 계약 + 실행 연결(`EscortRunner`: 틱·보상) / 표시 미착수 | `Core/EscortSignal.cs`, `EscortRunner.cs` |
@@ -581,6 +581,7 @@ unity build "<project>" --target Android `
 - [x] 유닛 기믹·처치 보상 필드 계약 (`UnitSpec`/`UnitDefinition`, 효과 구현은 후속)
 - [x] 진행 데이터 스키마 v2 문서·마이그레이션 (`progress_schema_v2.md`)
 - [x] 중복 경제 단일화 (`Stage01EconomyManager` → `StageEconomy` 어댑터)
+- [x] 드래프트 배율 실행 연결 (아군 수치·마나 회복)
 - [ ] 저장 스키마 소유자·변경 절차 팀 확인 (#24)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)
 - [ ] 아군 4종 / 적 5종 프리팹·에셋 (구현 담당)
