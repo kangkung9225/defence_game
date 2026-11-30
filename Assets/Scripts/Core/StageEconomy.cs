@@ -147,6 +147,17 @@ namespace DefenceGame.Core.Economy
             return GetCooldownRemaining(unitId) <= 0f;
         }
 
+        /// <summary>호위 보상처럼 즉시 더하는 재료. 0 이하는 무시한다.</summary>
+        public void AddMaterial(float amount)
+        {
+            if (amount <= 0f)
+            {
+                return;
+            }
+
+            Material += amount;
+        }
+
         public float GetCooldownRemaining(string unitId)
         {
             return _cooldowns.TryGetValue(unitId, out CardCooldown cooldown)

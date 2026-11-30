@@ -4,6 +4,7 @@ using DefenceGame.Core;
 using DefenceGame.Core.Economy;
 using DefenceGame.UI;
 using NUnit.Framework;
+using TMPro;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.TestTools;
@@ -155,6 +156,28 @@ namespace DefenceGame.Tests.UI
             yield return null;
 
             Assert.That(bar.IsInteractable(UnitId), Is.False, "전투가 끝나면 소환 버튼이 꺼져야 합니다.");
+
+            Object.Destroy(barObject);
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator Labels_UseBundledKoreanTmpFont()
+        {
+            var barObject = new GameObject("DeployBar");
+            var bar = barObject.AddComponent<DeployBarView>();
+
+            bar.Initialize(new StageEconomy(new EconomyConfig()), new BattleState(), new[] { CreateSpec() });
+            yield return null;
+
+            TMP_Text label = barObject.GetComponentInChildren<TMP_Text>();
+            Assert.That(label, Is.Not.Null, "소환 버튼 라벨은 TMP여야 합니다.");
+            Assert.That(label.font, Is.Not.Null, "한글 TMP 폰트 에셋이 연결되어야 합니다.");
+            Assert.That(label.font.atlasPopulationMode, Is.EqualTo(AtlasPopulationMode.Dynamic));
+            Assert.That(
+                label.font.TryAddCharacters("재료성소적기지남은시간승리패배", out string missing),
+                Is.True,
+                "한글 글리프를 추가하지 못했습니다: " + missing);
 
             Object.Destroy(barObject);
             yield return null;

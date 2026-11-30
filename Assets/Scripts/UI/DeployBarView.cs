@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using DefenceGame.Core;
 using DefenceGame.Core.Economy;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -75,7 +76,7 @@ namespace DefenceGame.UI
                 return string.Empty;
             }
 
-            Text label = button.GetComponentInChildren<Text>();
+            TMP_Text label = button.GetComponentInChildren<TMP_Text>();
             return label != null ? label.text : string.Empty;
         }
 
@@ -153,7 +154,7 @@ namespace DefenceGame.UI
             string unitId = spec.Id;
             button.onClick.AddListener(() => DeployRequested?.Invoke(unitId));
 
-            Text label = CreateLabel(buttonObject.transform, spec);
+            TMP_Text label = CreateLabel(buttonObject.transform, spec);
             label.raycastTarget = false;
 
             _buttons[unitId] = button;
@@ -161,9 +162,9 @@ namespace DefenceGame.UI
             _emitterCosts[unitId] = spec.EmitterCost;
         }
 
-        private static Text CreateLabel(Transform parent, UnitSpec spec)
+        private static TMP_Text CreateLabel(Transform parent, UnitSpec spec)
         {
-            var labelObject = new GameObject("Label", typeof(RectTransform), typeof(Text));
+            var labelObject = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
             labelObject.transform.SetParent(parent, false);
 
             var rect = labelObject.GetComponent<RectTransform>();
@@ -172,11 +173,12 @@ namespace DefenceGame.UI
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
 
-            var label = labelObject.GetComponent<Text>();
-            label.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var label = labelObject.GetComponent<TextMeshProUGUI>();
+            label.font = UiFont.Korean;
             label.fontSize = FontSize;
             label.color = Color.black;
-            label.alignment = TextAnchor.MiddleCenter;
+            label.alignment = TextAlignmentOptions.Center;
+            label.textWrappingMode = TextWrappingModes.NoWrap;
             label.text = string.Format(LabelFormat, spec.Id, spec.MaterialCost);
             return label;
         }

@@ -38,6 +38,9 @@ namespace DefenceGame.Bootstrap
         public IProgressStore ProgressStore { get; private set; }
         public StoryService Story { get; private set; }
         public EscortSignal Escort { get; private set; }
+        public EscortRunner EscortRunner { get; private set; }
+        public ManaPool Mana { get; private set; }
+        public AbilitySet Abilities { get; private set; }
         public BattleLayout Layout { get; private set; }
         public BattleCameraController CameraController { get; private set; }
         public BattleClock Clock => _clockBehaviour != null ? _clockBehaviour.Clock : null;
@@ -90,10 +93,13 @@ namespace DefenceGame.Bootstrap
             Battlefield = new Battlefield();
             ProgressStore = new JsonProgressStore();
             Story = new StoryService(ProgressStore.Load());
+            Mana = new ManaPool();
+            Abilities = new AbilitySet(Mana);
 
             if (_stageDefinition != null && _stageDefinition.HasEscort)
             {
                 Escort = new EscortSignal(_stageDefinition.ToEscortConfig());
+                EscortRunner = new EscortRunner(Escort, Economy, Mana, BattleState);
             }
 
             UnitFactory factory = GetComponent<UnitFactory>();
@@ -190,6 +196,24 @@ namespace DefenceGame.Bootstrap
             if (DeployBar != null)
             {
                 DeployBar.DeployRequested -= HandleDeployRequested;
+            }
+        }
+
+        /// <summary>전투 시계와 같은 시간축으로 마나·스킬·호위를 진행한다.</summary>
+        private void Update()
+        {
+            if (Clock == null)
+            {
+                return;
+            }
+
+            float deltaTime = Clock.DeltaTime;
+            Abilities?.Tick(deltaTime);
+
+            if (EscortRunner != null && BattleState != null)
+            {
+                bool escorted = Controller != null && Controller.Agents.Count > 0;
+                EscortRunner.Tick(deltaTime, BattleState.Elapsed, escorted);
             }
         }
 

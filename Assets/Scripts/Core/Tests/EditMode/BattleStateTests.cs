@@ -87,5 +87,30 @@ namespace DefenceGame.Tests.EditMode
             Assert.That(state.AllyBaseHp, Is.EqualTo(3400));
             Assert.That(state.EnemyBaseHp, Is.EqualTo(1000));
         }
+
+        [Test]
+        public void HealBase_RestoresHpAndClampsToMax()
+        {
+            var state = new BattleState(allyBaseHp: 1000, enemyBaseHp: 1000);
+            state.ApplyBaseDamage(BattleSide.Ally, 900);
+
+            state.HealBase(BattleSide.Ally, 220);
+            Assert.That(state.AllyBaseHp, Is.EqualTo(320));
+
+            state.HealBase(BattleSide.Ally, 5000);
+            Assert.That(state.AllyBaseHp, Is.EqualTo(1000), "회복은 최대 HP를 넘지 않아야 합니다.");
+        }
+
+        [Test]
+        public void HealBase_IgnoredAfterBattleFinished()
+        {
+            var state = new BattleState(allyBaseHp: 1000, enemyBaseHp: 1000, durationSeconds: 1f);
+            state.ApplyBaseDamage(BattleSide.Ally, 500);
+            state.Tick(1.1f);
+
+            state.HealBase(BattleSide.Ally, 100);
+
+            Assert.That(state.AllyBaseHp, Is.EqualTo(500), "전투 종료 후에는 HP가 바뀌지 않아야 합니다.");
+        }
     }
 }

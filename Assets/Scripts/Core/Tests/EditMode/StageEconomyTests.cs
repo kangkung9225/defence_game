@@ -130,5 +130,17 @@ namespace DefenceGame.Tests.EditMode
             Assert.That(economy.RecoveringEmitters, Is.EqualTo(2));
             Assert.That(economy.AvailableEmitters, Is.EqualTo(7));
         }
+
+        [Test]
+        public void AddMaterial_AddsPositiveAmountAndIgnoresNonPositive()
+        {
+            StageEconomy economy = Create();
+
+            economy.AddMaterial(75f);
+            economy.AddMaterial(0f);
+            economy.AddMaterial(-10f);
+
+            Assert.That(economy.Material, Is.EqualTo(225f).Within(0.0001f));
+        }
     }
 }

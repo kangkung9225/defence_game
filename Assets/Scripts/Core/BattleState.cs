@@ -82,6 +82,36 @@ namespace DefenceGame.Core
             }
         }
 
+        /// <summary>호위 보상 등으로 기지 HP를 회복한다. 최대 HP를 넘지 않는다.</summary>
+        public void HealBase(BattleSide side, int amount)
+        {
+            if (IsFinished || amount <= 0)
+            {
+                return;
+            }
+
+            if (side == BattleSide.Ally)
+            {
+                if (AllyBaseHp >= MaxAllyBaseHp)
+                {
+                    return;
+                }
+
+                AllyBaseHp = Math.Min(MaxAllyBaseHp, AllyBaseHp + amount);
+                BaseHpChanged?.Invoke(side, AllyBaseHp);
+            }
+            else
+            {
+                if (EnemyBaseHp >= MaxEnemyBaseHp)
+                {
+                    return;
+                }
+
+                EnemyBaseHp = Math.Min(MaxEnemyBaseHp, EnemyBaseHp + amount);
+                BaseHpChanged?.Invoke(side, EnemyBaseHp);
+            }
+        }
+
         private void Finish(BattleOutcome outcome)
         {
             if (IsFinished)

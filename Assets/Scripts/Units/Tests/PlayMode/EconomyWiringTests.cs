@@ -27,11 +27,16 @@ namespace DefenceGame.Tests.PlayMode
             Assert.That(root.Battlefield, Is.Not.Null);
             Assert.That(root.ProgressStore, Is.Not.Null);
             Assert.That(root.Story, Is.Not.Null);
+            Assert.That(root.Mana, Is.Not.Null, "CompositionRoot가 ManaPool을 만들지 못했습니다.");
+            Assert.That(root.Abilities, Is.Not.Null, "CompositionRoot가 AbilitySet을 만들지 못했습니다.");
+            Assert.That(root.Abilities.Mana, Is.SameAs(root.Mana));
             float before = root.Economy.Material;
+            float manaBefore = root.Mana.Current;
 
             yield return new WaitForSeconds(0.25f);
 
             Assert.That(root.Economy.Material, Is.GreaterThan(before), "Update에서 재료가 증가하지 않았습니다.");
+            Assert.That(root.Mana.Current, Is.GreaterThan(manaBefore), "Update에서 마나가 회복되지 않았습니다.");
 
             Object.Destroy(host);
             yield return null;

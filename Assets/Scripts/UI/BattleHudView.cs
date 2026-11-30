@@ -1,5 +1,6 @@
 using DefenceGame.Core;
 using DefenceGame.Core.Economy;
+using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -21,11 +22,11 @@ namespace DefenceGame.UI
 
         private StageEconomy _economy;
         private BattleState _battleState;
-        private Text _materialText;
-        private Text _baseHpText;
-        private Text _enemyBaseText;
-        private Text _timerText;
-        private Text _resultText;
+        private TMP_Text _materialText;
+        private TMP_Text _baseHpText;
+        private TMP_Text _enemyBaseText;
+        private TMP_Text _timerText;
+        private TMP_Text _resultText;
 
         private int _lastMaterial = int.MinValue;
         private int _lastAllyHp = -1;
@@ -132,9 +133,9 @@ namespace DefenceGame.UI
             _resultText = CreateText(canvasObject.transform, "ResultText", new Vector2(0.5f, 0.5f), Vector2.zero);
         }
 
-        private static Text CreateText(Transform parent, string name, Vector2 anchor, Vector2 position)
+        private static TMP_Text CreateText(Transform parent, string name, Vector2 anchor, Vector2 position)
         {
-            var textObject = new GameObject(name, typeof(RectTransform), typeof(Text));
+            var textObject = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
             textObject.transform.SetParent(parent, false);
 
             var rect = textObject.GetComponent<RectTransform>();
@@ -144,11 +145,13 @@ namespace DefenceGame.UI
             rect.sizeDelta = new Vector2(TextWidth, TextHeight);
             rect.anchoredPosition = position;
 
-            var text = textObject.GetComponent<Text>();
-            text.font = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
+            var text = textObject.GetComponent<TextMeshProUGUI>();
+            text.font = UiFont.Korean;
             text.fontSize = FontSize;
             text.color = Color.white;
-            text.alignment = TextAnchor.MiddleLeft;
+            text.alignment = TextAlignmentOptions.MidlineLeft;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+            text.raycastTarget = false;
             return text;
         }
     }

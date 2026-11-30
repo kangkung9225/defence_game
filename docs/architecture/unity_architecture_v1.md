@@ -516,12 +516,12 @@ unity build "<project>" --target Android `
 | 웨이브 실행기 | 완료(데이터 미작성) | `Core/WaveRunner.cs`, `Units/WaveDirector.cs` |
 | 적 소환 어댑터 | 완료 | `Units/EnemySpawner.cs` |
 | 드래프트 규칙 | 완료(UI 미착수) | `Core/DraftService.cs`, `Units/DraftDirector.cs` |
-| 마나·스킬 | 계약 완료 / 실행·UI 미착수 | `Core/ManaPool.cs`, `AbilityRuntime.cs`, `RunModifiers.cs` |
+| 마나·스킬 | 계약 + 실행 연결(`AbilitySet`) / UI·데이터 미착수 | `Core/ManaPool.cs`, `AbilitySet.cs`, `AbilityRuntime.cs` |
 | 내러티브 | 계약 완료 / 연출·데이터 미착수 | `Core/StoryService.cs`, `ProgressData.Flags` |
-| 호위 신호 | 계약 완료 / 표시·연결 미착수 | `Core/EscortSignal.cs`, `StageDefinition` Escort |
+| 호위 신호 | 계약 + 실행 연결(`EscortRunner`: 틱·보상) / 표시 미착수 | `Core/EscortSignal.cs`, `EscortRunner.cs` |
 | 콘텐츠 수치·에셋 | 미착수 | 기획/구현 담당 |
 
-검증: EditMode **100/100**, PlayMode **30/30**, 컴파일 에러 0.
+검증: EditMode **110/110**, PlayMode **31/31**, 컴파일 에러 0, Android APK 빌드 성공.
 
 ---
 
@@ -533,11 +533,16 @@ unity build "<project>" --target Android `
 | 2 | 아군/적 좌표 불일치 | `BattleLayout`(월드 36·기지 2.2/33.8) 단일 출처 + `BattleCameraController` 추적 | 완료 |
 | 3 | HUD 최대 HP 하드코딩 | `BattleState.MaxAllyBaseHp`/`MaxEnemyBaseHp` 사용 | 완료 |
 | 4 | Android 빌드에 Battle 씬 누락 | `EditorBuildSettings`에 Battle 등록 + `BuildAndroid` 가드·첫 씬 고정 | 완료 (APK 재빌드 확인) |
-| 5 | 미연결 시스템·사망 오브젝트 누적 | 배포 가드(전투 종료·출력기), 사망 유닛 풀 반환(`UnitFactory.Despawn`) | 완료 (저장·호위·마나는 후속) |
-| 6 | Android 한글 폰트 | TMP + 한글 폰트 에셋 전환 | #23(UI 프리팹)과 함께 |
+| 5 | 미연결 시스템·사망 오브젝트 누적 | 배포 가드(전투 종료·출력기), 사망 유닛 풀 반환(`UnitFactory.Despawn`), 호위 틱·보상(`EscortRunner`), 마나·스킬 실행(`AbilitySet`) | 완료 (Story 연출·저장은 후속) |
+| 6 | Android 한글 폰트 | TMP + OFL 한글 폰트(NanumGothic) 동적 폰트 에셋, HUD/소환바 전환 | 완료 (TMP 110/31 테스트, APK 확인) |
 | 7 | HUD 매 프레임 GC | 값 캐시로 변경 시에만 문자열 생성 | 완료 |
 
-> 6번(TMP)은 UI 프리팹 전환과 같은 작업이라 #23으로 묶었습니다. 지금 화면은 `UnityEngine.UI.Text` 참조 구현입니다.
+### 5·6번 실행 메모
+
+- **호위**: `CompositionRoot`가 `EscortRunner`를 만들어 매 프레임 `EscortSignal.Tick(dt, elapsed, escorted)`를 호출한다. `escorted`는 현재 "아군이 한 명 이상 생존"으로 근사하며, 위치 기반 근접 판정은 호위 표시(#23/콘텐츠)와 함께 붙인다. 구출 보상(재료·마나·기지 HP)은 `EscortRunner`가 **1회만** 적용한다.
+- **마나/스킬**: `ManaPool`과 `AbilitySet`을 `CompositionRoot`가 소유하고 같은 전투 시계로 틱한다. 스킬 목록은 아직 비어 있으며(콘텐츠 미작성), `TryUse(id/index)` 계약과 테스트만 준비했다. HUD 마나 표시는 UI 담당.
+- **TMP 한글 폰트**: `Assets/Resources/Fonts/NanumGothic-Regular.ttf`(OFL) + 동적 `NanumGothic SDF.asset`을 저장소에 포함했다. 에셋 재생성은 `Tools/DefenceGame/Setup TMP Korean Font` 또는 `unity run <project> -- -executeMethod DefenceGame.EditorTools.TmpKoreanFontSetup.Setup`.
+- **주의**: `UiFont`가 한글 폰트 에셋을 찾지 못하면 TMP 기본 폰트로 넘어가 한글이 깨진다. `Assets/TextMesh Pro/Resources/TMP Settings.asset`과 `Assets/Resources/Fonts/NanumGothic SDF.asset`을 지우지 말 것.
 
 ---
 
@@ -564,8 +569,9 @@ unity build "<project>" --target Android `
 - [x] 적 스포너 어댑터(`EnemySpawner`), 드래프트(`DraftService`/`DraftDirector`)
 - [x] 스토리 장면 대기열(`StoryService`), 호위 신호(`EscortSignal`)
 - [x] 리뷰 수정: 입력(EventSystem) · 전장 좌표/카메라 · HUD 최대 HP · 빌드 씬 · 배포 가드 · 풀링
-- [ ] 저장·호위·마나 실행 연결 (후속)
-- [ ] TMP 한글 폰트 전환 (#23과 함께)
+- [x] 호위 실행 연결(`EscortRunner`)·마나/스킬 실행 연결(`AbilitySet`)
+- [x] TMP 한글 폰트 전환 (NanumGothic, HUD/소환바)
+- [ ] 저장 실행 연결 (후속)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)
 - [ ] 아군 4종 / 적 5종 프리팹·에셋 (구현 담당)
 - [ ] 마나·스킬·드래프트 UI (구현 담당)
