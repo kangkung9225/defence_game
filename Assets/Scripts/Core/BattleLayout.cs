@@ -38,6 +38,14 @@ namespace DefenceGame.Core
             ViewSpan = viewSpan;
         }
 
+        // 웹 전투 원형의 방어선. 짧은 맵에서는 중앙을 넘지 않는다.
+        public float AllyDefenseX(float range)
+        {
+            const float rangedThreshold = 2f;
+            float offset = range > rangedThreshold ? 3f : 6.4f;
+            return AllyBaseX + Math.Min(offset, (EnemyBaseX - AllyBaseX) * 0.5f);
+        }
+
         public float AllySpawnX => AllyBaseX;
         public float EnemySpawnX => EnemyBaseX;
 

@@ -175,9 +175,9 @@ namespace DefenceGame.Tests.UI
             Assert.That(label.font, Is.Not.Null, "한글 TMP 폰트 에셋이 연결되어야 합니다.");
             Assert.That(label.font.atlasPopulationMode, Is.EqualTo(AtlasPopulationMode.Dynamic));
             Assert.That(
-                label.font.TryAddCharacters("재료성소적기지남은시간승리패배", out string missing),
+                label.font.HasCharacters("재료성소적기지남은시간승리패배", out uint[] missing, searchFallbacks: false, tryAddCharacter: true),
                 Is.True,
-                "한글 글리프를 추가하지 못했습니다: " + missing);
+                "한글 글리프 누락: " + string.Join(", ", missing ?? new uint[0]));
 
             Object.Destroy(barObject);
             yield return null;

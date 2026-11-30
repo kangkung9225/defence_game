@@ -39,6 +39,9 @@ namespace DefenceGame.Core.Economy
         public float Material { get; private set; }
         public int TotalEmitters { get; private set; }
         public int AvailableEmitters { get; private set; }
+        public float MaterialPerSecond => _config.MaterialPerSecond;
+        public int EmitterCraftCost => _config.EmitterCraftCost;
+        public float EmitterCraftSeconds => _config.EmitterCraftSeconds;
         public bool IsCraftingEmitter { get; private set; }
         public float CraftRemainingSeconds => _craftRemainingSeconds;
         public int RecoveringEmitters

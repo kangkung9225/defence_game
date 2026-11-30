@@ -14,6 +14,8 @@ Unity + VS Code + 각자의 AI 도구를 활용하여 협업하며, 최종적으
 - 최소 테스트 기기 사양: Android 8.0 (Oreo / API Level 26) 이상 탑재 스마트폰 또는 태블릿
 
 ### 문서 바로가기
+
+- [공용 전투 HUD 사용법과 화면 변경 기록](./docs/week2/battle-hud/README.md#팀-전투-씬에서-사용하기)
 - 초보자 상세 설치 매뉴얼: [docs/introduction/install.md](./docs/introduction/install.md)
 - 게임 기획 설계 문답서 (1주차 초안 발제용): [docs/planning_questionnaire.md](./docs/planning_questionnaire.md)
 - 초안 제출 및 팀원 투표 매뉴얼: [docs/workflow/guidelines.md](./docs/workflow/guidelines.md)

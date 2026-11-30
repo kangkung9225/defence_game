@@ -10,6 +10,46 @@ namespace DefenceGame.Tests.UI
 {
     public class BattleHudViewTests
     {
+#if UNITY_EDITOR
+        [Test]
+        public void SharedHud_PacksVisibleGlyphsForResourcesHealthTimerAndResult()
+        {
+            var prefab = UnityEditor.AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/BattleHud.prefab");
+            var labels = prefab.GetComponentsInChildren<TMPro.TMP_Text>(true);
+            Assert.That(labels, Is.Not.Empty);
+            foreach (var label in labels)
+            {
+                var atlas = label.fontSharedMaterial.mainTexture as Texture2D;
+                Assert.That(atlas, Is.Not.Null, label.name);
+                AssertGlyphPixels(label.font, atlas);
+            }
+        }
+
+        private static void AssertGlyphPixels(TMPro.TMP_FontAsset font, Texture2D atlas)
+        {
+            var pixels = atlas.GetPixels32();
+            // 글자 목록에 있어도 아틀라스의 해당 영역이 비어 있으면 실제 화면에서 사라진다.
+            foreach (char symbol in "0123456789/:남은시간승리패배")
+            {
+                Assert.That(font.characterLookupTable.TryGetValue(symbol, out var character), Is.True, symbol.ToString());
+                var bounds = character.glyph.glyphRect;
+                Assert.That(bounds.x + bounds.width, Is.LessThanOrEqualTo(atlas.width));
+                Assert.That(bounds.y + bounds.height, Is.LessThanOrEqualTo(atlas.height));
+                bool hasInk = false;
+                for (int y = bounds.y; y < bounds.y + bounds.height && !hasInk; y++)
+                {
+                    for (int x = bounds.x; x < bounds.x + bounds.width; x++)
+                    {
+                        if (pixels[y * atlas.width + x].a < 128) continue;
+                        hasInk = true;
+                        break;
+                    }
+                }
+                Assert.That(hasInk, Is.True, $"폰트 아틀라스에서 '{symbol}' 획이 비어 있습니다.");
+            }
+        }
+#endif
+
         [UnityTest]
         public IEnumerator Initialize_ShowsMaterialBaseHpAndTimer()
         {

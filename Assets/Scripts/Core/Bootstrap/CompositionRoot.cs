@@ -161,15 +161,15 @@ namespace DefenceGame.Bootstrap
 
             CreateDrafts();
 
-            Hud = GetComponent<BattleHudView>();
+            Hud = GetComponentInChildren<BattleHudView>();
             if (Hud == null)
             {
                 Hud = gameObject.AddComponent<BattleHudView>();
             }
 
-            Hud.Initialize(Economy, BattleState);
+            Hud.Initialize(Economy, BattleState, Mana);
 
-            DeployBar = GetComponent<DeployBarView>();
+            DeployBar = GetComponentInChildren<DeployBarView>();
             if (DeployBar == null)
             {
                 DeployBar = gameObject.AddComponent<DeployBarView>();

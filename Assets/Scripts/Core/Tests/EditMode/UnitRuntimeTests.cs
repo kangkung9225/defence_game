@@ -80,6 +80,28 @@ namespace DefenceGame.Tests.EditMode
         }
 
         [Test]
+        public void Defend_WithdrawsHoldsAndFightsThenResumesAdvance()
+        {
+            var unit = new UnitRuntime(Spec(), BattleSide.Ally, 0, 8f);
+            var field = new Battlefield();
+            var enemyBase = new DummyUnit(8.5f, 100);
+            field.Register(new DummyUnit(8.1f, 100));
+            unit.Tick(1f, field, 9f, enemyBase, 4f);
+            Assert.That(unit.X, Is.EqualTo(7f));
+            Assert.That(enemyBase.Hp, Is.EqualTo(100));
+            unit.Tick(5f, field, 9f, enemyBase, 4f);
+            unit.Tick(1f, field, 9f, enemyBase, 4f);
+            Assert.That(unit.X, Is.EqualTo(4f));
+            Assert.That(unit.State, Is.EqualTo(UnitState.Idle));
+            var intruder = new DummyUnit(4.5f, 1);
+            field.Register(intruder);
+            unit.Tick(1f, field, 9f, enemyBase, 4f);
+            Assert.That(intruder.IsAlive, Is.False);
+            unit.Tick(1f, field, 9f, enemyBase);
+            Assert.That(unit.X, Is.EqualTo(5f));
+        }
+
+        [Test]
         public void Tick_IgnoresEnemiesOfSameSide()
         {
             var unit = new UnitRuntime(Spec(), BattleSide.Ally, 0, 0f);

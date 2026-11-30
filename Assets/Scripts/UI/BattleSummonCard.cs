@@ -1,4 +1,5 @@
 using DefenceGame.Core;
+using DefenceGame.Core.Economy;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -35,6 +36,20 @@ namespace DefenceGame.UI
         private Color _normalCostColor;
         private static readonly Color MissingCostColor = new Color32(255, 150, 150, 255);
         private float _readyAt;
+        private SharedBattleHud _shared;
+        private StageEconomy _battleEconomy;
+        private string _unitId;
+
+        public void BindBattle(UnitSpec spec, StageEconomy economy, SharedBattleHud hud)
+        {
+            _shared = hud;
+            _battleEconomy = economy;
+            _unitId = spec.Id;
+            _materialCost = spec.MaterialCost;
+            _emitterCost = spec.EmitterCost;
+            _materialLabel.text = _materialCost.ToString();
+            _emitterLabel.text = _emitterCost.ToString();
+        }
 
         private void Awake()
         {
@@ -57,12 +72,28 @@ namespace DefenceGame.UI
             _materialLabel.text = _materialCost.ToString();
             _emitterLabel.text = _emitterCost.ToString();
             _normalCostColor = _materialLabel.color;
-            _button.onClick.AddListener(TrySummon);
+            if (_preview != null) _button.onClick.AddListener(TrySummon);
             transform.Find("Info").GetComponent<Button>().onClick.AddListener(ShowInfo);
         }
 
-        private void ShowInfo() =>
-            _preview.ShowUnitInfo(_portrait.sprite, _unitName, _role, _materialCost, _emitterCost);
+        private void ShowInfo()
+        {
+            if (_shared != null)
+                _shared.ShowInfo(_portrait.sprite, _unitName, _role, _materialCost, _emitterCost);
+            else if (_preview != null)
+                _preview.ShowUnitInfo(_portrait.sprite, _unitName, _role, _materialCost, _emitterCost);
+        }
+
+        public void SetFallbackIdentity(string unitId)
+        {
+            _unitName = unitId;
+            _role = string.Empty;
+            _portrait.sprite = null;
+            _portrait.enabled = false;
+            var label = transform.Find("UnitId").GetComponent<Text>();
+            label.text = unitId;
+            label.gameObject.SetActive(true);
+        }
 
         private void TrySummon()
         {
@@ -76,25 +107,37 @@ namespace DefenceGame.UI
 
         private void Refresh()
         {
+            if (_battleEconomy != null)
+            {
+                SetCostColors(_battleEconomy.Material >= _materialCost, _battleEconomy.AvailableEmitters >= _emitterCost);
+                RefreshCooldown(_battleEconomy.GetCooldownRemaining(_unitId), _battleEconomy.GetCooldownTotal(_unitId), true);
+                return;
+            }
+            if (_economy == null || _preview == null) return;
             float remaining = Mathf.Max(0f, _readyAt - Time.time);
 
             bool hasMaterial = _economy.CurrentMaterial >= _materialCost;
             bool hasEmitters = _economy.AvailableEmitters >= _emitterCost;
-            _materialLabel.color = hasMaterial ? _normalCostColor : MissingCostColor;
-            _emitterLabel.color = hasEmitters ? _normalCostColor : MissingCostColor;
+            SetCostColors(hasMaterial, hasEmitters);
             _button.interactable = remaining == 0f && hasMaterial && hasEmitters;
-            RefreshCooldown(remaining);
+            RefreshCooldown(remaining, _cooldownSeconds, _preview.UsePortraitRim);
         }
 
-        private void RefreshCooldown(float remaining)
+        private void SetCostColors(bool hasMaterial, bool hasEmitters)
+        {
+            _materialLabel.color = hasMaterial ? _normalCostColor : MissingCostColor;
+            _emitterLabel.color = hasEmitters ? _normalCostColor : MissingCostColor;
+        }
+
+        private void RefreshCooldown(float remaining, float total, bool portraitRim)
         {
             bool cooling = remaining > 0f;
-            bool useRim = _preview.UsePortraitRim && _rechargeRim != null;
+            bool useRim = portraitRim && _rechargeRim != null;
             _portrait.material = cooling ? _cooldownMaterial : _readyMaterial;
             bool showTrack = cooling && !useRim;
             if (_rechargeTrack.activeSelf != showTrack) _rechargeTrack.SetActive(showTrack);
 
-            float progress = cooling ? 1f - remaining / _cooldownSeconds : 1f;
+            float progress = cooling ? 1f - remaining / total : 1f;
             if (cooling)
             {
                 float mute = useRim ? RimPortraitMute : 1f - Mathf.SmoothStep(0f, 1f, progress);
