@@ -124,7 +124,7 @@ namespace DefenceGame.UI
                 _craftGem.SetActive(!crafting);
                 _craftAddBadge.SetActive(!crafting);
             }
-            if (crafting) _craftFill.anchorMax = new Vector2(1f, _economy.EmitterCraftProgress);
+            if (crafting) _craftFill.anchorMax = new Vector2(_economy.EmitterCraftProgress, 1f);
 
             int second = Mathf.CeilToInt(_economy.EmitterCraftRemainingSeconds);
             if (second != _lastCraftSecond)
