@@ -150,6 +150,36 @@ namespace DefenceGame.Core.Economy
             return GetCooldownRemaining(unitId) <= 0f;
         }
 
+        /// <summary>쿨다운 없이 재료·출력기만 차감한다. 레거시 즉시 장착 경로용.</summary>
+        public bool TrySpend(int materialCost, int emitterCost)
+        {
+            if (materialCost < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(materialCost));
+            }
+
+            if (emitterCost < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(emitterCost));
+            }
+
+            if (Material < materialCost)
+            {
+                Reject("광학 재료가 부족합니다.");
+                return false;
+            }
+
+            if (AvailableEmitters < emitterCost)
+            {
+                Reject("가용 출력기가 부족합니다.");
+                return false;
+            }
+
+            Material -= materialCost;
+            AvailableEmitters -= emitterCost;
+            return true;
+        }
+
         /// <summary>호위 보상처럼 즉시 더하는 재료. 0 이하는 무시한다.</summary>
         public void AddMaterial(float amount)
         {
