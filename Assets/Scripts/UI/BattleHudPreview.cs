@@ -48,16 +48,16 @@ namespace DefenceGame.UI
             _lane = (RectTransform)transform.Find("Field/Lane");
             _lensFlash = transform.Find("Field/Sanctuary/LensAlignment/LensFlash").GetComponent<CanvasGroup>();
             _resources = transform.Find("Dock/Supply/Material").GetComponent<Text>();
-            _emitters = transform.Find("Dock/Supply/Emitters").GetComponent<Text>();
             transform.Find("Dock/Supply/Rate").GetComponent<Text>().text = $"+{_economy.MaterialPerSecond:0.#}/초";
             _craft = transform.Find("Dock/Supply/Craft").GetComponent<Button>();
+            _emitters = _craft.transform.Find("Emitters").GetComponent<Text>();
             _craftLabel = _craft.transform.Find("Value").GetComponent<Text>();
             _normalCraftCostColor = _craftLabel.color;
             _craftAddBadge = _craft.transform.Find("Gear/AddBadge").gameObject;
             _craftGem = _craft.transform.Find("Gem").gameObject;
             _craftProgress = _craft.transform.Find("Progress").gameObject;
             _craftFill = (RectTransform)_craftProgress.transform.Find("Fill");
-            _emitterHighlight = transform.Find("Dock/Supply/EmitterHighlight").GetComponent<Image>();
+            _emitterHighlight = _craft.transform.Find("EmitterHighlight").GetComponent<Image>();
             _craft.onClick.AddListener(() => _economy.TryStartEmitterCraft());
             _unitInfo = transform.Find("UnitInfo").gameObject;
             _unitInfo.transform.Find("Backdrop").GetComponent<Button>().onClick.AddListener(CloseUnitInfo);
@@ -124,7 +124,7 @@ namespace DefenceGame.UI
                 _craftGem.SetActive(!crafting);
                 _craftAddBadge.SetActive(!crafting);
             }
-            if (crafting) _craftFill.anchorMax = new Vector2(_economy.EmitterCraftProgress, 1f);
+            if (crafting) _craftFill.anchorMax = new Vector2(1f, _economy.EmitterCraftProgress);
 
             int second = Mathf.CeilToInt(_economy.EmitterCraftRemainingSeconds);
             if (second != _lastCraftSecond)
