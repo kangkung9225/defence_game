@@ -1,0 +1,50 @@
+using System;
+
+namespace DefenceGame.Core
+{
+    /// <summary>
+    /// 전장 좌표의 단일 출처. 스폰·기지·정지선·카메라 범위를 한 곳에서 정한다.
+    /// 프로토타입 v21 기준: 월드 36, 아군 기지 2.2, 적 기지 33.8, 화면 폭 16.5.
+    /// </summary>
+    public readonly struct BattleLayout
+    {
+        public const float DefaultWorldLength = 36f;
+        public const float DefaultAllyBaseX = 2.2f;
+        public const float DefaultEnemyBaseX = 33.8f;
+        public const float DefaultViewSpan = 16.5f;
+
+        public float WorldLength { get; }
+        public float AllyBaseX { get; }
+        public float EnemyBaseX { get; }
+        public float ViewSpan { get; }
+
+        public static BattleLayout Default => new BattleLayout(
+            DefaultWorldLength,
+            DefaultAllyBaseX,
+            DefaultEnemyBaseX,
+            DefaultViewSpan);
+
+        public BattleLayout(float worldLength, float allyBaseX, float enemyBaseX, float viewSpan)
+        {
+            if (worldLength <= 0f) throw new ArgumentOutOfRangeException(nameof(worldLength));
+            if (allyBaseX < 0f) throw new ArgumentOutOfRangeException(nameof(allyBaseX));
+            if (enemyBaseX <= allyBaseX) throw new ArgumentOutOfRangeException(nameof(enemyBaseX));
+            if (enemyBaseX > worldLength) throw new ArgumentOutOfRangeException(nameof(enemyBaseX));
+            if (viewSpan <= 0f || viewSpan > worldLength) throw new ArgumentOutOfRangeException(nameof(viewSpan));
+
+            WorldLength = worldLength;
+            AllyBaseX = allyBaseX;
+            EnemyBaseX = enemyBaseX;
+            ViewSpan = viewSpan;
+        }
+
+        public float AllySpawnX => AllyBaseX;
+        public float EnemySpawnX => EnemyBaseX;
+
+        /// <summary>아군이 전진을 멈추는 지점 = 적 기지.</summary>
+        public float AllyStopX => EnemyBaseX;
+
+        /// <summary>적이 전진을 멈추는 지점 = 아군 기지.</summary>
+        public float EnemyStopX => AllyBaseX;
+    }
+}

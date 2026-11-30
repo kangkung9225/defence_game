@@ -1,0 +1,262 @@
+using System.Collections.Generic;
+using DefenceGame.Core;
+using DefenceGame.Core.Economy;
+using DefenceGame.Data;
+using DefenceGame.UI;
+using DefenceGame.Units;
+using UnityEngine;
+
+namespace DefenceGame.Bootstrap
+{
+    /// <summary>
+    /// 게임의 유일한 조립 지점.
+    /// 시스템 생성과 연결은 여기서만 하고, 다른 계층은 서로를 직접 찾지 않는다.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class CompositionRoot : MonoBehaviour
+    {
+        [SerializeField] private StageEconomyBehaviour _economyBehaviour;
+        [SerializeField] private UnitDefinition[] _definitions;
+        [SerializeField] private UnitDefinition[] _enemyDefinitions;
+        [SerializeField] private StageDefinition _stageDefinition;
+        [SerializeField] private DifficultyDefinition _difficulty;
+        [SerializeField] private ModDefinition[] _draftPool;
+
+        private BattleClockBehaviour _clockBehaviour;
+
+        public StageEconomyBehaviour EconomyBehaviour => _economyBehaviour;
+        public StageEconomy Economy => _economyBehaviour != null ? _economyBehaviour.Economy : null;
+        public BattleState BattleState { get; private set; }
+        public BattleController Controller { get; private set; }
+        public BattleHudView Hud { get; private set; }
+        public DeployBarView DeployBar { get; private set; }
+        public EnemySpawner Enemies { get; private set; }
+        public WaveDirector Waves { get; private set; }
+        public DraftService Drafts { get; private set; }
+        public DraftDirector DraftDirector { get; private set; }
+        public IBattlefield Battlefield { get; private set; }
+        public IProgressStore ProgressStore { get; private set; }
+        public StoryService Story { get; private set; }
+        public EscortSignal Escort { get; private set; }
+        public BattleLayout Layout { get; private set; }
+        public BattleCameraController CameraController { get; private set; }
+        public BattleClock Clock => _clockBehaviour != null ? _clockBehaviour.Clock : null;
+
+        public void RegisterDefinition(UnitDefinition definition)
+        {
+            if (Controller == null || definition == null)
+            {
+                return;
+            }
+
+            Controller.RegisterDefinition(definition);
+
+            if (DeployBar != null)
+            {
+                DeployBar.Initialize(Economy, BattleState, Controller.Specs);
+            }
+        }
+
+        public void RegisterEnemyDefinition(UnitDefinition definition)
+        {
+            if (Enemies != null)
+            {
+                Enemies.RegisterDefinition(definition);
+            }
+        }
+
+        private void Awake()
+        {
+            if (_economyBehaviour == null)
+            {
+                _economyBehaviour = GetComponent<StageEconomyBehaviour>();
+            }
+
+            if (_economyBehaviour == null)
+            {
+                _economyBehaviour = gameObject.AddComponent<StageEconomyBehaviour>();
+            }
+
+            _clockBehaviour = GetComponent<BattleClockBehaviour>();
+            if (_clockBehaviour == null)
+            {
+                _clockBehaviour = gameObject.AddComponent<BattleClockBehaviour>();
+            }
+
+            _economyBehaviour.Configure(new EconomyConfig(), Clock);
+
+            Layout = BattleLayout.Default;
+            BattleState = CreateBattleState();
+            Battlefield = new Battlefield();
+            ProgressStore = new JsonProgressStore();
+            Story = new StoryService(ProgressStore.Load());
+
+            if (_stageDefinition != null && _stageDefinition.HasEscort)
+            {
+                Escort = new EscortSignal(_stageDefinition.ToEscortConfig());
+            }
+
+            UnitFactory factory = GetComponent<UnitFactory>();
+            if (factory == null)
+            {
+                factory = gameObject.AddComponent<UnitFactory>();
+            }
+
+            Controller = GetComponent<BattleController>();
+            if (Controller == null)
+            {
+                Controller = gameObject.AddComponent<BattleController>();
+            }
+
+            Controller.Initialize(_economyBehaviour, BattleState, factory, Battlefield, Clock, Layout);
+
+            if (_definitions != null)
+            {
+                foreach (UnitDefinition definition in _definitions)
+                {
+                    if (definition != null)
+                    {
+                        RegisterDefinition(definition);
+                    }
+                }
+            }
+
+            Enemies = GetComponent<EnemySpawner>();
+            if (Enemies == null)
+            {
+                Enemies = gameObject.AddComponent<EnemySpawner>();
+            }
+
+            Enemies.Initialize(factory, Battlefield, BattleState, Clock, Layout);
+            DifficultyDefinition difficulty = ResolveDifficulty();
+            Enemies.ConfigureModifiers(difficulty != null ? difficulty.ToEnemyModifiers() : StatModifiers.Identity);
+
+            if (_enemyDefinitions != null)
+            {
+                foreach (UnitDefinition definition in _enemyDefinitions)
+                {
+                    if (definition != null)
+                    {
+                        Enemies.RegisterDefinition(definition);
+                    }
+                }
+            }
+
+            if (_stageDefinition != null && _stageDefinition.WaveTable != null)
+            {
+                Waves = GetComponent<WaveDirector>();
+                if (Waves == null)
+                {
+                    Waves = gameObject.AddComponent<WaveDirector>();
+                }
+
+                Waves.Initialize(_stageDefinition.WaveTable.ToSchedule(), Enemies, Clock);
+            }
+
+            CreateDrafts();
+
+            Hud = GetComponent<BattleHudView>();
+            if (Hud == null)
+            {
+                Hud = gameObject.AddComponent<BattleHudView>();
+            }
+
+            Hud.Initialize(Economy, BattleState);
+
+            DeployBar = GetComponent<DeployBarView>();
+            if (DeployBar == null)
+            {
+                DeployBar = gameObject.AddComponent<DeployBarView>();
+            }
+
+            DeployBar.Initialize(Economy, BattleState, Controller.Specs);
+            DeployBar.DeployRequested += HandleDeployRequested;
+
+            Camera mainCamera = Camera.main;
+            if (mainCamera != null)
+            {
+                CameraController = GetComponent<BattleCameraController>();
+                if (CameraController == null)
+                {
+                    CameraController = gameObject.AddComponent<BattleCameraController>();
+                }
+
+                CameraController.Initialize(mainCamera, Layout, Battlefield, Clock);
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (DeployBar != null)
+            {
+                DeployBar.DeployRequested -= HandleDeployRequested;
+            }
+        }
+
+        private void CreateDrafts()
+        {
+            if (_draftPool == null || _draftPool.Length < DraftService.DefaultChoicesPerDraft)
+            {
+                return;
+            }
+
+            if (_stageDefinition == null || _stageDefinition.DraftTimesSeconds.Count == 0)
+            {
+                return;
+            }
+
+            var options = new List<DraftOption>(_draftPool.Length);
+            foreach (ModDefinition mod in _draftPool)
+            {
+                if (mod != null)
+                {
+                    options.Add(mod.ToDraftOption());
+                }
+            }
+
+            if (options.Count < DraftService.DefaultChoicesPerDraft)
+            {
+                return;
+            }
+
+            Drafts = new DraftService(options, new SystemRandom());
+            DraftDirector = GetComponent<DraftDirector>();
+            if (DraftDirector == null)
+            {
+                DraftDirector = gameObject.AddComponent<DraftDirector>();
+            }
+
+            DraftDirector.Initialize(Drafts, Clock, _stageDefinition.DraftTimesSeconds);
+        }
+
+        private DifficultyDefinition ResolveDifficulty()
+        {
+            if (_difficulty != null)
+            {
+                return _difficulty;
+            }
+
+            return _stageDefinition != null ? _stageDefinition.DefaultDifficulty : null;
+        }
+
+        private BattleState CreateBattleState()
+        {
+            if (_stageDefinition == null)
+            {
+                return new BattleState();
+            }
+
+            DifficultyDefinition difficulty = ResolveDifficulty();
+
+            return new BattleState(
+                allyBaseHp: _stageDefinition.AllyBaseHp,
+                enemyBaseHp: _stageDefinition.EnemyBaseHpFor(difficulty),
+                durationSeconds: _stageDefinition.DurationFor(difficulty));
+        }
+
+        private void HandleDeployRequested(string unitId)
+        {
+            Controller?.TryDeploy(unitId);
+        }
+    }
+}

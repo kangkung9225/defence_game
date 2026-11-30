@@ -1,0 +1,19 @@
+{
+    "name": "DefenceGame.UI",
+    "rootNamespace": "DefenceGame.UI",
+    "references": [
+        "DefenceGame.Core",
+        "DefenceGame.Data",
+        "UnityEngine.UI",
+        "Unity.InputSystem"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}

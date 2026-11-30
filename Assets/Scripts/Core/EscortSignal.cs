@@ -1,0 +1,109 @@
+using System;
+
+namespace DefenceGame.Core
+{
+    public enum EscortState
+    {
+        Waiting,
+        Escorting,
+        Rescued,
+        Lost
+    }
+
+    /// <summary>
+    /// 전투 1회에 하나뿐인 민간 호위 신호.
+    /// 아군이 곁에 있을 때만 이동하고, 도착하면 보상을 한 번 지급한다.
+    /// 표시(카트/신호 UI)는 UI 담당이며 여기서는 상태만 관리한다.
+    /// </summary>
+    public sealed class EscortSignal
+    {
+        private bool _rewardCollected;
+
+        public EscortSignal(EscortConfig config)
+        {
+            Config = config;
+            Hp = config.MaxHp;
+        }
+
+        public EscortConfig Config { get; }
+        public EscortState State { get; private set; } = EscortState.Waiting;
+        public float EscortElapsed { get; private set; }
+        public float Progress01 { get; private set; }
+        public int Hp { get; private set; }
+        public bool IsEscorting => State == EscortState.Escorting;
+        public bool IsResolved => State == EscortState.Rescued || State == EscortState.Lost;
+
+        public event Action<EscortState> StateChanged;
+
+        /// <summary>
+        /// battleElapsedSeconds가 접촉 시각을 넘으면 호위가 시작된다.
+        /// escorted가 true일 때만 진행도가 오르고, 도착하면 Rescued.
+        /// </summary>
+        public void Tick(float deltaTime, float battleElapsedSeconds, bool escorted)
+        {
+            if (State == EscortState.Waiting)
+            {
+                if (battleElapsedSeconds < Config.ContactAtSeconds)
+                {
+                    return;
+                }
+
+                SetState(EscortState.Escorting);
+            }
+
+            if (State != EscortState.Escorting || deltaTime <= 0f || !escorted)
+            {
+                return;
+            }
+
+            EscortElapsed += deltaTime;
+            Progress01 = Math.Clamp(EscortElapsed / Config.DurationSeconds, 0f, 1f);
+
+            if (EscortElapsed >= Config.DurationSeconds)
+            {
+                SetState(EscortState.Rescued);
+            }
+        }
+
+        /// <summary>호위 중일 때만 피해를 받는다. HP 0이면 Lost.</summary>
+        public void ApplyDamage(int amount)
+        {
+            if (amount <= 0 || State != EscortState.Escorting)
+            {
+                return;
+            }
+
+            Hp = Math.Max(0, Hp - amount);
+            if (Hp == 0)
+            {
+                SetState(EscortState.Lost);
+            }
+        }
+
+        /// <summary>구출 성공 시 한 번만 보상을 돌려준다.</summary>
+        public bool TryCollectReward(out EscortReward reward)
+        {
+            reward = default;
+
+            if (State != EscortState.Rescued || _rewardCollected)
+            {
+                return false;
+            }
+
+            _rewardCollected = true;
+            reward = new EscortReward(Config.MaterialReward, Config.ManaReward, Config.BaseHeal);
+            return true;
+        }
+
+        private void SetState(EscortState next)
+        {
+            if (State == next)
+            {
+                return;
+            }
+
+            State = next;
+            StateChanged?.Invoke(next);
+        }
+    }
+}
