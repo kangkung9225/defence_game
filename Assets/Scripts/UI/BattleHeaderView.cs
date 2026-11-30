@@ -25,13 +25,11 @@ namespace DefenceGame.UI
         [SerializeField] private Sprite _freeView;
         [SerializeField] private Button _left, _right, _sound, _qa;
         [SerializeField] private Sprite _soundOn, _soundOff;
-        [SerializeField] private Text _difficulty, _points, _diagnostics;
+        [SerializeField] private Text _difficulty, _diagnostics;
         [SerializeField] private BattleMapUnits _units;
         [SerializeField] private RectTransform _allyBase, _enemyBase;
         private bool _tracking;
         private float _previousVolume;
-        private ProgressData _progress;
-        private int _lastPoints = -1;
         private int _lastDebugSecond = -1;
 
         private BattleState _state;
@@ -45,7 +43,7 @@ namespace DefenceGame.UI
         private int _lastAmount = -1;
 
         public void Bind(BattleState state, BattleClock clock, EscortRunner escortRunner, BattleLayout layout,
-            Camera camera, IBattlefield field, ProgressData progress, string stage, string difficulty, System.Action<float> focus, System.Action follow)
+            Camera camera, IBattlefield field, string stage, string difficulty, System.Action<float> focus, System.Action follow)
         {
             _state = state;
             _clock = clock;
@@ -55,8 +53,6 @@ namespace DefenceGame.UI
             _camera = camera;
             _stage.text = stage;
             _difficulty.text = difficulty;
-            _progress = progress;
-            _points.transform.parent.gameObject.SetActive(progress != null);
             _escortButton.gameObject.SetActive(_escort != null);
             _map.transform.parent.gameObject.SetActive(camera != null);
             _units.Bind(field, layout.WorldLength);
@@ -143,11 +139,6 @@ namespace DefenceGame.UI
         {
             if (_state == null) return;
             _pause.interactable = _speed.interactable = !_state.IsFinished && !_clock.IsPaused;
-            if (_progress != null && _lastPoints != _progress.Points)
-            {
-                _lastPoints = _progress.Points;
-                _points.text = $"보유 {_lastPoints} P";
-            }
             int second = Mathf.FloorToInt(_state.Elapsed);
             if (_diagnostics.isActiveAndEnabled && _lastDebugSecond != second)
             {

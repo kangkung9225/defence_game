@@ -199,7 +199,7 @@ namespace DefenceGame.Bootstrap
 
             var header = Hud.GetComponent<BattleHeaderView>();
             if (header != null)
-                header.Bind(BattleState, Clock, EscortRunner, Layout, mainCamera, Battlefield, Progress,
+                header.Bind(BattleState, Clock, EscortRunner, Layout, mainCamera, Battlefield,
                     _stageDefinition != null ? _stageDefinition.DisplayName : "전투",
                     difficulty != null ? difficulty.DisplayName : "일반",
                     ratio => CameraController?.SetMapFocus(ratio), () => CameraController?.FollowFront());

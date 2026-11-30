@@ -135,7 +135,7 @@ namespace DefenceGame.UI
             {
                 _lastAvailable = _economy.AvailableEmitters;
                 _lastCapacity = _economy.TotalEmitters;
-                _available.text = $"{_lastAvailable} / {_lastCapacity}";
+                _available.text = $"{_lastAvailable}/{_lastCapacity}";
             }
 
             bool crafting = _economy.IsCraftingEmitter;
@@ -146,7 +146,7 @@ namespace DefenceGame.UI
             {
                 _progress.gameObject.SetActive(crafting);
                 _gem.SetActive(!crafting);
-                _craftLabel.text = crafting ? "제작 중" : "출력기 제작";
+                _craftLabel.text = crafting ? "제작 중" : "제작";
             }
             if (crafting && _economy.EmitterCraftSeconds > 0f)
                 _fill.anchorMax = new Vector2(1f - _economy.CraftRemainingSeconds / _economy.EmitterCraftSeconds, 1f);
