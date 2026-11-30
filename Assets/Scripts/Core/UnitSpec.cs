@@ -29,6 +29,12 @@ namespace DefenceGame.Core
         public float SplashRadius { get; }
         public float Knockback { get; }
         public float ProjectileSpeed { get; }
+        public float HpRegenPerSecond { get; }
+        public int BarrierHp { get; }
+        public float BarrierDurationSeconds { get; }
+        public int ManaReward { get; }
+        public int PointReward { get; }
+        public bool IsBoss { get; }
 
         /// <summary>카드 재사용 대기 시간(초). TrainingSeconds와 같은 값이다.</summary>
         public float CooldownSeconds => TrainingSeconds;
@@ -47,7 +53,13 @@ namespace DefenceGame.Core
             float damageReduction = 0f,
             float splashRadius = 0f,
             float knockback = 0f,
-            float projectileSpeed = 0f)
+            float projectileSpeed = 0f,
+            float hpRegenPerSecond = 0f,
+            int barrierHp = 0,
+            float barrierDurationSeconds = 0f,
+            int manaReward = 0,
+            int pointReward = 0,
+            bool isBoss = false)
         {
             if (string.IsNullOrWhiteSpace(id))
             {
@@ -66,6 +78,11 @@ namespace DefenceGame.Core
             if (splashRadius < 0f) throw new ArgumentOutOfRangeException(nameof(splashRadius));
             if (knockback < 0f) throw new ArgumentOutOfRangeException(nameof(knockback));
             if (projectileSpeed < 0f) throw new ArgumentOutOfRangeException(nameof(projectileSpeed));
+            if (hpRegenPerSecond < 0f) throw new ArgumentOutOfRangeException(nameof(hpRegenPerSecond));
+            if (barrierHp < 0) throw new ArgumentOutOfRangeException(nameof(barrierHp));
+            if (barrierDurationSeconds < 0f) throw new ArgumentOutOfRangeException(nameof(barrierDurationSeconds));
+            if (manaReward < 0) throw new ArgumentOutOfRangeException(nameof(manaReward));
+            if (pointReward < 0) throw new ArgumentOutOfRangeException(nameof(pointReward));
 
             Id = id;
             Hp = hp;
@@ -81,6 +98,12 @@ namespace DefenceGame.Core
             SplashRadius = splashRadius;
             Knockback = knockback;
             ProjectileSpeed = projectileSpeed;
+            HpRegenPerSecond = hpRegenPerSecond;
+            BarrierHp = barrierHp;
+            BarrierDurationSeconds = barrierDurationSeconds;
+            ManaReward = manaReward;
+            PointReward = pointReward;
+            IsBoss = isBoss;
         }
     }
 }

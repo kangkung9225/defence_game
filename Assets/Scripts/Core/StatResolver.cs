@@ -33,7 +33,13 @@ namespace DefenceGame.Core
                 baseSpec.DamageReduction,
                 baseSpec.SplashRadius,
                 baseSpec.Knockback,
-                baseSpec.ProjectileSpeed);
+                baseSpec.ProjectileSpeed,
+                baseSpec.HpRegenPerSecond,
+                baseSpec.BarrierHp,
+                baseSpec.BarrierDurationSeconds,
+                baseSpec.ManaReward,
+                baseSpec.PointReward,
+                baseSpec.IsBoss);
         }
     }
 }
