@@ -13,11 +13,16 @@ namespace DefenceGame.UI
         [SerializeField, Min(0f)] private float _formationOffset;
         [SerializeField] private string _unitName;
         [SerializeField] private string _role;
+        [SerializeField] private Shader _portraitCooldownShader;
         private Stage01EconomyManager _economy;
         private BattleHudPreview _preview;
         private Button _button;
         private Image _portrait;
-        private Image _cooldownShade;
+        private Material _cooldownMaterial;
+        private Material _readyMaterial;
+        private GameObject _rechargeTrack;
+        private RectTransform _rechargeFill;
+        private static readonly int Muted = Shader.PropertyToID("_Muted");
         private Text _materialLabel;
         private Text _emitterLabel;
         private Color _normalCostColor;
@@ -32,7 +37,10 @@ namespace DefenceGame.UI
             _preview = GetComponentInParent<BattleHudPreview>();
             _button = GetComponent<Button>();
             _portrait = transform.Find("Portrait").GetComponent<Image>();
-            _cooldownShade = transform.Find("CooldownShade").GetComponent<Image>();
+            _readyMaterial = _portrait.material;
+            _cooldownMaterial = new Material(_portraitCooldownShader);
+            _rechargeTrack = transform.Find("RechargeTrack").gameObject;
+            _rechargeFill = (RectTransform)_rechargeTrack.transform.Find("Fill");
             _materialLabel = transform.Find("MaterialCost").GetComponent<Text>();
             _emitterLabel = transform.Find("EmitterCost").GetComponent<Text>();
             _normalCostColor = _materialLabel.color;
@@ -56,13 +64,33 @@ namespace DefenceGame.UI
         private void Refresh()
         {
             float remaining = Mathf.Max(0f, _readyAt - Time.time);
-            _cooldownShade.fillAmount = remaining > 0f ? remaining / _cooldownSeconds : 0f;
+            RefreshCooldown(remaining);
 
             int missingMaterials = Mathf.Max(0, _materialCost - Mathf.FloorToInt(_economy.CurrentMaterial));
             int missingEmitters = Mathf.Max(0, _emitterCost - _economy.AvailableEmitters);
             ShowCost(_materialLabel, _materialCost, missingMaterials, ref _shownMaterialShortfall);
             ShowCost(_emitterLabel, _emitterCost, missingEmitters, ref _shownEmitterShortfall);
             _button.interactable = remaining == 0f && missingMaterials == 0 && missingEmitters == 0;
+        }
+
+        private void RefreshCooldown(float remaining)
+        {
+            bool cooling = remaining > 0f;
+            if (_rechargeTrack.activeSelf != cooling)
+            {
+                _rechargeTrack.SetActive(cooling);
+                _portrait.material = cooling ? _cooldownMaterial : _readyMaterial;
+            }
+            if (!cooling) return;
+
+            float progress = 1f - remaining / _cooldownSeconds;
+            _rechargeFill.anchorMax = new Vector2(progress, 1f);
+            _cooldownMaterial.SetFloat(Muted, 1f - Mathf.SmoothStep(0f, 1f, progress));
+        }
+
+        private void OnDestroy()
+        {
+            if (_cooldownMaterial != null) Destroy(_cooldownMaterial);
         }
 
         private void ShowCost(Text label, int cost, int shortfall, ref int shownShortfall)
