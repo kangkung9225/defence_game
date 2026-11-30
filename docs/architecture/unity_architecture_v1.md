@@ -369,6 +369,8 @@ public readonly struct UnitSpec {
 
 **숫자를 코드에 쓰지 않는다.** 예외: 0, 1, 인덱스.
 
+저장 스키마 상세와 변경 절차는 [진행 데이터 스키마 v2](progress_schema_v2.md)를 따른다.
+
 ---
 
 ## 10. 테스트 전략
@@ -511,6 +513,7 @@ unity build "<project>" --target Android `
 | 공격 방식 분리(근접/원거리/힐) | 계약 + 근접 1개 | `Units/IAttackBehavior.cs` |
 | 스테이지/난이도/웨이브/모드 스키마 | 완료(에셋은 미작성) | `Data/StageDefinition.cs` 등 |
 | 저장 v2 + JSON 어댑터 | 완료 | `Core/ProgressData.cs`, `Bootstrap/JsonProgressStore.cs` |
+| 스키마 마이그레이션 | 완료 (v1→v2) | `Core/ProgressMigrations.cs` |
 | 전투 종료 기록·저장 | 완료 | `Core/BattleReport.cs`, `Core/ProgressRecorder.cs` |
 | 별점·난이도 해금 규칙 | 완료 | `Core/ProgressRules.cs` |
 | UI 코드 바인딩 결정 | 완료(가이드 반영) | `DEVELOPMENT_GUIDE.md` 2장 4항 |
@@ -575,7 +578,8 @@ unity build "<project>" --target Android `
 - [x] TMP 한글 폰트 전환 (NanumGothic, HUD/소환바)
 - [x] 전투 종료 기록·저장 (`ProgressRecorder`)
 - [x] 유닛 기믹·처치 보상 필드 계약 (`UnitSpec`/`UnitDefinition`, 효과 구현은 후속)
-- [ ] 저장 스키마 소유자·변경 절차 확정 (#24)
+- [x] 진행 데이터 스키마 v2 문서·마이그레이션 (`progress_schema_v2.md`)
+- [ ] 저장 스키마 소유자·변경 절차 팀 확인 (#24)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)
 - [ ] 아군 4종 / 적 5종 프리팹·에셋 (구현 담당)
 - [ ] 마나·스킬·드래프트 UI (구현 담당)

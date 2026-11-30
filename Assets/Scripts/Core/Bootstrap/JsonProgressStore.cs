@@ -35,17 +35,42 @@ namespace DefenceGame.Bootstrap
                 return new ProgressData();
             }
 
+            ProgressData data;
             try
             {
                 string json = File.ReadAllText(_filePath);
                 ProgressDto dto = JsonUtility.FromJson<ProgressDto>(json);
-                return dto != null ? dto.ToProgressData() : new ProgressData();
+                data = dto != null ? dto.ToProgressData() : new ProgressData();
             }
             catch (Exception exception)
             {
                 Debug.LogWarning("진행 데이터를 읽지 못해 새로 시작합니다: " + exception.Message);
                 return new ProgressData();
             }
+
+            if (data.SchemaVersion > ProgressData.CurrentSchemaVersion)
+            {
+                Debug.LogWarning(
+                    "저장 데이터 스키마(" + data.SchemaVersion + ")가 현재 버전(" +
+                    ProgressData.CurrentSchemaVersion + ")보다 최신입니다. 덮어쓰지 않습니다.");
+                return data;
+            }
+
+            if (!ProgressMigrations.Migrate(data))
+            {
+                return data;
+            }
+
+            try
+            {
+                Save(data);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("마이그레이션된 진행 데이터를 저장하지 못했습니다: " + exception.Message);
+            }
+
+            return data;
         }
 
         public void Save(ProgressData data)
@@ -140,7 +165,7 @@ namespace DefenceGame.Bootstrap
         {
             var data = new ProgressData
             {
-                SchemaVersion = ProgressData.CurrentSchemaVersion,
+                SchemaVersion = schemaVersion > 0 ? schemaVersion : ProgressData.CurrentSchemaVersion,
                 Points = points,
                 Stats = new ProgressStats
                 {
