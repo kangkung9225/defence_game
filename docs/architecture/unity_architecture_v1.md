@@ -414,6 +414,34 @@ public sealed class ProgressRecorder {
 
 `BattleClockBehaviour`가 프레임마다 `BattleClock`을 진행시키고, `BattleController`·`StageEconomyBehaviour`·`UnitAgent`·`WaveDirector`가 같은 `IClock.DeltaTime`을 사용한다. 일시정지·배속은 `BattleClock`만 건드리면 된다.
 
+### 모바일 화면·뒤로 가기
+
+- **가로 고정**: `ProjectSettings`의 자동 회전에서 세로(`Portrait`, `PortraitUpsideDown`)를 끄고 가로(Left/Right)만 허용한다. 가로형 게임이라 세로로 돌면 HUD가 깨진다.
+- **안전 영역**: `androidRenderOutsideSafeArea`는 켠 채로 두고, 조작 UI·HUD를 안전 영역 안에 배치하는 컴포넌트는 UI 담당이 만든다. 배경·전장은 전체 화면.
+- **뒤로 가기**: `BackRouter`(Core)가 한 곳에서 라우팅한다. 화면·모달은 열릴 때 `Push`, 닫힐 때 `Remove` 하고, 입력 계층은 `HandleBack()`만 호출한다. 마지막에 등록된(가장 위) 핸들러가 먼저 처리한다.
+
+| 상태 | 뒤로 가기 동작 |
+|---|---|
+| 전투 중 | 일시정지 모달 열기 |
+| 일시정지 | 계속하기(닫기) |
+| 포기 확인 | 닫기 |
+| 드래프트 | 반응 없음(선택 필수) |
+| 결과 | 로비로 |
+| 로비 첫 화면 | 종료 확인 |
+| 로비 다른 탭 | 전선 출격 탭으로 |
+| 브리핑·스토리 | 이전 단계 |
+
+```csharp
+public sealed class BackRouter {
+    public int Depth { get; }
+    public void Push(Func<bool> handler);   // 열릴 때. true = 처리함
+    public bool Remove(Func<bool> handler); // 닫힐 때
+    public bool HandleBack();               // 위에서부터 시도, 처리되면 true
+    public void Clear();
+}
+```
+
+
 데이터는 Core의 불변 구조체로 넘긴다. **Core가 ScriptableObject를 직접 참조하지 않는다.**
 
 ```csharp
@@ -625,6 +653,8 @@ unity build "<project>" --target Android `
 | 별점·난이도 해금 규칙 | 완료 | `Core/ProgressRules.cs` |
 | UI 코드 바인딩 결정 | 완료(가이드 반영) | `DEVELOPMENT_GUIDE.md` 2장 4항 |
 | 전투 시간(일시정지·배속) | 완료 | `Core/BattleClock.cs`, `BattleClockBehaviour.cs` |
+| 모바일 화면 | 가로 고정 완료 / 안전 영역 UI 미착수 | `ProjectSettings`, UI 담당 |
+| 뒤로 가기 | 규칙 + 라우터 계약 완료 / 입력 연결은 UI | `Core/BackRouter.cs` |
 | 웨이브 실행기 | 완료(데이터 미작성) | `Core/WaveRunner.cs`, `Units/WaveDirector.cs` |
 | 적 소환 어댑터 | 완료 | `Units/EnemySpawner.cs` |
 | 드래프트 규칙 | 완료 (배율·열림/선택 이벤트·카드 이름/설명 계약, UI 미착수) | `Core/DraftService.cs`, `DraftOption.cs`, `Units/DraftDirector.cs` |
@@ -695,6 +725,8 @@ unity build "<project>" --target Android `
 - [x] 포기·패배 정산 분리 (`BattleSettlement`, `BattleState.Abandon`, 포인트 규칙)
 - [x] 드래프트 계약 보강 (`DraftService.Opened`/`Chosen`, `DraftOption.DisplayName`/`Description`)
 - [x] 내러티브 데이터 계약 (JSON `StoryScene`/`StorySlide`, `StoryDatabase` 로더·검증)
+- [x] 모바일 가로 고정 (`ProjectSettings` 세로 회전 비활성)
+- [x] 뒤로 가기 라우터 계약 (`BackRouter`, 입력 연결은 UI)
 - [x] 호위 v2 계약 (포위·등불·전공 보너스, 표시·판정은 후속)
 - [ ] 저장 스키마 소유자·변경 절차 팀 확인 (#24)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)

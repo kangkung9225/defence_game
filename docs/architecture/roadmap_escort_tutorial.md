@@ -62,6 +62,17 @@
 **남은 결정(beom205)**: 1차 범위(프롤로그+1전장 인트로/승리 vs 저널 포함), 다국어 시작 시점.
 **남은 작업(UI)**: VN 표시 컴포넌트. 승리 VN 순서(`Battle → Victory → Result`)는 표시 컴포넌트가 생기면 `SceneFlow`에 `Victory` 단계를 추가해 연결한다.
 
+## Phase 1.7 — 모바일 화면·뒤로 가기 (완료 / UI 연결 남음)
+
+| 항목 | 계약 |
+|---|---|
+| 가로 고정 | `ProjectSettings` 자동 회전에서 세로 비활성(가로 Left/Right만 허용) |
+| 안전 영역 | `androidRenderOutsideSafeArea` 유지 + UI가 SafeArea 컴포넌트로 HUD/조작 UI 배치 (UI 담당) |
+| 뒤로 가기 | `Core/BackRouter` — 화면·모달이 `Push`/`Remove`, 입력 계층은 `HandleBack()`만 호출 |
+| 규칙 | 전투 중→일시정지, 일시정지→닫기, 포기 확인→닫기, 드래프트→무시, 결과→로비, 로비 첫 화면→종료 확인, 다른 탭→전선 출격, 브리핑/스토리→이전 |
+
+**남은 작업**: 입력(Android back / Escape)을 `BackRouter.HandleBack()`에 연결하고 각 모달을 Push/Remove 하는 일은 UI 담당.
+
 ## Phase 2 — 튜토리얼 단계 (대기)
 
 - `TutorialStep`: `DeployWarrior → DeployArcher → CraftEmitter → CallCart → Done`
