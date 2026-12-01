@@ -17,9 +17,18 @@
 |---|---|
 | 위치 | `Application.persistentDataPath/progress.json` |
 | 포맷 | `JsonUtility` + `ProgressDto` (public 필드) |
-| 쓰기 | `progress.json.tmp`에 쓴 뒤 기존 파일 삭제 → 이동 (중간 깨짐 방지) |
-| 읽기 실패 | 경고 후 새 `ProgressData`로 시작 |
-| 저장 시점 | 전투 종료(`ProgressRecorder.Record`), 마이그레이션 직후. **매 프레임 저장 금지** |
+| 쓰기 | `progress.json.tmp`에 쓴 뒤, 기존 파일을 `progress.json.bak`으로 복사 → 기존 삭제 → 이동 |
+| 읽기 | 원본 → `.tmp`(중단된 저장) → `.bak`(마지막 정상) 순서로 시도. 복구 시 원본에 다시 커밋 |
+| 읽기 실패 | 세 파일 모두 실패하면 경고 후 새 `ProgressData`로 시작 |
+| 저장 시점 | 전투 종료(`ProgressRecorder.Record`), 마이그레이션 직후, 백업/임시 복구 직후. **매 프레임 저장 금지** |
+
+### 백업·복구 규칙
+
+- `.bak`은 **직전 정상 저장 1개**만 유지한다(무한 증식 없음).
+- 원본이 손상됐거나 비어 있으면 `.tmp` → `.bak` 순으로 되돌리고, 복구 결과를 원본에 다시 써서 정상 상태로 만든다.
+- 원본이 정상이면 `.tmp`가 남아 있어도 **원본을 우선**한다(확정된 저장이 기준).
+- 원본이 미래 버전이면 백업으로 되돌리지 않고 그대로 둔다.
+- 복구 후에도 `.bak`은 지우지 않는다. 단, 백업 복사 실패는 경고만 남기고 저장을 계속한다.
 
 ## 3. 현재 버전
 
@@ -61,7 +70,7 @@
    - `ProgressMigrations`에 이전 버전 → 새 버전 단계를 추가한다.
    - 기존 필드 의미를 바꾸는 경우 반드시 버전을 올린다.
 6. 테스트를 갱신한다.
-   - `JsonProgressStoreTests`: 저장/로드 왕복, 구버전 마이그레이션, 손상 파일
+   - `JsonProgressStoreTests`: 저장/로드 왕복, 구버전 마이그레이션, 손상 파일, 백업·임시 파일 복구
    - `ProgressMigrationsTests`: 버전별 마이그레이션
 7. PR 본문에 **저장 호환성 영향**을 적는다.
 

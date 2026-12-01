@@ -583,7 +583,7 @@ unity build "<project>" --target Android `
 | 화면 흐름 계약 | 완료 + 포기(Battle→Lobby)·재도전(Result→Battle)·로비 탭 | `Core/SceneFlow.cs` |
 | 공격 방식 분리(근접/원거리/힐) | 계약 + 근접 1개 | `Units/IAttackBehavior.cs` |
 | 스테이지/난이도/웨이브/모드 스키마 | 완료(에셋은 미작성) | `Data/StageDefinition.cs` 등 |
-| 저장 v2 + JSON 어댑터 | 완료 | `Core/ProgressData.cs`, `Bootstrap/JsonProgressStore.cs` |
+| 저장 v2 + JSON 어댑터 | 완료 (원자적 쓰기 + `.bak`/`.tmp` 복구) | `Core/ProgressData.cs`, `Bootstrap/JsonProgressStore.cs` |
 | 스키마 마이그레이션 | 완료 (v1→v2) | `Core/ProgressMigrations.cs` |
 | 전투 종료 기록·저장 | 완료 (포기/패배 정산 분리, 포인트 규칙 포함) | `Core/BattleReport.cs`, `Core/ProgressRecorder.cs`, `BattleSettlement.cs` |
 | 별점·난이도 해금 규칙 | 완료 | `Core/ProgressRules.cs` |
@@ -650,6 +650,7 @@ unity build "<project>" --target Android `
 - [x] 전투 종료 기록·저장 (`ProgressRecorder`)
 - [x] 유닛 기믹·처치 보상 필드 계약 (`UnitSpec`/`UnitDefinition`, 효과 구현은 후속)
 - [x] 진행 데이터 스키마 v2 문서·마이그레이션 (`progress_schema_v2.md`)
+- [x] 저장 백업·복구 (`.bak` 1개 유지, `.tmp`/`.bak` 순서 복구)
 - [x] 중복 경제 단일화 (`Stage01EconomyManager` → `StageEconomy` 어댑터)
 - [x] 드래프트 배율 실행 연결 (아군 수치·마나 회복)
 - [x] 스테이지 경제 데이터화 (`StageDefinition.ToEconomyConfig`)
