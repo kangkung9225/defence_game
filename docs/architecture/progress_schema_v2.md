@@ -16,11 +16,44 @@
 | 항목 | 값 |
 |---|---|
 | 위치 | `Application.persistentDataPath/progress.json` |
-| 포맷 | `JsonUtility` + `ProgressDto` (public 필드) |
+| 포맷 | `JsonUtility` + `SaveFileDto` (봉투 메타데이터 + `ProgressDto`) |
 | 쓰기 | `progress.json.tmp`에 쓴 뒤, 기존 파일을 `progress.json.bak`으로 복사 → 기존 삭제 → 이동 |
 | 읽기 | 원본 → `.tmp`(중단된 저장) → `.bak`(마지막 정상) 순서로 시도. 복구 시 원본에 다시 커밋 |
 | 읽기 실패 | 세 파일 모두 실패하면 경고 후 새 `ProgressData`로 시작 |
 | 저장 시점 | 전투 종료(`ProgressRecorder.Record`), 마이그레이션 직후, 백업/임시 복구 직후. **매 프레임 저장 금지** |
+
+### 봉투(`SaveEnvelope`)
+
+로컬 파일과 클라우드(Google / 크레타스)가 **같은 형식**을 쓴다. 게임 데이터는 `progress` 안에만 둔다.
+
+```json
+{
+  "envelopeVersion": 1,
+  "schemaVersion": 2,
+  "revision": 3,
+  "updatedAtUnix": 1764600000,
+  "deviceId": "abc123",
+  "progress": { "schemaVersion": 2, "points": 120, "...": "..." }
+}
+```
+
+- `revision`은 **저장할 때마다 1 증가**한다. 클라우드 충돌 판정 기준.
+- `updatedAtUnix`는 revision이 같을 때의 보조 기준.
+- 봉투 이전 형식(파일 루트에 진행 데이터가 있던 v2 파일)은 **revision 0**으로 감싸 읽는다.
+- `ProgressData` 스키마는 v2 그대로이며, 봉투는 별도 계층이라 스키마 버전을 올리지 않는다.
+
+### 클라우드 동기화 규칙
+
+| 로컬 | 클라우드 | 결정(`SaveSyncPolicy`) |
+|---|---|---|
+| 없음 | 없음 | `None` |
+| 있음 | 없음 | `Upload` |
+| 없음 | 있음 | `Download` |
+| 있음 | 있음(revision/timestamp 동일) | `UpToDate` |
+| 있음 | 있음(다름) | **`NeedsChoice`** — 자동 덮어쓰기 금지, 사용자에게 방향 확인 |
+
+- 게스트·오프라인은 `Guest`: 클라우드를 호출하지 않고 로컬만 사용한다.
+- 사용자가 방향을 고르면 `SyncProgressStore.UploadAsync()` 또는 `Download(cloud)`로 적용한다.
 
 ### 백업·복구 규칙
 

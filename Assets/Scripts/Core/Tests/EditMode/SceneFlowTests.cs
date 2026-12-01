@@ -180,5 +180,45 @@ namespace DefenceGame.Tests.EditMode
             Assert.That(flow.Current, Is.EqualTo(SceneFlowStep.Battle));
             Assert.That(changes, Is.EqualTo(0));
         }
+
+        [Test]
+        public void Title_CanGoToSignInOrLobby()
+        {
+            var flow = new SceneFlow();
+            flow.Resume(SceneFlowStep.Title);
+
+            Assert.That(flow.CanGoTo(SceneFlowStep.SignIn), Is.True);
+            Assert.That(flow.CanGoTo(SceneFlowStep.Lobby), Is.True, "게스트는 표지에서 바로 로비로 갈 수 있어야 합니다.");
+        }
+
+        [Test]
+        public void SignIn_CanGoToLobby()
+        {
+            var flow = new SceneFlow();
+            flow.Resume(SceneFlowStep.Title);
+            flow.TryGoTo(SceneFlowStep.SignIn);
+
+            Assert.That(flow.TryGoTo(SceneFlowStep.Lobby), Is.True);
+            Assert.That(flow.Current, Is.EqualTo(SceneFlowStep.Lobby));
+        }
+
+        [Test]
+        public void SignIn_CannotEnterBattleDirectly()
+        {
+            var flow = new SceneFlow();
+            flow.Resume(SceneFlowStep.Title);
+            flow.TryGoTo(SceneFlowStep.SignIn);
+
+            Assert.That(flow.TryGoTo(SceneFlowStep.Battle), Is.False);
+        }
+
+        [Test]
+        public void Lobby_CanGoBackToTitle()
+        {
+            var flow = new SceneFlow();
+
+            Assert.That(flow.TryGoTo(SceneFlowStep.Title), Is.True);
+            Assert.That(flow.Current, Is.EqualTo(SceneFlowStep.Title));
+        }
     }
 }
