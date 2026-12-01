@@ -7,12 +7,13 @@ namespace DefenceGame.Core
         Waiting,
         Escorting,
         Rescued,
-        Lost
+        Lost,
+        Ready
     }
 
     /// <summary>
     /// 전투 1회에 하나뿐인 민간 호위 신호.
-    /// 아군이 곁에 있을 때만 이동하고, 도착하면 보상을 한 번 지급한다.
+    /// 호출 후 호위로가 열려 있을 때 이동하고, 도착하면 보상을 한 번 지급한다.
     /// 표시(카트/신호 UI)는 UI 담당이며 여기서는 상태만 관리한다.
     /// </summary>
     public sealed class EscortSignal
@@ -38,8 +39,8 @@ namespace DefenceGame.Core
         public event Action<EscortState> StateChanged;
 
         /// <summary>
-        /// battleElapsedSeconds가 접촉 시각을 넘으면 호위가 시작된다.
-        /// escorted가 true이고 besieged가 false일 때만 진행도가 오른다.
+        /// 교신 시각에 호출을 허용한다. 출발은 플레이어 입력으로 결정한다.
+        /// escorted가 true이고 besieged가 false일 때만 진행도가 오르고, 도착하면 Rescued.
         /// </summary>
         public void Tick(float deltaTime, float battleElapsedSeconds, bool escorted, bool besieged = false)
         {
@@ -51,7 +52,7 @@ namespace DefenceGame.Core
                     return;
                 }
 
-                SetState(EscortState.Escorting);
+                SetState(EscortState.Ready);
             }
 
             if (State != EscortState.Escorting || deltaTime <= 0f)
@@ -78,6 +79,13 @@ namespace DefenceGame.Core
             {
                 SetState(EscortState.Rescued);
             }
+        }
+
+        public bool TryDepart()
+        {
+            if (State != EscortState.Ready) return false;
+            SetState(EscortState.Escorting);
+            return true;
         }
 
         /// <summary>호위 중일 때만 피해를 받는다. HP 0이면 Lost.</summary>

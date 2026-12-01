@@ -298,11 +298,12 @@ public sealed class StoryService {
 }
 
 public sealed class EscortSignal {
-    public EscortState State { get; }               // Waiting → Escorting → Rescued/Lost
+    public EscortState State { get; }               // Waiting → Ready → Escorting → Rescued/Lost
     public float Progress01 { get; }
     public bool IsBesieged { get; }
     public float BesiegedSeconds { get; }
     public void Tick(float dt, float battleElapsedSeconds, bool escorted, bool besieged = false);
+    public bool TryDepart();                        // 호출(출발)은 플레이어 입력
     public void ApplyDamage(int amount);
     public bool TryCollectReward(out EscortReward reward);  // 구출 시 1회, PointBonusRatio 포함
 }
@@ -314,6 +315,9 @@ public sealed class EscortLantern {
 }
 
 public sealed class EscortRunner {
+    public const int CallCost = 15;
+    public bool CanCall { get; }
+    public bool TryCall();
     public void Tick(float dt, float elapsed, bool escorted, bool besieged = false);
     public bool TryUseLantern();
 }

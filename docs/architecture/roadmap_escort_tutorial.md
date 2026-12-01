@@ -12,9 +12,10 @@
 | 보상 | `EscortReward.PointBonusRatio` (기본 0.2) |
 | 실행 | `EscortRunner.TryUseLantern()`, `CompositionRoot.TryUseEscortLantern()` |
 | 데이터 | `StageDefinition` 호위 필드 → `EscortConfig` |
-| 미연결 | 포위 자동 판정(유닛/전장), 실제 적 밀어내기(Units), 등불 UI |
+| 판정 | `CompositionRoot`가 기존 수레 주변 적/아군 수(`InspectEscortUnit`)로 `besieged` 계산 |
+| 미연결 | 실제 적 밀어내기(Units), 등불 UI·입력 연결 |
 
-**남은 결정**: 포위 판정을 누가 `CompositionRoot.EscortBesieged`에 넣을지 (unit-controller / 전장 담당).
+**남은 결정**: 등불을 누르면 적을 밀어내는 실제 효과(`EscortLantern.Used` 구독)와 등불 버튼 UI는 unit/UI 담당.
 
 ## Phase 2 — 튜토리얼 단계 (대기)
 

@@ -24,11 +24,26 @@ namespace DefenceGame.Tests.EditMode
             out BattleState state)
         {
             signal = new EscortSignal(Config());
-            economy = new StageEconomy(new EconomyConfig { InitialMaterial = 0f, MaterialPerSecond = 0f });
+            economy = new StageEconomy(new EconomyConfig { InitialMaterial = EscortRunner.CallCost, MaterialPerSecond = 0f });
             mana = new ManaPool(max: 100, regenPerSecond: 0f, initial: 0f);
             state = new BattleState(allyBaseHp: 1000, enemyBaseHp: 1000);
             state.ApplyBaseDamage(BattleSide.Ally, 900);
             return new EscortRunner(signal, economy, mana, state);
+        }
+
+        [Test]
+        public void Call_RequiresReadySignalAndEnoughMaterial()
+        {
+            var runner = Create(out var signal, out var economy, out _, out _);
+            Assert.That(runner.TryCall(), Is.False);
+            Assert.That(economy.Material, Is.EqualTo(EscortRunner.CallCost));
+            economy.TrySpendMaterial(1);
+            runner.Tick(1f, 1f, true);
+            Assert.That(runner.TryCall(), Is.False);
+            Assert.That(signal.State, Is.EqualTo(EscortState.Ready));
+            economy.AddMaterial(1);
+            Assert.That(runner.TryCall(), Is.True);
+            Assert.That(economy.Material, Is.Zero);
         }
 
         [Test]
@@ -47,6 +62,7 @@ namespace DefenceGame.Tests.EditMode
             EscortRunner runner = Create(out EscortSignal signal, out _, out _, out _);
 
             runner.Tick(1f, 1f, false);
+            Assert.That(runner.TryCall(), Is.True);
             runner.Tick(2f, 3f, false);
 
             Assert.That(signal.State, Is.EqualTo(EscortState.Escorting));
@@ -59,6 +75,8 @@ namespace DefenceGame.Tests.EditMode
             EscortRunner runner = Create(out EscortSignal signal, out StageEconomy economy, out ManaPool mana, out BattleState state);
 
             runner.Tick(1f, 1f, true);
+            Assert.That(runner.TryCall(), Is.True);
+            Assert.That(runner.TryCall(), Is.False);
             runner.Tick(2f, 3f, true);
 
             Assert.That(signal.State, Is.EqualTo(EscortState.Rescued));
@@ -78,7 +96,7 @@ namespace DefenceGame.Tests.EditMode
         public void TryUseLantern_OnlyWhileBesieged()
         {
             var signal = new EscortSignal(Config());
-            var economy = new StageEconomy(new EconomyConfig { InitialMaterial = 0f, MaterialPerSecond = 0f });
+            var economy = new StageEconomy(new EconomyConfig { InitialMaterial = EscortRunner.CallCost, MaterialPerSecond = 0f });
             var mana = new ManaPool(max: 100, regenPerSecond: 0f, initial: 20f);
             var state = new BattleState(allyBaseHp: 1000, enemyBaseHp: 1000);
             var runner = new EscortRunner(signal, economy, mana, state);
@@ -87,6 +105,11 @@ namespace DefenceGame.Tests.EditMode
             Assert.That(runner.TryUseLantern(), Is.False, "접촉 전에는 등불을 쓸 수 없습니다.");
 
             runner.Tick(0.6f, 1.1f, true, besieged: true);
+            Assert.That(signal.State, Is.EqualTo(EscortState.Ready));
+            Assert.That(runner.TryUseLantern(), Is.False, "출발 전에는 포위가 아니므로 등불을 쓸 수 없습니다.");
+
+            Assert.That(runner.TryCall(), Is.True);
+            runner.Tick(0.5f, 1.6f, true, besieged: true);
             Assert.That(signal.IsBesieged, Is.True);
             Assert.That(runner.TryUseLantern(), Is.True);
             Assert.That(mana.Current, Is.EqualTo(12f).Within(0.0001f));
