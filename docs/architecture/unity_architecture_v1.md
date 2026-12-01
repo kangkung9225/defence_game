@@ -663,7 +663,7 @@ unity build "<project>" --target Android `
 | 호위 신호 | 호위 v2 계약(포위·등불·전공 보너스) / 표시·자동 포위 판정 미착수 | `Core/EscortSignal.cs`, `EscortLantern.cs`, `EscortRunner.cs` |
 | 콘텐츠 수치·에셋 | 미착수 | 기획/구현 담당 |
 
-검증: EditMode **110/110**, PlayMode **31/31**, 컴파일 에러 0, Android APK 빌드 성공.
+검증(2026-12-02): EditMode **203/203**, PlayMode **44/44**, 컴파일 에러 0. (APK 빌드 확인은 최신 커밋 기준으로 다시 필요)
 
 ---
 
