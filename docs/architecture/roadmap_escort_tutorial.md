@@ -28,6 +28,7 @@
 | 포기 모델 | `BattleOutcome.Abandoned`, `BattleState.Abandon()` → `Abandoned` 이벤트만 발생(`Finished` 없음) |
 | 정산 | `ProgressRecorder.Record` → `BattleSettlement{Outcome, Stars, Points, Recorded}` |
 | 포인트 | 승리 `base × (1 + 호위 보너스)`, 패배 `base × 0.45`, 포기 0 → `ProgressData.Points` |
+| 포기 집계 | **패배로 집계**(`Losses++`)하되 보상 없음. "지면 포기"로 집계를 피하는 경로 차단 |
 | 데이터 | `StageDefinition.BasePoints` (기본 0, 밸런스는 #28) |
 | 스키마 | 변경 없음 (v2 유지) |
 

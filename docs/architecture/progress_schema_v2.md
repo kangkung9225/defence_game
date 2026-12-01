@@ -56,6 +56,8 @@
 ### `ProgressStats`
 `Kills`, `Bosses`, `Wins`, `Losses`, `Escorts` (모두 int)
 
+- `Losses`는 **중도 포기(`BattleOutcome.Abandoned`)도 포함**한다. 포기는 보상(별점·포인트)만 없고 패배로 집계된다.
+
 ### `ProgressFlags`
 `PrologueSeen`, `OnboardingDone`(bool), `SeenScenes`(List\<string\>)
 
