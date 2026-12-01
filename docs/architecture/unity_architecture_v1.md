@@ -308,6 +308,41 @@ public sealed class StoryService {
     public bool IsSeen(string sceneId);
 }
 
+// 내러티브 데이터 계약 (JSON → Core 값)
+public readonly struct StorySlide {
+    public string Speaker { get; }                  // 비어 있으면 지문
+    public string Text { get; }
+    public string PortraitId { get; }
+    public string BackgroundId { get; }
+    public bool IsNarration { get; }
+}
+public sealed class StoryScene {
+    public string Id { get; }
+    public IReadOnlyList<StorySlide> Slides { get; }
+    public int Length { get; }
+}
+```
+
+**JSON 형식** (`Assets/Resources/Story/*.json`, 파일 1개 = 장면 1개)
+
+```json
+{
+  "id": "stage01_intro",
+  "slides": [
+    { "speaker": "이리스", "text": "명령을 받았습니다.", "portrait": "iris_normal", "background": "bridge_dawn" },
+    { "speaker": "",       "text": "철교 위로 안개가 걷혔다.", "portrait": "", "background": "bridge_dawn" }
+  ]
+}
+```
+
+- 런타임 로딩은 `Data/StoryDatabase.LoadAll()`이 `Resources.LoadAll<TextAsset>("Story")`로 수행한다(Addressables 없이 빌드 포함).
+- 검증: `id` 필수·중복 금지, `slides` 1개 이상, 슬라이드 `text` 필수. 실패한 파일은 `Errors`에 남기고 건너뛴다.
+- `StoryService`는 장면 id만 다룬다(1회 기록·대기열). 표시·연출은 UI 담당.
+- 선택지·연출 지시(흔들림/페이드)는 2차. 다국어는 필드 추가로 확장한다.
+
+**호위 계약**
+
+```csharp
 public sealed class EscortSignal {
     public EscortState State { get; }               // Waiting → Ready → Escorting → Rescued/Lost
     public float Progress01 { get; }
@@ -593,7 +628,7 @@ unity build "<project>" --target Android `
 | 적 소환 어댑터 | 완료 | `Units/EnemySpawner.cs` |
 | 드래프트 규칙 | 완료 (배율·열림/선택 이벤트·카드 이름/설명 계약, UI 미착수) | `Core/DraftService.cs`, `DraftOption.cs`, `Units/DraftDirector.cs` |
 | 마나·스킬 | 계약 + 실행 연결(`AbilitySet`) / UI·데이터 미착수 | `Core/ManaPool.cs`, `AbilitySet.cs`, `AbilityRuntime.cs` |
-| 내러티브 | 계약 완료 / 연출·데이터 미착수 | `Core/StoryService.cs`, `ProgressData.Flags` |
+| 내러티브 | 데이터 형식(JSON)+계약 완료 / 콘텐츠·연출 미착수 | `Core/StoryScene.cs`, `StorySlide.cs`, `StoryService.cs`, `Data/StoryDatabase.cs` |
 | 호위 신호 | 호위 v2 계약(포위·등불·전공 보너스) / 표시·자동 포위 판정 미착수 | `Core/EscortSignal.cs`, `EscortLantern.cs`, `EscortRunner.cs` |
 | 콘텐츠 수치·에셋 | 미착수 | 기획/구현 담당 |
 
@@ -658,6 +693,7 @@ unity build "<project>" --target Android `
 - [x] 포기/재도전 전환 + 로비 탭 (`SceneFlow.TryGoToLobby`, `Resume`)
 - [x] 포기·패배 정산 분리 (`BattleSettlement`, `BattleState.Abandon`, 포인트 규칙)
 - [x] 드래프트 계약 보강 (`DraftService.Opened`/`Chosen`, `DraftOption.DisplayName`/`Description`)
+- [x] 내러티브 데이터 계약 (JSON `StoryScene`/`StorySlide`, `StoryDatabase` 로더·검증)
 - [x] 호위 v2 계약 (포위·등불·전공 보너스, 표시·판정은 후속)
 - [ ] 저장 스키마 소유자·변경 절차 팀 확인 (#24)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)

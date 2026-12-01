@@ -44,6 +44,23 @@
 
 **남은 작업**: 드래프트 모달 UI(카드 3장·선택)는 UI 담당. `CompositionRoot.Drafts`와 `DraftDirector.IsOpen`/`Choose(id)`를 그대로 쓰면 된다.
 
+## Phase 2.0 — 내러티브 데이터 계약 (완료)
+
+형식은 **JSON**으로 확정했습니다(#25).
+
+| 항목 | 계약 |
+|---|---|
+| 위치 | `Assets/Resources/Story/*.json` (파일 1개 = 장면 1개, Addressables 없이 빌드 포함) |
+| Core 값 | `StoryScene { Id, Slides, Length }`, `StorySlide { Speaker, Text, PortraitId, BackgroundId, IsNarration }` |
+| 로더 | `Data/StoryDatabase.LoadAll()`, `FromJson(...)`, `TryGet(id)`, `Errors` |
+| 검증 | `id` 필수·중복 금지, `slides` ≥ 1, 슬라이드 `text` 필수. 실패 파일은 `Errors`에 남기고 건너뜀 |
+| id 규칙 | `{stage}_{시점}` — `prologue_01`, `stage01_intro`, `stage01_victory` |
+| 표기 | 지문은 `speaker`를 비움. `portrait`/`background`는 파일명 = id |
+| 2차 | 선택지·연출 지시, 다국어(필드 추가), 저널·엔딩 |
+
+**남은 결정(beom205)**: 1차 범위(프롤로그+1전장 인트로/승리 vs 저널 포함), 다국어 시작 시점.
+**남은 작업(UI)**: VN 표시 컴포넌트. 승리 VN 순서(`Battle → Victory → Result`)는 표시 컴포넌트가 생기면 `SceneFlow`에 `Victory` 단계를 추가해 연결한다.
+
 ## Phase 2 — 튜토리얼 단계 (대기)
 
 - `TutorialStep`: `DeployWarrior → DeployArcher → CraftEmitter → CallCart → Done`
