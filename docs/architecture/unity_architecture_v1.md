@@ -283,10 +283,21 @@ public sealed class DraftService {
     public bool TryOpenDraft();                 // 후보 3개(중복 없음)
     public bool TryChoose(string optionId);     // RunModifiers 누적
     public RunModifiers Modifiers { get; }
+    public IReadOnlyList<DraftOption> CurrentChoices { get; }
+    public event Action Opened;                 // 열렸다. UI는 CurrentChoices를 읽어 카드를 그린다
+    public event Action<string> Chosen;         // 선택 완료(optionId)
+}
+public readonly struct DraftOption {
+    public string Id { get; }
+    public string DisplayName { get; }          // 없으면 Id로 대체
+    public string Description { get; }          // 없으면 빈 문자열
+    public StatModifiers UnitModifiers { get; }
+    public float ManaRegenMultiplier { get; }
 }
 ```
 
 `EnemySpawner`는 `IUnitSpawner` 구현으로, `WaveRunner`가 요청한 적 id를 `UnitDefinition`에서 찾아 오른쪽 끝(28)에서 소환한다. `DraftDirector`는 스테이지의 드래프트 시간이 되면 `BattleClock`을 멈추고, 선택이 끝나면 재개한다.
+카드 이름·설명은 `ModDefinition.DisplayName`/`Description`이 `ToDraftOption()`을 거쳐 `DraftOption`으로 전달된다.
 
 ### 스토리·호위 계약 (P2 준비)
 
@@ -580,7 +591,7 @@ unity build "<project>" --target Android `
 | 전투 시간(일시정지·배속) | 완료 | `Core/BattleClock.cs`, `BattleClockBehaviour.cs` |
 | 웨이브 실행기 | 완료(데이터 미작성) | `Core/WaveRunner.cs`, `Units/WaveDirector.cs` |
 | 적 소환 어댑터 | 완료 | `Units/EnemySpawner.cs` |
-| 드래프트 규칙 | 완료 (배율 실행 연결 포함, UI 미착수) | `Core/DraftService.cs`, `Units/DraftDirector.cs` |
+| 드래프트 규칙 | 완료 (배율·열림/선택 이벤트·카드 이름/설명 계약, UI 미착수) | `Core/DraftService.cs`, `DraftOption.cs`, `Units/DraftDirector.cs` |
 | 마나·스킬 | 계약 + 실행 연결(`AbilitySet`) / UI·데이터 미착수 | `Core/ManaPool.cs`, `AbilitySet.cs`, `AbilityRuntime.cs` |
 | 내러티브 | 계약 완료 / 연출·데이터 미착수 | `Core/StoryService.cs`, `ProgressData.Flags` |
 | 호위 신호 | 호위 v2 계약(포위·등불·전공 보너스) / 표시·자동 포위 판정 미착수 | `Core/EscortSignal.cs`, `EscortLantern.cs`, `EscortRunner.cs` |
@@ -645,6 +656,7 @@ unity build "<project>" --target Android `
 - [x] 화면 흐름 계약 (`SceneFlow`, 씬 로딩·UI는 후속)
 - [x] 포기/재도전 전환 + 로비 탭 (`SceneFlow.TryGoToLobby`, `Resume`)
 - [x] 포기·패배 정산 분리 (`BattleSettlement`, `BattleState.Abandon`, 포인트 규칙)
+- [x] 드래프트 계약 보강 (`DraftService.Opened`/`Chosen`, `DraftOption.DisplayName`/`Description`)
 - [x] 호위 v2 계약 (포위·등불·전공 보너스, 표시·판정은 후속)
 - [ ] 저장 스키마 소유자·변경 절차 팀 확인 (#24)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)

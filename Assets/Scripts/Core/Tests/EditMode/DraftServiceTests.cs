@@ -112,5 +112,66 @@ namespace DefenceGame.Tests.EditMode
             Assert.That(service.Modifiers.UnitModifiers.HpMultiplier, Is.GreaterThan(afterFirst));
             Assert.That(service.ChosenIds.Count, Is.EqualTo(2));
         }
+
+        [Test]
+        public void TryOpenDraft_RaisesOpenedOnce()
+        {
+            DraftService service = CreateService();
+            int opened = 0;
+            service.Opened += () => opened++;
+
+            service.TryOpenDraft();
+
+            Assert.That(opened, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void TryOpenDraft_Failure_DoesNotRaiseOpened()
+        {
+            DraftService service = CreateService(poolSize: 2);
+            int opened = 0;
+            service.Opened += () => opened++;
+
+            Assert.That(service.TryOpenDraft(), Is.False);
+            Assert.That(opened, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void TryChoose_RaisesChosenWithId()
+        {
+            DraftService service = CreateService();
+            service.TryOpenDraft();
+            string pickedId = service.CurrentChoices[1].Id;
+            string reported = null;
+            service.Chosen += id => reported = id;
+
+            Assert.That(service.TryChoose(pickedId), Is.True);
+
+            Assert.That(reported, Is.EqualTo(pickedId));
+        }
+
+        [Test]
+        public void TryChoose_UnknownId_DoesNotRaiseChosen()
+        {
+            DraftService service = CreateService();
+            service.TryOpenDraft();
+            int chosen = 0;
+            service.Chosen += _ => chosen++;
+
+            Assert.That(service.TryChoose("nope"), Is.False);
+            Assert.That(chosen, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void OpenedHandler_CanReadCurrentChoices()
+        {
+            DraftService service = CreateService();
+            int visible = -1;
+            service.Opened += () => visible = service.CurrentChoices.Count;
+
+            service.TryOpenDraft();
+
+            Assert.That(visible, Is.EqualTo(DraftService.DefaultChoicesPerDraft));
+        }
     }
 }

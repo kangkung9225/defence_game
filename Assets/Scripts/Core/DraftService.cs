@@ -48,6 +48,12 @@ namespace DefenceGame.Core
         public bool IsPending => _choices.Count > 0;
         public int PoolSize => _pool.Count;
 
+        /// <summary>선택지가 열렸다. UI는 이 시점에 CurrentChoices를 읽어 카드를 그린다.</summary>
+        public event Action Opened;
+
+        /// <summary>선택이 끝났다. 인자는 고른 optionId.</summary>
+        public event Action<string> Chosen;
+
         /// <summary>3개(또는 설정값)를 무작위로 뽑아 선택 대기 상태로 만든다.</summary>
         public bool TryOpenDraft()
         {
@@ -72,6 +78,7 @@ namespace DefenceGame.Core
                 _choices.Add(_pool[picked]);
             }
 
+            Opened?.Invoke();
             return true;
         }
 
@@ -94,6 +101,7 @@ namespace DefenceGame.Core
                 _modifiers = _modifiers.WithDraft(option.UnitModifiers, option.ManaRegenMultiplier);
                 _chosenIds.Add(option.Id);
                 _choices.Clear();
+                Chosen?.Invoke(option.Id);
                 return true;
             }
 
