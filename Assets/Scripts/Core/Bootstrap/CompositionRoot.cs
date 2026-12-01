@@ -271,13 +271,20 @@ namespace DefenceGame.Bootstrap
                     Battlefield.ForEachUnit(_inspectEscortUnit ??= InspectEscortUnit);
                     routeClear = _escortEnemies <= _escortAllies || _cartX <= Layout.EscortX(1f) + 1.2f;
                 }
-                EscortRunner.Tick(deltaTime, BattleState.Elapsed, routeClear);
+                // 적이 아군보다 많고 수레가 아직 도착 전이면 포위로 본다.
+                EscortRunner.Tick(deltaTime, BattleState.Elapsed, routeClear, besieged: !routeClear);
                 if (Escort.IsResolved && !_escortAuraCleared)
                 {
                     foreach (var agent in Controller.Agents) agent.Runtime.AttackRechargeMultiplier = 1f;
                     _escortAuraCleared = true;
                 }
             }
+        }
+
+        /// <summary>포위 중 등불을 켠다. UI/입력 계층에서 호출한다.</summary>
+        public bool TryUseEscortLantern()
+        {
+            return EscortRunner != null && EscortRunner.TryUseLantern();
         }
 
         private System.Action<IBattleUnit> _inspectEscortUnit;

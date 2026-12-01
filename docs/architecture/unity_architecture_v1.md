@@ -298,11 +298,28 @@ public sealed class StoryService {
 }
 
 public sealed class EscortSignal {
-    public EscortState State { get; }               // Waiting → Escorting → Rescued/Lost
+    public EscortState State { get; }               // Waiting → Ready → Escorting → Rescued/Lost
     public float Progress01 { get; }
-    public void Tick(float dt, float battleElapsedSeconds, bool escorted);
+    public bool IsBesieged { get; }
+    public float BesiegedSeconds { get; }
+    public void Tick(float dt, float battleElapsedSeconds, bool escorted, bool besieged = false);
+    public bool TryDepart();                        // 호출(출발)은 플레이어 입력
     public void ApplyDamage(int amount);
-    public bool TryCollectReward(out EscortReward reward);  // 구출 시 1회
+    public bool TryCollectReward(out EscortReward reward);  // 구출 시 1회, PointBonusRatio 포함
+}
+
+public sealed class EscortLantern {
+    public bool TryUse(ManaPool mana, bool besieged);  // 마나 8 / 쿨 12초
+    public float CooldownRemaining { get; }
+    public bool IsReady { get; }
+}
+
+public sealed class EscortRunner {
+    public const int CallCost = 15;
+    public bool CanCall { get; }
+    public bool TryCall();
+    public void Tick(float dt, float elapsed, bool escorted, bool besieged = false);
+    public bool TryUseLantern();
 }
 ```
 
@@ -528,7 +545,7 @@ unity build "<project>" --target Android `
 | 드래프트 규칙 | 완료 (배율 실행 연결 포함, UI 미착수) | `Core/DraftService.cs`, `Units/DraftDirector.cs` |
 | 마나·스킬 | 계약 + 실행 연결(`AbilitySet`) / UI·데이터 미착수 | `Core/ManaPool.cs`, `AbilitySet.cs`, `AbilityRuntime.cs` |
 | 내러티브 | 계약 완료 / 연출·데이터 미착수 | `Core/StoryService.cs`, `ProgressData.Flags` |
-| 호위 신호 | 계약 + 실행 연결(`EscortRunner`: 틱·보상) / 표시 미착수 | `Core/EscortSignal.cs`, `EscortRunner.cs` |
+| 호위 신호 | 호위 v2 계약(포위·등불·전공 보너스) / 표시·자동 포위 판정 미착수 | `Core/EscortSignal.cs`, `EscortLantern.cs`, `EscortRunner.cs` |
 | 콘텐츠 수치·에셋 | 미착수 | 기획/구현 담당 |
 
 검증: EditMode **110/110**, PlayMode **31/31**, 컴파일 에러 0, Android APK 빌드 성공.
@@ -588,6 +605,7 @@ unity build "<project>" --target Android `
 - [x] 드래프트 배율 실행 연결 (아군 수치·마나 회복)
 - [x] 스테이지 경제 데이터화 (`StageDefinition.ToEconomyConfig`)
 - [x] 화면 흐름 계약 (`SceneFlow`, 씬 로딩·UI는 후속)
+- [x] 호위 v2 계약 (포위·등불·전공 보너스, 표시·판정은 후속)
 - [ ] 저장 스키마 소유자·변경 절차 팀 확인 (#24)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)
 - [ ] 아군 4종 / 적 5종 프리팹·에셋 (구현 담당)

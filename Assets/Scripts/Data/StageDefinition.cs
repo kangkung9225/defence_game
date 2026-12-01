@@ -48,6 +48,9 @@ namespace DefenceGame.Data
         [SerializeField, Min(0)] private int _escortMaterialReward = EscortConfig.DefaultMaterialReward;
         [SerializeField, Min(0)] private int _escortManaReward = EscortConfig.DefaultManaReward;
         [SerializeField, Min(0f)] private float _escortBaseHeal = EscortConfig.DefaultBaseHeal;
+        [SerializeField, Min(0)] private int _escortLanternManaCost = EscortConfig.DefaultLanternManaCost;
+        [SerializeField, Min(0f)] private float _escortLanternCooldownSeconds = EscortConfig.DefaultLanternCooldownSeconds;
+        [SerializeField, Min(0f)] private float _escortPointBonusRatio = EscortConfig.DefaultPointBonusRatio;
 
         public string StageId => _stageId;
         public string DisplayName => _displayName;
@@ -80,7 +83,10 @@ namespace DefenceGame.Data
                 _escortHp,
                 _escortMaterialReward,
                 _escortManaReward,
-                _escortBaseHeal);
+                _escortBaseHeal,
+                _escortLanternManaCost,
+                _escortLanternCooldownSeconds,
+                _escortPointBonusRatio);
         }
 
         public float DurationFor(DifficultyDefinition difficulty)
