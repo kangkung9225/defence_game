@@ -386,7 +386,7 @@ public readonly struct BattleSettlement {         // UI가 읽는 정산 결과
     public BattleOutcome Outcome { get; }
     public int Stars { get; }                     // 승리가 아니면 0
     public int Points { get; }                    // 이번 전투 획득 전공
-    public bool Recorded { get; }                 // false = 포기(저장 없음)
+    public bool Recorded { get; }                 // 진행 데이터에 반영·저장했는지
 }
 
 public sealed class ProgressRecorder {
@@ -398,10 +398,11 @@ public sealed class ProgressRecorder {
 |---|---|---|---|---|
 | 승리 | Wins++ | 계산·갱신 | `base × (1 + 호위 보너스)` | O |
 | 패배 | Losses++ | 없음 | `base × 0.45` | O |
-| 포기 | 변화 없음 | 없음 | 0 | X |
+| 포기 | Losses++ | 없음 | 0 | O |
 
 - 포인트는 `ProgressData.Points`에 누적되며 **스키마 변경이 없다**(v2 그대로).
 - `StageDefinition.BasePoints`가 0이면(밸런스 미확정) 포인트를 지급하지 않는다.
+- **포기도 패배로 집계한다.** 보상만 없다(별점·포인트 0). 지면 그냥 포기해서 집계를 피하는 경로를 막고, 이후 "연속 패배" 이벤트에 쓸 수 있게 하기 위함이다.
 - 포기는 `BattleState.Abandoned`로만 알린다. UI는 결과 모달을 띄우지 않고 로비로 보낸다.
 - Bootstrap 연결: `CompositionRoot.TryAbandonBattle()`, 종료 시 `Flow.TryGoTo(Result)`.
 

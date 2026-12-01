@@ -136,7 +136,7 @@ namespace DefenceGame.Tests.EditMode
         }
 
         [Test]
-        public void Abandon_RecordsNothingAndDoesNotSave()
+        public void Abandon_CountsAsLossButGivesNoReward()
         {
             var data = new ProgressData();
             var store = new FakeStore();
@@ -144,15 +144,16 @@ namespace DefenceGame.Tests.EditMode
 
             BattleSettlement settlement = recorder.Record(Abandoned(escort: true, basePoints: 100));
 
-            Assert.That(settlement.Recorded, Is.False);
+            Assert.That(settlement.Recorded, Is.True);
             Assert.That(settlement.Outcome, Is.EqualTo(BattleOutcome.Abandoned));
             Assert.That(settlement.Stars, Is.EqualTo(0));
             Assert.That(settlement.Points, Is.EqualTo(0));
-            Assert.That(store.SaveCount, Is.EqualTo(0));
-            Assert.That(data.Points, Is.EqualTo(0));
+            Assert.That(store.SaveCount, Is.EqualTo(1), "포기도 패배로 집계되므로 저장합니다.");
+            Assert.That(data.Stats.Losses, Is.EqualTo(1), "포기는 패배로 집계합니다.");
             Assert.That(data.Stats.Wins, Is.EqualTo(0));
-            Assert.That(data.Stats.Losses, Is.EqualTo(0), "포기는 패배로 집계하지 않습니다.");
-            Assert.That(data.Stats.Escorts, Is.EqualTo(0));
+            Assert.That(data.Points, Is.EqualTo(0), "포기에는 포인트를 주지 않습니다.");
+            Assert.That(data.Stats.Escorts, Is.EqualTo(0), "포기한 전투의 호위는 집계하지 않습니다.");
+            Assert.That(data.FindStage(Difficulty, StageId), Is.Null);
         }
 
         [Test]
