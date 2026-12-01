@@ -25,6 +25,9 @@ namespace DefenceGame.Data
         [SerializeField, Min(1)] private int _allyBaseHp = DefaultAllyBaseHp;
         [SerializeField, Min(1)] private int _enemyBaseHp = DefaultEnemyBaseHp;
 
+        /// <summary>승리 시 지급할 기본 전공 포인트. 0이면 밸런스 미확정으로 지급하지 않는다.</summary>
+        [SerializeField, Min(0)] private int _basePoints;
+
         [Header("Economy")]
         [SerializeField, Min(0f)] private float _initialMaterial = EconomyConfig.DefaultInitialMaterial;
         [SerializeField, Min(0f)] private float _materialPerSecond = EconomyConfig.DefaultMaterialPerSecond;
@@ -57,6 +60,7 @@ namespace DefenceGame.Data
         public float DurationSeconds => _durationSeconds;
         public int AllyBaseHp => _allyBaseHp;
         public int EnemyBaseHp => _enemyBaseHp;
+        public int BasePoints => _basePoints;
         public WaveTable WaveTable => _waveTable;
         public DifficultyDefinition DefaultDifficulty => _defaultDifficulty;
         public IReadOnlyList<float> DraftTimesSeconds => _draftTimesSeconds;

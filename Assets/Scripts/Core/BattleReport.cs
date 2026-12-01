@@ -15,7 +15,9 @@ namespace DefenceGame.Core
             int allyBaseHp,
             int maxAllyBaseHp,
             float durationSeconds,
-            bool escortRescued = false)
+            bool escortRescued = false,
+            int basePoints = 0,
+            float pointBonusRatio = 0f)
         {
             if (stageId <= 0)
             {
@@ -37,6 +39,16 @@ namespace DefenceGame.Core
                 throw new ArgumentOutOfRangeException(nameof(durationSeconds));
             }
 
+            if (basePoints < 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(basePoints));
+            }
+
+            if (pointBonusRatio < 0f)
+            {
+                throw new ArgumentOutOfRangeException(nameof(pointBonusRatio));
+            }
+
             StageId = stageId;
             DifficultyId = difficultyId;
             Result = result;
@@ -44,6 +56,8 @@ namespace DefenceGame.Core
             MaxAllyBaseHp = maxAllyBaseHp;
             DurationSeconds = durationSeconds;
             EscortRescued = escortRescued;
+            BasePoints = basePoints;
+            PointBonusRatio = pointBonusRatio;
         }
 
         public int StageId { get; }
@@ -53,5 +67,11 @@ namespace DefenceGame.Core
         public int MaxAllyBaseHp { get; }
         public float DurationSeconds { get; }
         public bool EscortRescued { get; }
+
+        /// <summary>스테이지의 기본 전공 포인트. 0이면 포인트 지급 규칙을 건너뛴다(밸런스 미확정).</summary>
+        public int BasePoints { get; }
+
+        /// <summary>호위 구출 등으로 승리 포인트에 곱할 추가 비율(0.2 = +20%).</summary>
+        public float PointBonusRatio { get; }
     }
 }

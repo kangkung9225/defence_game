@@ -17,6 +17,22 @@
 
 **남은 결정**: 등불을 누르면 적을 밀어내는 실제 효과(`EscortLantern.Used` 구독)와 등불 버튼 UI는 unit/UI 담당.
 
+## Phase 1.5 — 포기·패배 정산 분리 (완료)
+
+| 항목 | 계약 |
+|---|---|
+| 포기 전환 | `SceneFlow`: `Battle → Lobby` 허용, `TryAbandonBattle()`(Bootstrap) |
+| 재도전 | `SceneFlow`: `Result → Battle` 허용 |
+| 로비 탭 | `LobbyTab`(`Frontline`·`Squad`·`Sanctum`·`Records`) + `TryGoToLobby(tab)` |
+| 직접 진입 | `SceneFlow.Resume(step)` — 씬 직접 실행·재도전에서 검증 우회(이벤트 없음) |
+| 포기 모델 | `BattleOutcome.Abandoned`, `BattleState.Abandon()` → `Abandoned` 이벤트만 발생(`Finished` 없음) |
+| 정산 | `ProgressRecorder.Record` → `BattleSettlement{Outcome, Stars, Points, Recorded}` |
+| 포인트 | 승리 `base × (1 + 호위 보너스)`, 패배 `base × 0.45`, 포기 0 → `ProgressData.Points` |
+| 데이터 | `StageDefinition.BasePoints` (기본 0, 밸런스는 #28) |
+| 스키마 | 변경 없음 (v2 유지) |
+
+**남은 결정**: `StageDefinition.BasePoints` 실제 수치(#28), 결과 모달의 포인트 표시 UI(#42), 재도전 확인 창 여부.
+
 ## Phase 2 — 튜토리얼 단계 (대기)
 
 - `TutorialStep`: `DeployWarrior → DeployArcher → CraftEmitter → CallCart → Done`

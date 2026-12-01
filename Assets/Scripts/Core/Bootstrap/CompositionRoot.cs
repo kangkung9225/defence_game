@@ -45,6 +45,8 @@ namespace DefenceGame.Bootstrap
         public ProgressData Progress { get; private set; }
         public BattleLayout Layout { get; private set; }
         public BattleCameraController CameraController { get; private set; }
+        /// <summary>화면 흐름 계약. 전투 씬은 항상 Battle에서 시작하고, 종료·포기 때 전환한다.</summary>
+        public SceneFlow Flow { get; private set; }
         public BattleClock Clock => _clockBehaviour != null ? _clockBehaviour.Clock : null;
 
         public void RegisterDefinition(UnitDefinition definition)
@@ -102,6 +104,10 @@ namespace DefenceGame.Bootstrap
             Recorder = new ProgressRecorder(Progress, ProgressStore);
             Mana = new ManaPool();
             Abilities = new AbilitySet(Mana);
+
+            Flow = new SceneFlow();
+            // 전투 씬은 로비/브리핑 없이 직접 로드될 수 있으므로 흐름을 Battle로 맞춘다.
+            Flow.Resume(SceneFlowStep.Battle);
 
             BattleState.Finished += HandleBattleFinished;
 
@@ -221,9 +227,11 @@ namespace DefenceGame.Bootstrap
             }
         }
 
-        /// <summary>전투 종료 결과를 진행 데이터에 기록하고 저장한다.</summary>
+        /// <summary>전투 종료 결과를 진행 데이터에 기록하고 저장한다. 포기는 이 경로로 오지 않는다.</summary>
         private void HandleBattleFinished(BattleResult result)
         {
+            Flow?.TryGoTo(SceneFlowStep.Result);
+
             if (Recorder == null || BattleState == null || _stageDefinition == null)
             {
                 return;
@@ -238,6 +246,7 @@ namespace DefenceGame.Bootstrap
             DifficultyDefinition difficulty = ResolveDifficulty();
             string difficultyId = difficulty != null ? difficulty.Id : "normal";
             bool escortRescued = Escort != null && Escort.State == EscortState.Rescued;
+            float pointBonus = EscortRunner != null ? EscortRunner.PointBonusRatio : 0f;
 
             Recorder.Record(new BattleReport(
                 stageId,
@@ -246,7 +255,24 @@ namespace DefenceGame.Bootstrap
                 BattleState.AllyBaseHp,
                 BattleState.MaxAllyBaseHp,
                 BattleState.Duration,
-                escortRescued));
+                escortRescued,
+                _stageDefinition.BasePoints,
+                pointBonus));
+        }
+
+        /// <summary>
+        /// 전투를 중도 포기하고 로비로 돌아간다. 정산(기록·포인트·결과 모달)은 없다.
+        /// UI의 "메인으로 / 포기" 버튼에서 호출한다.
+        /// </summary>
+        public bool TryAbandonBattle()
+        {
+            if (BattleState == null || !BattleState.Abandon())
+            {
+                return false;
+            }
+
+            Flow?.TryGoTo(SceneFlowStep.Lobby);
+            return true;
         }
 
         /// <summary>전투 시계와 같은 시간축으로 마나·스킬·호위를 진행한다.</summary>
