@@ -13,25 +13,31 @@ namespace DefenceGame.Core
         private readonly StageEconomy _economy;
         private readonly ManaPool _mana;
         private readonly BattleState _battleState;
+        private readonly EscortLantern _lantern;
 
         public EscortRunner(
             EscortSignal signal,
             StageEconomy economy,
             ManaPool mana,
-            BattleState battleState)
+            BattleState battleState,
+            EscortLantern lantern = null)
         {
             _signal = signal ?? throw new ArgumentNullException(nameof(signal));
             _economy = economy;
             _mana = mana;
             _battleState = battleState;
+            _lantern = lantern ?? new EscortLantern(_signal.Config);
         }
 
         public EscortSignal Signal => _signal;
+        public EscortLantern Lantern => _lantern;
         public int RewardCount { get; private set; }
+        public float PointBonusRatio { get; private set; }
 
-        public void Tick(float deltaTime, float battleElapsedSeconds, bool escorted)
+        public void Tick(float deltaTime, float battleElapsedSeconds, bool escorted, bool besieged = false)
         {
-            _signal.Tick(deltaTime, battleElapsedSeconds, escorted);
+            _lantern.Tick(deltaTime);
+            _signal.Tick(deltaTime, battleElapsedSeconds, escorted, besieged);
 
             if (!_signal.TryCollectReward(out EscortReward reward))
             {
@@ -40,6 +46,7 @@ namespace DefenceGame.Core
 
             _economy?.AddMaterial(reward.Material);
             _mana?.Add(reward.Mana);
+            PointBonusRatio = reward.PointBonusRatio;
 
             if (_battleState != null && reward.BaseHeal > 0f)
             {
@@ -47,6 +54,12 @@ namespace DefenceGame.Core
             }
 
             RewardCount++;
+        }
+
+        /// <summary>포위 중 등불을 켠다. 실제 적 밀어내기는 Lantern.Used 구독자가 수행한다.</summary>
+        public bool TryUseLantern()
+        {
+            return _mana != null && _lantern.TryUse(_mana, _signal.IsBesieged);
         }
     }
 }

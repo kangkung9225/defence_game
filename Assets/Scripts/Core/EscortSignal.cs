@@ -32,26 +32,41 @@ namespace DefenceGame.Core
         public int Hp { get; private set; }
         public bool IsEscorting => State == EscortState.Escorting;
         public bool IsResolved => State == EscortState.Rescued || State == EscortState.Lost;
+        public bool IsBesieged { get; private set; }
+        public float BesiegedSeconds { get; private set; }
 
         public event Action<EscortState> StateChanged;
 
         /// <summary>
         /// battleElapsedSeconds가 접촉 시각을 넘으면 호위가 시작된다.
-        /// escorted가 true일 때만 진행도가 오르고, 도착하면 Rescued.
+        /// escorted가 true이고 besieged가 false일 때만 진행도가 오른다.
         /// </summary>
-        public void Tick(float deltaTime, float battleElapsedSeconds, bool escorted)
+        public void Tick(float deltaTime, float battleElapsedSeconds, bool escorted, bool besieged = false)
         {
             if (State == EscortState.Waiting)
             {
                 if (battleElapsedSeconds < Config.ContactAtSeconds)
                 {
+                    IsBesieged = false;
                     return;
                 }
 
                 SetState(EscortState.Escorting);
             }
 
-            if (State != EscortState.Escorting || deltaTime <= 0f || !escorted)
+            if (State != EscortState.Escorting || deltaTime <= 0f)
+            {
+                return;
+            }
+
+            IsBesieged = besieged;
+            if (besieged)
+            {
+                BesiegedSeconds += deltaTime;
+                return;
+            }
+
+            if (!escorted)
             {
                 return;
             }
@@ -91,7 +106,7 @@ namespace DefenceGame.Core
             }
 
             _rewardCollected = true;
-            reward = new EscortReward(Config.MaterialReward, Config.ManaReward, Config.BaseHeal);
+            reward = new EscortReward(Config.MaterialReward, Config.ManaReward, Config.BaseHeal, Config.PointBonusRatio);
             return true;
         }
 
@@ -103,6 +118,11 @@ namespace DefenceGame.Core
             }
 
             State = next;
+            if (State != EscortState.Escorting)
+            {
+                IsBesieged = false;
+            }
+
             StateChanged?.Invoke(next);
         }
     }

@@ -40,6 +40,8 @@ namespace DefenceGame.Bootstrap
         public ProgressRecorder Recorder { get; private set; }
         public EscortSignal Escort { get; private set; }
         public EscortRunner EscortRunner { get; private set; }
+        /// <summary>유닛/전장 계층이 갱신하는 포위 상태. 아직 자동 판정은 없다.</summary>
+        public bool EscortBesieged { get; set; }
         public ManaPool Mana { get; private set; }
         public AbilitySet Abilities { get; private set; }
         public ProgressData Progress { get; private set; }
@@ -256,8 +258,14 @@ namespace DefenceGame.Bootstrap
             if (EscortRunner != null && BattleState != null)
             {
                 bool escorted = Controller != null && Controller.Agents.Count > 0;
-                EscortRunner.Tick(deltaTime, BattleState.Elapsed, escorted);
+                EscortRunner.Tick(deltaTime, BattleState.Elapsed, escorted, EscortBesieged);
             }
+        }
+
+        /// <summary>포위 중 등불을 켠다. UI/입력 계층에서 호출한다.</summary>
+        public bool TryUseEscortLantern()
+        {
+            return EscortRunner != null && EscortRunner.TryUseLantern();
         }
 
         /// <summary>드래프트로 누적된 배율을 아군 소환 수치와 마나 회복에 반영한다.</summary>
