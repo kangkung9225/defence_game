@@ -73,6 +73,20 @@
 
 **남은 작업**: 입력(Android back / Escape)을 `BackRouter.HandleBack()`에 연결하고 각 모달을 Push/Remove 하는 일은 UI 담당.
 
+## Phase 2.1 — 표지·로그인·클라우드 저장 골격 (완료 / 어댑터 미구현)
+
+| 항목 | 계약 |
+|---|---|
+| 화면 흐름 | `Title → SignIn → Lobby` (게스트는 `Title → Lobby`), `Lobby → Title` 복귀 |
+| 저장 봉투 | `SaveEnvelope { EnvelopeVersion, SchemaVersion, Revision, UpdatedAtUnixSeconds, DeviceId, Payload }` |
+| 로컬 파일 | `{ envelopeVersion, schemaVersion, revision, updatedAtUnix, deviceId, progress }` — 이전 형식은 revision 0으로 승격 |
+| 클라우드 | `ICloudSaveProvider { Id, IsAvailable, LoadAsync, SaveAsync }` — Google / 크레타스가 각각 구현 |
+| 충돌 | `SaveSyncPolicy`: 없음/한쪽만/동일/다름 → `None`/`Upload`/`Download`/`UpToDate`/`NeedsChoice` |
+| 묶음 | `SyncProgressStore`: 게스트면 로컬만, 계정 연결 시 동기화. `UploadAsync()` / `Download(cloud)` |
+| 스키마 | `ProgressData` v2 그대로 (봉투는 별도 계층) |
+
+**남은 작업**: `GooglePlaySavedGamesProvider` / `KertasCloudSaveProvider` 어댑터, `Title`/`SignIn` 화면 UI, 동기화 충돌 선택 창. 외부 키·SDK는 각 서비스 콘솔에서 발급 필요.
+
 ## Phase 2 — 튜토리얼 단계 (대기)
 
 - `TutorialStep`: `DeployWarrior → DeployArcher → CraftEmitter → CallCart → Done`

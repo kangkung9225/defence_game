@@ -406,6 +406,45 @@ public sealed class ProgressRecorder {
 - 포기는 `BattleState.Abandoned`로만 알린다. UI는 결과 모달을 띄우지 않고 로비로 보낸다.
 - Bootstrap 연결: `CompositionRoot.TryAbandonBattle()`, 종료 시 `Flow.TryGoTo(Result)`.
 
+### 저장 봉투·클라우드 동기화
+
+로컬 파일과 클라우드(Google Play Games · 크레타스)가 **같은 봉투 형식**을 쓴다. 계정·동기화 정보는 `ProgressData`에 넣지 않는다.
+
+```csharp
+public readonly struct SaveEnvelope {            // 로컬/클라우드 공통
+    public int EnvelopeVersion { get; }
+    public int SchemaVersion { get; }            // ProgressData 버전
+    public long Revision { get; }                // 저장마다 +1
+    public long UpdatedAtUnixSeconds { get; }
+    public string DeviceId { get; }
+    public string Payload { get; }               // 직렬화된 진행 데이터(불투명)
+}
+
+public interface ICloudSaveProvider {            // Google / 크레타스가 각각 구현
+    string Id { get; }
+    bool IsAvailable { get; }
+    Task<SaveEnvelope?> LoadAsync(string accountId);
+    Task SaveAsync(string accountId, SaveEnvelope envelope);
+}
+
+public static class SaveSyncPolicy {             // 순수 규칙
+    public static SaveComparison Compare(SaveEnvelope local, SaveEnvelope cloud);
+    public static SaveSyncDecision Decide(SaveEnvelope local, SaveEnvelope cloud);
+}
+```
+
+| 로컬 | 클라우드 | 결정 |
+|---|---|---|
+| 없음 | 없음 | `None` |
+| 있음 | 없음 | `Upload` |
+| 없음 | 있음 | `Download` |
+| 둘 다, 동일 | | `UpToDate` |
+| 둘 다, 다름 | | **`NeedsChoice`** (자동 덮어쓰기 금지) |
+
+- `SyncProgressStore`(Bootstrap)가 `IProgressStore` 구현으로 로컬 + 클라우드를 묶는다. 게스트·오프라인이면 `Guest`로 로컬만 쓴다.
+- 사용자가 방향을 고르면 `UploadAsync()`(로컬→클라우드) 또는 `Download(cloud)`(클라우드→로컬).
+- 상세 형식·복구 규칙은 [진행 데이터 스키마 v2](progress_schema_v2.md) 2장.
+
 ### 전장 좌표·카메라·입력
 
 - `BattleLayout`(Core)이 월드 길이(36), 아군 기지(2.2), 적 기지(33.8), 화면 폭(16.5), 스폰/정지선을 소유한다. **스폰 좌표를 코드에 다시 쓰지 않는다.**
@@ -460,13 +499,14 @@ public readonly struct UnitSpec {
 ## 8. 씬 / 프리팹 흐름
 
 - **씬 2개**: `Lobby`, `Battle`. `Bootstrap`은 씬이 아니라 **씬에 있는 CompositionRoot**로 시작한다(초기엔 단일 씬 진입이 단순).
-- `SceneFlow`(Core): 화면 전환 계약. `Lobby → Briefing → Intro → Battle → Result → Lobby`, 최종 승리는 `Result → Ending → Lobby`.
+- `SceneFlow`(Core): 화면 전환 계약. 앱 시작은 `Title → SignIn → Lobby`, 이후 `Lobby → Briefing → Intro → Battle → Result → Lobby`, 최종 승리는 `Result → Ending → Lobby`.
   - 실제 씬 로딩/패널 전환은 Bootstrap/UI가 하고, Core는 전환 순서만 검증한다.
+  - **표지·로그인**: `Title`에서 `SignIn`(게스트 / Google / 크레타스 3택) 또는 `Title → Lobby`(게스트 바로 시작)를 허용한다. `Lobby → Title`은 로그아웃·타이틀 복귀 경로.
   - `Lobby → Intro`는 첫 출격(프롤로그) 경로를 위해 허용한다.
   - **포기**: `Battle → Lobby`를 허용한다. 정산(기록·포인트·결과 모달) 없이 로비로 돌아간다.
   - **재도전**: `Result → Battle`을 허용한다.
   - **로비 탭**: `TryGoToLobby(LobbyTab)`이 `RequestedLobbyTab`(`Frontline`·`Squad`·`Sanctum`·`Records`)을 남긴다. 결과 모달의 "성소 공방 / 전선 지도" 이동에 쓴다.
-  - `Resume(step)`은 씬 직접 실행·재도전처럼 이미 로드된 상태에서 흐름을 맞출 때 쓴다(이벤트 없음). `Reset()`은 `Resume(Lobby)`이다.
+  - 기본 상태는 `Lobby`이며, 앱 진입 시 Bootstrap이 `Resume(Title)`로 표지부터 시작한다. `Resume(step)`은 씬 직접 실행·재도전처럼 이미 로드된 상태에서 흐름을 맞출 때 쓴다(이벤트 없음). `Reset()`은 `Resume(Lobby)`이다.
 - `Battle` 씬의 고정 구조:
   ```
   [CompositionRoot]  (빈 오브젝트, 모든 시스템 조립)
@@ -647,7 +687,8 @@ unity build "<project>" --target Android `
 | 화면 흐름 계약 | 완료 + 포기(Battle→Lobby)·재도전(Result→Battle)·로비 탭 | `Core/SceneFlow.cs` |
 | 공격 방식 분리(근접/원거리/힐) | 계약 + 근접 1개 | `Units/IAttackBehavior.cs` |
 | 스테이지/난이도/웨이브/모드 스키마 | 완료(에셋은 미작성) | `Data/StageDefinition.cs` 등 |
-| 저장 v2 + JSON 어댑터 | 완료 (원자적 쓰기 + `.bak`/`.tmp` 복구) | `Core/ProgressData.cs`, `Bootstrap/JsonProgressStore.cs` |
+| 저장 v2 + JSON 어댑터 | 완료 (봉투 + `.bak`/`.tmp` 복구 + revision) | `Core/SaveEnvelope.cs`, `Bootstrap/JsonProgressStore.cs` |
+| 클라우드 동기화 | 계약·스텁 완료 (Google/크레타스 어댑터 미구현) | `Core/ICloudSaveProvider.cs`, `SaveSyncPolicy.cs`, `Bootstrap/SyncProgressStore.cs` |
 | 스키마 마이그레이션 | 완료 (v1→v2) | `Core/ProgressMigrations.cs` |
 | 전투 종료 기록·저장 | 완료 (포기/패배 정산 분리, 포인트 규칙 포함) | `Core/BattleReport.cs`, `Core/ProgressRecorder.cs`, `BattleSettlement.cs` |
 | 별점·난이도 해금 규칙 | 완료 | `Core/ProgressRules.cs` |
@@ -717,6 +758,8 @@ unity build "<project>" --target Android `
 - [x] 유닛 기믹·처치 보상 필드 계약 (`UnitSpec`/`UnitDefinition`, 효과 구현은 후속)
 - [x] 진행 데이터 스키마 v2 문서·마이그레이션 (`progress_schema_v2.md`)
 - [x] 저장 백업·복구 (`.bak` 1개 유지, `.tmp`/`.bak` 순서 복구)
+- [x] 저장 봉투·클라우드 동기화 계약 (`SaveEnvelope`, `ICloudSaveProvider`, `SaveSyncPolicy`, `SyncProgressStore`)
+- [x] 표지·로그인 화면 단계 (`SceneFlow.Title`/`SignIn`)
 - [x] 중복 경제 단일화 (`Stage01EconomyManager` → `StageEconomy` 어댑터)
 - [x] 드래프트 배율 실행 연결 (아군 수치·마나 회복)
 - [x] 스테이지 경제 데이터화 (`StageDefinition.ToEconomyConfig`)

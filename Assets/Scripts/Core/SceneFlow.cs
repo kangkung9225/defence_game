@@ -5,6 +5,10 @@ namespace DefenceGame.Core
     /// <summary>화면 흐름의 단계. 실제 씬 로딩·UI 표시는 Bootstrap/UI가 담당한다.</summary>
     public enum SceneFlowStep
     {
+        /// <summary>표지. 앱을 켜면 여기서 시작한다(Resume).</summary>
+        Title,
+        /// <summary>게스트 / Google / 크레타스 3택.</summary>
+        SignIn,
         Lobby,
         Briefing,
         Intro,
@@ -29,6 +33,7 @@ namespace DefenceGame.Core
     /// <summary>
     /// 화면 전환 순서만 관리하는 순수 상태 머신.
     /// 허용되지 않은 전환은 상태를 바꾸지 않고 false를 돌려준다.
+    /// 기본 상태는 Lobby이며, 앱 시작 시 Bootstrap이 Resume(Title)로 표지부터 시작한다.
     /// </summary>
     public sealed class SceneFlow
     {
@@ -46,6 +51,14 @@ namespace DefenceGame.Core
         {
             switch (next)
             {
+                case SceneFlowStep.Title:
+                    return Current == SceneFlowStep.Lobby ||
+                           Current == SceneFlowStep.SignIn;
+
+                case SceneFlowStep.SignIn:
+                    return Current == SceneFlowStep.Title ||
+                           Current == SceneFlowStep.Lobby;
+
                 case SceneFlowStep.Briefing:
                     return Current == SceneFlowStep.Lobby;
 
@@ -60,8 +73,10 @@ namespace DefenceGame.Core
                     return Current == SceneFlowStep.Battle;
 
                 case SceneFlowStep.Lobby:
-                    // Battle -> Lobby: 전투 중 포기. 정산 없이 바로 로비로 돌아간다.
+                    // Battle -> Lobby: 전투 중 포기. Title/SignIn -> Lobby: 게스트·로그인 완료.
                     return Current == SceneFlowStep.Battle ||
+                           Current == SceneFlowStep.Title ||
+                           Current == SceneFlowStep.SignIn ||
                            Current == SceneFlowStep.Briefing ||
                            Current == SceneFlowStep.Result ||
                            Current == SceneFlowStep.Ending;
