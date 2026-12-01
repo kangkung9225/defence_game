@@ -45,10 +45,10 @@ namespace DefenceGame.Data
                 _cooldownMultiplier);
         }
 
-        /// <summary>Core의 드래프트 규칙이 읽을 수 있는 형태로 변환한다.</summary>
+        /// <summary>Core의 드래프트 규칙이 읽을 수 있는 형태로 변환한다. 카드 표기용 이름·설명도 함께 넘긴다.</summary>
         public DraftOption ToDraftOption()
         {
-            return new DraftOption(_id, ToStatModifiers());
+            return new DraftOption(_id, ToStatModifiers(), 1f, _displayName, _description);
         }
     }
 }

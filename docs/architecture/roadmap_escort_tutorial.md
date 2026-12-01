@@ -33,6 +33,17 @@
 
 **남은 결정**: `StageDefinition.BasePoints` 실제 수치(#28), 결과 모달의 포인트 표시 UI(#42), 재도전 확인 창 여부.
 
+## Phase 1.6 — 드래프트 계약 (완료)
+
+| 항목 | 계약 |
+|---|---|
+| 열림 알림 | `DraftService.Opened` — UI는 이 시점에 `CurrentChoices`를 읽어 카드를 그린다 |
+| 선택 알림 | `DraftService.Chosen(string optionId)` |
+| 카드 표기 | `DraftOption.DisplayName`(없으면 Id) / `Description`(없으면 빈 문자열) |
+| 데이터 연결 | `ModDefinition.ToDraftOption()`이 `DisplayName`/`Description`을 함께 넘긴다 |
+
+**남은 작업**: 드래프트 모달 UI(카드 3장·선택)는 UI 담당. `CompositionRoot.Drafts`와 `DraftDirector.IsOpen`/`Choose(id)`를 그대로 쓰면 된다.
+
 ## Phase 2 — 튜토리얼 단계 (대기)
 
 - `TutorialStep`: `DeployWarrior → DeployArcher → CraftEmitter → CallCart → Done`
