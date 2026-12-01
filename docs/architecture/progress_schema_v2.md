@@ -33,7 +33,7 @@
 | 필드 | 타입 | 의미 |
 |---|---|---|
 | `SchemaVersion` | int | 저장 포맷 버전 |
-| `Points` | int | 전공 포인트 |
+| `Points` | int | 전공 포인트. 전투 정산(`BattleSettlement.Points`)으로 누적되며 스키마 변경 없이 값만 증가한다 |
 | `UnlockedUnits` | List\<string\> | 해금한 병종 id |
 | `DeckOrder` | List\<string\> | 편성 순서 |
 | `Upgrades` | List\<UpgradeLevel\> | 영구 강화 id/level |

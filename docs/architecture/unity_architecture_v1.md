@@ -325,6 +325,40 @@ public sealed class EscortRunner {
 
 본 장면 id는 `ProgressData.Flags.SeenScenes`에 저장되고, `JsonProgressStore`가 함께 기록한다. 호위 설정은 `StageDefinition`의 Escort 항목에서 읽는다.
 
+### 전투 종료 정산 계약
+
+```csharp
+public enum BattleOutcome { Victory, Defeat, Abandoned }
+
+public sealed class BattleState {
+    public event Action<BattleResult> Finished;   // 승리·패배만
+    public event Action<BattleResult> Abandoned;  // 중도 포기. Finished는 오지 않는다
+    public bool Abandon();                        // 이미 끝났으면 false
+}
+
+public readonly struct BattleSettlement {         // UI가 읽는 정산 결과
+    public BattleOutcome Outcome { get; }
+    public int Stars { get; }                     // 승리가 아니면 0
+    public int Points { get; }                    // 이번 전투 획득 전공
+    public bool Recorded { get; }                 // false = 포기(저장 없음)
+}
+
+public sealed class ProgressRecorder {
+    public BattleSettlement Record(BattleReport report);
+}
+```
+
+| 경로 | 통계 | 별점·클리어 | 포인트 | 저장 |
+|---|---|---|---|---|
+| 승리 | Wins++ | 계산·갱신 | `base × (1 + 호위 보너스)` | O |
+| 패배 | Losses++ | 없음 | `base × 0.45` | O |
+| 포기 | 변화 없음 | 없음 | 0 | X |
+
+- 포인트는 `ProgressData.Points`에 누적되며 **스키마 변경이 없다**(v2 그대로).
+- `StageDefinition.BasePoints`가 0이면(밸런스 미확정) 포인트를 지급하지 않는다.
+- 포기는 `BattleState.Abandoned`로만 알린다. UI는 결과 모달을 띄우지 않고 로비로 보낸다.
+- Bootstrap 연결: `CompositionRoot.TryAbandonBattle()`, 종료 시 `Flow.TryGoTo(Result)`.
+
 ### 전장 좌표·카메라·입력
 
 - `BattleLayout`(Core)이 월드 길이(36), 아군 기지(2.2), 적 기지(33.8), 화면 폭(16.5), 스폰/정지선을 소유한다. **스폰 좌표를 코드에 다시 쓰지 않는다.**
@@ -354,6 +388,10 @@ public readonly struct UnitSpec {
 - `SceneFlow`(Core): 화면 전환 계약. `Lobby → Briefing → Intro → Battle → Result → Lobby`, 최종 승리는 `Result → Ending → Lobby`.
   - 실제 씬 로딩/패널 전환은 Bootstrap/UI가 하고, Core는 전환 순서만 검증한다.
   - `Lobby → Intro`는 첫 출격(프롤로그) 경로를 위해 허용한다.
+  - **포기**: `Battle → Lobby`를 허용한다. 정산(기록·포인트·결과 모달) 없이 로비로 돌아간다.
+  - **재도전**: `Result → Battle`을 허용한다.
+  - **로비 탭**: `TryGoToLobby(LobbyTab)`이 `RequestedLobbyTab`(`Frontline`·`Squad`·`Sanctum`·`Records`)을 남긴다. 결과 모달의 "성소 공방 / 전선 지도" 이동에 쓴다.
+  - `Resume(step)`은 씬 직접 실행·재도전처럼 이미 로드된 상태에서 흐름을 맞출 때 쓴다(이벤트 없음). `Reset()`은 `Resume(Lobby)`이다.
 - `Battle` 씬의 고정 구조:
   ```
   [CompositionRoot]  (빈 오브젝트, 모든 시스템 조립)
@@ -531,12 +569,12 @@ unity build "<project>" --target Android `
 | 유닛 기믹·처치 보상 필드 | 계약 완료 / 효과 미구현 | `Core/UnitSpec.cs`, `Data/UnitDefinition.cs` |
 | 중복 경제 단일화 | 완료 (프리뷰는 `StageEconomy` 어댑터) | `Core/Stage01EconomyManager.cs` |
 | 스테이지 경제 데이터화 | 완료 (StageDefinition → EconomyConfig) | `Data/StageDefinition.cs`, `Bootstrap/CompositionRoot.cs` |
-| 화면 흐름 계약 | 완료 (씬 로딩·UI는 미착수) | `Core/SceneFlow.cs` |
+| 화면 흐름 계약 | 완료 + 포기(Battle→Lobby)·재도전(Result→Battle)·로비 탭 | `Core/SceneFlow.cs` |
 | 공격 방식 분리(근접/원거리/힐) | 계약 + 근접 1개 | `Units/IAttackBehavior.cs` |
 | 스테이지/난이도/웨이브/모드 스키마 | 완료(에셋은 미작성) | `Data/StageDefinition.cs` 등 |
 | 저장 v2 + JSON 어댑터 | 완료 | `Core/ProgressData.cs`, `Bootstrap/JsonProgressStore.cs` |
 | 스키마 마이그레이션 | 완료 (v1→v2) | `Core/ProgressMigrations.cs` |
-| 전투 종료 기록·저장 | 완료 | `Core/BattleReport.cs`, `Core/ProgressRecorder.cs` |
+| 전투 종료 기록·저장 | 완료 (포기/패배 정산 분리, 포인트 규칙 포함) | `Core/BattleReport.cs`, `Core/ProgressRecorder.cs`, `BattleSettlement.cs` |
 | 별점·난이도 해금 규칙 | 완료 | `Core/ProgressRules.cs` |
 | UI 코드 바인딩 결정 | 완료(가이드 반영) | `DEVELOPMENT_GUIDE.md` 2장 4항 |
 | 전투 시간(일시정지·배속) | 완료 | `Core/BattleClock.cs`, `BattleClockBehaviour.cs` |
@@ -605,6 +643,8 @@ unity build "<project>" --target Android `
 - [x] 드래프트 배율 실행 연결 (아군 수치·마나 회복)
 - [x] 스테이지 경제 데이터화 (`StageDefinition.ToEconomyConfig`)
 - [x] 화면 흐름 계약 (`SceneFlow`, 씬 로딩·UI는 후속)
+- [x] 포기/재도전 전환 + 로비 탭 (`SceneFlow.TryGoToLobby`, `Resume`)
+- [x] 포기·패배 정산 분리 (`BattleSettlement`, `BattleState.Abandon`, 포인트 규칙)
 - [x] 호위 v2 계약 (포위·등불·전공 보너스, 표시·판정은 후속)
 - [ ] 저장 스키마 소유자·변경 절차 팀 확인 (#24)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)

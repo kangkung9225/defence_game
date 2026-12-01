@@ -47,6 +47,12 @@ namespace DefenceGame.Core
         public event Action<BattleSide, int> BaseHpChanged;
         public event Action<BattleResult> Finished;
 
+        /// <summary>
+        /// 중도 포기로 전투가 끝났을 때. 정산(결과 모달·기록·포인트)을 타지 않으므로
+        /// Finished와 분리해서 알린다. IsFinished는 true가 된다.
+        /// </summary>
+        public event Action<BattleResult> Abandoned;
+
         public void Tick(float deltaTime)
         {
             if (IsFinished || deltaTime <= 0f)
@@ -117,6 +123,23 @@ namespace DefenceGame.Core
                 EnemyBaseHp = Math.Min(MaxEnemyBaseHp, EnemyBaseHp + amount);
                 BaseHpChanged?.Invoke(side, EnemyBaseHp);
             }
+        }
+
+        /// <summary>
+        /// 플레이어가 전투를 중도 포기한다. 이미 끝난 전투면 false.
+        /// Finished는 보내지 않고 Abandoned만 보내므로 결과 모달·기록 경로가 열리지 않는다.
+        /// </summary>
+        public bool Abandon()
+        {
+            if (IsFinished)
+            {
+                return false;
+            }
+
+            IsFinished = true;
+            Result = new BattleResult(BattleOutcome.Abandoned, Elapsed);
+            Abandoned?.Invoke(Result);
+            return true;
         }
 
         private void Finish(BattleOutcome outcome)

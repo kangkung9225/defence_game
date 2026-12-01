@@ -75,5 +75,20 @@ namespace DefenceGame.Tests.EditMode
 
             Object.DestroyImmediate(stage);
         }
+
+        [Test]
+        public void BasePoints_DefaultsToZeroAndMapsSerializedValue()
+        {
+            StageDefinition stage = ScriptableObject.CreateInstance<StageDefinition>();
+            Assert.That(stage.BasePoints, Is.EqualTo(0), "밸런스 확정 전에는 포인트를 지급하지 않습니다.");
+
+            var serialized = new SerializedObject(stage);
+            serialized.FindProperty("_basePoints").intValue = 250;
+            serialized.ApplyModifiedPropertiesWithoutUndo();
+
+            Assert.That(stage.BasePoints, Is.EqualTo(250));
+
+            Object.DestroyImmediate(stage);
+        }
     }
 }
