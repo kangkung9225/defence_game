@@ -9,12 +9,14 @@ namespace DefenceGame.Bootstrap
     /// <summary>
     /// 진행 데이터를 JSON 파일로 저장한다.
     /// JsonUtility는 Dictionary/프로퍼티를 다루지 못하므로 저장 전용 DTO로 변환한다.
-    /// 저장은 임시 파일에 쓴 뒤 교체해 중간에 깨진 파일이 남지 않게 한다.
+    /// 저장은 임시 파일에 쓴 뒤 교체하고, 교체 직전의 정상 파일을 `.bak`으로 남긴다.
+    /// 로드 시 원본이 손상되면 `.tmp` → `.bak` 순서로 복구한다.
     /// </summary>
     public sealed class JsonProgressStore : IProgressStore
     {
         private const string FileName = "progress.json";
         private const string TempSuffix = ".tmp";
+        private const string BackupSuffix = ".bak";
 
         private readonly string _filePath;
 
@@ -28,49 +30,50 @@ namespace DefenceGame.Bootstrap
 
         public string FilePath => _filePath;
 
+        /// <summary>직전 정상 저장의 백업 경로.</summary>
+        public string BackupPath => _filePath + BackupSuffix;
+
         public ProgressData Load()
         {
-            if (!File.Exists(_filePath))
+            // 1) 원본이 정상이면 그대로 쓴다.
+            if (File.Exists(_filePath))
             {
-                return new ProgressData();
+                if (TryRead(_filePath, out ProgressData data, out string error))
+                {
+                    return Complete(data);
+                }
+
+                Debug.LogWarning("저장 파일이 손상되었습니다: " + error);
             }
 
-            ProgressData data;
-            try
+            // 2) 저장 도중 중단됐다면 임시 파일이 가장 최신이다.
+            string tempPath = _filePath + TempSuffix;
+            if (File.Exists(tempPath))
             {
-                string json = File.ReadAllText(_filePath);
-                ProgressDto dto = JsonUtility.FromJson<ProgressDto>(json);
-                data = dto != null ? dto.ToProgressData() : new ProgressData();
-            }
-            catch (Exception exception)
-            {
-                Debug.LogWarning("진행 데이터를 읽지 못해 새로 시작합니다: " + exception.Message);
-                return new ProgressData();
+                if (TryRead(tempPath, out ProgressData data, out string error))
+                {
+                    Debug.LogWarning("중단된 저장을 임시 파일에서 복구했습니다.");
+                    TryDelete(_filePath);
+                    return Complete(data, rewrite: true);
+                }
+
+                Debug.LogWarning("임시 저장 파일도 손상되었습니다: " + error);
             }
 
-            if (data.SchemaVersion > ProgressData.CurrentSchemaVersion)
+            // 3) 마지막 정상 백업으로 되돌린다.
+            if (File.Exists(BackupPath))
             {
-                Debug.LogWarning(
-                    "저장 데이터 스키마(" + data.SchemaVersion + ")가 현재 버전(" +
-                    ProgressData.CurrentSchemaVersion + ")보다 최신입니다. 덮어쓰지 않습니다.");
-                return data;
+                if (TryRead(BackupPath, out ProgressData data, out string error))
+                {
+                    Debug.LogWarning("백업에서 진행 데이터를 복구했습니다.");
+                    TryDelete(_filePath);
+                    return Complete(data, rewrite: true);
+                }
+
+                Debug.LogWarning("백업도 손상되었습니다: " + error);
             }
 
-            if (!ProgressMigrations.Migrate(data))
-            {
-                return data;
-            }
-
-            try
-            {
-                Save(data);
-            }
-            catch (Exception exception)
-            {
-                Debug.LogWarning("마이그레이션된 진행 데이터를 저장하지 못했습니다: " + exception.Message);
-            }
-
-            return data;
+            return new ProgressData();
         }
 
         public void Save(ProgressData data)
@@ -92,10 +95,94 @@ namespace DefenceGame.Bootstrap
 
             if (File.Exists(_filePath))
             {
+                // 교체 직전의 정상 파일을 남겨 둔다. 백업 실패가 저장을 막지는 않는다.
+                try
+                {
+                    File.Copy(_filePath, BackupPath, true);
+                }
+                catch (Exception exception)
+                {
+                    Debug.LogWarning("이전 저장 데이터를 백업하지 못했습니다: " + exception.Message);
+                }
+
                 File.Delete(_filePath);
             }
 
             File.Move(tempPath, _filePath);
+        }
+
+        private ProgressData Complete(ProgressData data, bool rewrite = false)
+        {
+            if (data.SchemaVersion > ProgressData.CurrentSchemaVersion)
+            {
+                Debug.LogWarning(
+                    "저장 데이터 스키마(" + data.SchemaVersion + ")가 현재 버전(" +
+                    ProgressData.CurrentSchemaVersion + ")보다 최신입니다. 덮어쓰지 않습니다.");
+                return data;
+            }
+
+            bool migrated = ProgressMigrations.Migrate(data);
+            if (!migrated && !rewrite)
+            {
+                return data;
+            }
+
+            try
+            {
+                Save(data);
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("마이그레이션된 진행 데이터를 저장하지 못했습니다: " + exception.Message);
+            }
+
+            return data;
+        }
+
+        private static bool TryRead(string path, out ProgressData data, out string error)
+        {
+            data = null;
+            error = null;
+
+            try
+            {
+                string json = File.ReadAllText(path);
+                if (string.IsNullOrWhiteSpace(json))
+                {
+                    error = "빈 파일";
+                    return false;
+                }
+
+                ProgressDto dto = JsonUtility.FromJson<ProgressDto>(json);
+                if (dto == null)
+                {
+                    error = "변환 실패";
+                    return false;
+                }
+
+                data = dto.ToProgressData();
+                return true;
+            }
+            catch (Exception exception)
+            {
+                error = exception.Message;
+                return false;
+            }
+        }
+
+        private static void TryDelete(string path)
+        {
+            try
+            {
+                if (File.Exists(path))
+                {
+                    File.Delete(path);
+                }
+            }
+            catch (Exception exception)
+            {
+                Debug.LogWarning("손상된 저장 파일을 지우지 못했습니다: " + exception.Message);
+            }
         }
     }
 
