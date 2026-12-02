@@ -126,7 +126,9 @@ namespace DefenceGame.UI
 
         private void ShowIfFinished()
         {
-            if (_battleState != null && _battleState.IsFinished)
+            // Abandon()도 IsFinished를 true로 만들지만, 포기는 결과 모달 경로를 타지 않는다.
+            if (_battleState != null && _battleState.IsFinished
+                && _battleState.Result.Outcome != BattleOutcome.Abandoned)
             {
                 HandleFinished(_battleState.Result);
             }
@@ -141,9 +143,47 @@ namespace DefenceGame.UI
             _elapsedText.text = string.Format(
                 ElapsedFormat, totalSeconds / SecondsPerMinute, totalSeconds % SecondsPerMinute);
 
+            SetButtonsInteractable(true);
             _panel.SetActive(true);
             // 같은 Canvas 안에서 HUD보다 나중에 그려지도록 맨 뒤 형제로 옮긴다.
             transform.SetAsLastSibling();
+        }
+
+        private void HandleRetryClicked()
+        {
+            if (TryLockButtons())
+            {
+                RetryRequested?.Invoke();
+            }
+        }
+
+        private void HandleLobbyClicked()
+        {
+            if (TryLockButtons())
+            {
+                LobbyRequested?.Invoke();
+            }
+        }
+
+        /// <summary>
+        /// 첫 클릭만 통과시키고 두 버튼을 함께 잠근다.
+        /// onClick.Invoke()는 interactable을 무시하므로 여기서 직접 확인한다.
+        /// </summary>
+        private bool TryLockButtons()
+        {
+            if (!_retryButton.interactable || !_lobbyButton.interactable)
+            {
+                return false;
+            }
+
+            SetButtonsInteractable(false);
+            return true;
+        }
+
+        private void SetButtonsInteractable(bool interactable)
+        {
+            _retryButton.interactable = interactable;
+            _lobbyButton.interactable = interactable;
         }
 
         private void Hide()
@@ -180,8 +220,8 @@ namespace DefenceGame.UI
             _retryButton = FindOrCreateButton(panel, RetryName, RetryLabel, new Vector2(-ButtonOffsetX, ButtonY));
             _lobbyButton = FindOrCreateButton(panel, LobbyName, LobbyLabel, new Vector2(ButtonOffsetX, ButtonY));
 
-            _retryButton.onClick.AddListener(() => RetryRequested?.Invoke());
-            _lobbyButton.onClick.AddListener(() => LobbyRequested?.Invoke());
+            _retryButton.onClick.AddListener(HandleRetryClicked);
+            _lobbyButton.onClick.AddListener(HandleLobbyClicked);
             _panel.SetActive(false);
         }
 

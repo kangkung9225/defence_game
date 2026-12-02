@@ -189,6 +189,113 @@ namespace DefenceGame.Tests.UI
             Assert.That(ButtonLabel(view, ResultModalView.LobbyName), Is.EqualTo(ResultModalView.LobbyLabel));
         }
 
+        [Test]
+        public void Abandon_DoesNotShowResultModal()
+        {
+            ResultModalView view = CreateView();
+            var state = new BattleState();
+            view.Bind(state);
+
+            state.Abandon();
+
+            Assert.That(view.IsShown, Is.False, "포기는 결과 모달 경로를 타지 않아야 합니다.");
+        }
+
+        [Test]
+        public void BindAfterAbandon_DoesNotShowResultModal()
+        {
+            ResultModalView view = CreateView();
+            var state = new BattleState();
+            state.Abandon();
+
+            view.Bind(state);
+
+            Assert.That(view.IsShown, Is.False, "포기한 전투를 연결해도 결과 모달이 뜨지 않아야 합니다.");
+        }
+
+        [Test]
+        public void Enable_AfterAbandonWhileDisabled_DoesNotShowResultModal()
+        {
+            ResultModalView view = CreateView();
+            var state = new BattleState();
+            view.Bind(state);
+            view.enabled = false;
+            state.Abandon();
+
+            view.enabled = true;
+
+            Assert.That(view.IsShown, Is.False, "비활성 중 포기한 전투는 재활성화 시에도 모달이 뜨지 않아야 합니다.");
+        }
+
+        [Test]
+        public void RetryButton_DoubleClick_RaisesRetryRequestedOnce()
+        {
+            ResultModalView view = CreateShownView();
+            int retries = 0;
+            view.RetryRequested += () => retries++;
+            Button retry = FindButton(view, ResultModalView.RetryName);
+
+            retry.onClick.Invoke();
+            retry.onClick.Invoke();
+
+            Assert.That(retries, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void LobbyButton_DoubleClick_RaisesLobbyRequestedOnce()
+        {
+            ResultModalView view = CreateShownView();
+            int lobbies = 0;
+            view.LobbyRequested += () => lobbies++;
+            Button lobby = FindButton(view, ResultModalView.LobbyName);
+
+            lobby.onClick.Invoke();
+            lobby.onClick.Invoke();
+
+            Assert.That(lobbies, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void RetryThenLobby_RaisesOnlyFirstRequest()
+        {
+            ResultModalView view = CreateShownView();
+            int retries = 0;
+            int lobbies = 0;
+            view.RetryRequested += () => retries++;
+            view.LobbyRequested += () => lobbies++;
+
+            FindButton(view, ResultModalView.RetryName).onClick.Invoke();
+            FindButton(view, ResultModalView.LobbyName).onClick.Invoke();
+
+            Assert.That(retries, Is.EqualTo(1));
+            Assert.That(lobbies, Is.EqualTo(0), "첫 클릭 이후에는 다른 버튼도 잠겨야 합니다.");
+        }
+
+        [Test]
+        public void ButtonClick_DisablesBothButtons()
+        {
+            ResultModalView view = CreateShownView();
+
+            FindButton(view, ResultModalView.RetryName).onClick.Invoke();
+
+            Assert.That(FindButton(view, ResultModalView.RetryName).interactable, Is.False);
+            Assert.That(FindButton(view, ResultModalView.LobbyName).interactable, Is.False);
+        }
+
+        [Test]
+        public void ShowAgain_RestoresButtonsInteractable()
+        {
+            ResultModalView view = CreateShownView();
+            FindButton(view, ResultModalView.RetryName).onClick.Invoke();
+            var next = new BattleState();
+            view.Bind(next);
+
+            next.ApplyBaseDamage(BattleSide.Enemy, BattleState.DefaultEnemyBaseHp);
+
+            Assert.That(FindButton(view, ResultModalView.RetryName).interactable, Is.True);
+            Assert.That(FindButton(view, ResultModalView.LobbyName).interactable, Is.True);
+        }
+
         private ResultModalView CreateView()
         {
             var viewObject = new GameObject("ResultModal", typeof(RectTransform));
