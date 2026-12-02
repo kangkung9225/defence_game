@@ -54,6 +54,7 @@ namespace DefenceGame.Units
             IClock clock = null)
         {
             UnitView view = RentView(spec, prefab, position, parent);
+            view.ApplyFacing(side);
             UnitAgent agent = view.GetComponent<UnitAgent>();
             if (agent == null)
             {
