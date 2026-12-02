@@ -5,26 +5,35 @@ using UnityEngine;
 namespace DefenceGame.UI
 {
     /// <summary>
-    /// 표지(Title) · 로그인(SignIn) · 로비(Lobby) 화면 흐름을 SceneFlow/BackRouter와 연결한다.
-    /// 실제 씬 전환(Battle 로드)과 클라우드 로그인 어댑터 호출은 Bootstrap이 이벤트를 구독해 처리한다.
+    /// 단일 표지(Title + Google/게스트 선택) · 로비 4탭(Lobby) 화면 흐름을 SceneFlow/BackRouter와 연결한다.
+    /// 실제 씬 전환(Battle 로드), 저장/강화 처리, Google 로그인 SDK 어댑터는 Bootstrap이 이벤트를 구독해 수행한다.
     /// 파일 이동·이름 변경은 반드시 Unity 에디터에서 수행한다(.meta 보호).
     /// </summary>
     [DisallowMultipleComponent]
     public sealed class MainMenuFlow : MonoBehaviour
     {
-        public const string ProviderUnavailableMessage =
-            "준비 중인 로그인 연동입니다. 게스트로 바로 플레이할 수 있습니다.";
+        public const string GoogleUnavailableMessage =
+            "Google 로그인 연동 준비 중입니다. 게스트로 바로 시작할 수 있습니다.";
 
         private bool _isBound;
 
         public event Action<int, string> BattleStartRequested;
-        public event Action<string> ProviderSignInRequested;
+        public event Action GoogleSignInRequested;
+        public event Action<int> BriefingRequested;
+        public event Action LoreRequested;
+        public event Action JournalRequested;
+        public event Action<string> HeroEquipRequested;
+        public event Action<string> HeroRelicUpgradeRequested;
+        public event Action<string, int> DeckMoveRequested;
+        public event Action DeckResetRequested;
+        public event Action<string> ShopPurchaseRequested;
+        public event Action<string> QuestClaimRequested;
+        public event Action QuestClaimAllRequested;
         public event Action ExitConfirmRequested;
 
         public SceneFlow Flow { get; private set; }
         public BackRouter BackRouter { get; private set; }
         public TitleView Title { get; private set; }
-        public SignInView SignIn { get; private set; }
         public LobbyView Lobby { get; private set; }
 
         public void Bind(
@@ -32,7 +41,6 @@ namespace DefenceGame.UI
             BackRouter backRouter,
             ProgressData progress,
             TitleView title,
-            SignInView signIn,
             LobbyView lobby)
         {
             Unbind();
@@ -40,7 +48,6 @@ namespace DefenceGame.UI
             Flow = flow;
             BackRouter = backRouter;
             Title = title;
-            SignIn = signIn;
             Lobby = lobby;
             _isBound = true;
 
@@ -56,21 +63,24 @@ namespace DefenceGame.UI
 
             if (Title != null)
             {
+                Title.GoogleSignInRequested += HandleTitleGoogleSignInRequested;
                 Title.GuestStartRequested += HandleTitleGuestStartRequested;
-                Title.SignInRequested += HandleTitleSignInRequested;
-            }
-
-            if (SignIn != null)
-            {
-                SignIn.GuestSelected += HandleSignInGuestSelected;
-                SignIn.ProviderSelected += HandleProviderSelected;
-                SignIn.BackRequested += HandleSignInBackRequested;
             }
 
             if (Lobby != null)
             {
                 Lobby.Bind(progress);
                 Lobby.BattleRequested += HandleLobbyBattleRequested;
+                Lobby.BriefingRequested += HandleLobbyBriefingRequested;
+                Lobby.LoreRequested += HandleLobbyLoreRequested;
+                Lobby.JournalRequested += HandleLobbyJournalRequested;
+                Lobby.HeroEquipRequested += HandleLobbyHeroEquipRequested;
+                Lobby.HeroRelicUpgradeRequested += HandleLobbyHeroRelicUpgradeRequested;
+                Lobby.DeckMoveRequested += HandleLobbyDeckMoveRequested;
+                Lobby.DeckResetRequested += HandleLobbyDeckResetRequested;
+                Lobby.ShopPurchaseRequested += HandleLobbyShopPurchaseRequested;
+                Lobby.QuestClaimRequested += HandleLobbyQuestClaimRequested;
+                Lobby.QuestClaimAllRequested += HandleLobbyQuestClaimAllRequested;
                 Lobby.TitleRequested += HandleLobbyTitleRequested;
             }
 
@@ -103,20 +113,23 @@ namespace DefenceGame.UI
 
             if (Title != null)
             {
+                Title.GoogleSignInRequested -= HandleTitleGoogleSignInRequested;
                 Title.GuestStartRequested -= HandleTitleGuestStartRequested;
-                Title.SignInRequested -= HandleTitleSignInRequested;
-            }
-
-            if (SignIn != null)
-            {
-                SignIn.GuestSelected -= HandleSignInGuestSelected;
-                SignIn.ProviderSelected -= HandleProviderSelected;
-                SignIn.BackRequested -= HandleSignInBackRequested;
             }
 
             if (Lobby != null)
             {
                 Lobby.BattleRequested -= HandleLobbyBattleRequested;
+                Lobby.BriefingRequested -= HandleLobbyBriefingRequested;
+                Lobby.LoreRequested -= HandleLobbyLoreRequested;
+                Lobby.JournalRequested -= HandleLobbyJournalRequested;
+                Lobby.HeroEquipRequested -= HandleLobbyHeroEquipRequested;
+                Lobby.HeroRelicUpgradeRequested -= HandleLobbyHeroRelicUpgradeRequested;
+                Lobby.DeckMoveRequested -= HandleLobbyDeckMoveRequested;
+                Lobby.DeckResetRequested -= HandleLobbyDeckResetRequested;
+                Lobby.ShopPurchaseRequested -= HandleLobbyShopPurchaseRequested;
+                Lobby.QuestClaimRequested -= HandleLobbyQuestClaimRequested;
+                Lobby.QuestClaimAllRequested -= HandleLobbyQuestClaimAllRequested;
                 Lobby.TitleRequested -= HandleLobbyTitleRequested;
             }
         }
@@ -129,17 +142,13 @@ namespace DefenceGame.UI
         private void SyncViews(SceneFlowStep step)
         {
             Title?.Hide();
-            SignIn?.Hide();
             Lobby?.Hide();
 
             switch (step)
             {
                 case SceneFlowStep.Title:
-                    Title?.Show();
-                    break;
-
                 case SceneFlowStep.SignIn:
-                    SignIn?.Show();
+                    Title?.Show();
                     break;
 
                 case SceneFlowStep.Lobby:
@@ -148,40 +157,75 @@ namespace DefenceGame.UI
             }
         }
 
+        private void HandleTitleGoogleSignInRequested()
+        {
+            if (GoogleSignInRequested != null)
+            {
+                GoogleSignInRequested.Invoke();
+                return;
+            }
+
+            Title?.SetStatus(GoogleUnavailableMessage);
+        }
+
         private void HandleTitleGuestStartRequested()
         {
             Flow?.TryGoTo(SceneFlowStep.Lobby);
         }
 
-        private void HandleTitleSignInRequested()
-        {
-            Flow?.TryGoTo(SceneFlowStep.SignIn);
-        }
-
-        private void HandleSignInGuestSelected()
-        {
-            Flow?.TryGoTo(SceneFlowStep.Lobby);
-        }
-
-        private void HandleSignInBackRequested()
-        {
-            Flow?.TryGoTo(SceneFlowStep.Title);
-        }
-
-        private void HandleProviderSelected(string providerId)
-        {
-            if (ProviderSignInRequested != null)
-            {
-                ProviderSignInRequested.Invoke(providerId);
-                return;
-            }
-
-            SignIn?.SetStatus(ProviderUnavailableMessage);
-        }
-
         private void HandleLobbyBattleRequested(int stageId, string difficultyId)
         {
             BattleStartRequested?.Invoke(stageId, difficultyId);
+        }
+
+        private void HandleLobbyBriefingRequested(int stageId)
+        {
+            BriefingRequested?.Invoke(stageId);
+        }
+
+        private void HandleLobbyLoreRequested()
+        {
+            LoreRequested?.Invoke();
+        }
+
+        private void HandleLobbyJournalRequested()
+        {
+            JournalRequested?.Invoke();
+        }
+
+        private void HandleLobbyHeroEquipRequested(string heroId)
+        {
+            HeroEquipRequested?.Invoke(heroId);
+        }
+
+        private void HandleLobbyHeroRelicUpgradeRequested(string heroId)
+        {
+            HeroRelicUpgradeRequested?.Invoke(heroId);
+        }
+
+        private void HandleLobbyDeckMoveRequested(string unitId, int delta)
+        {
+            DeckMoveRequested?.Invoke(unitId, delta);
+        }
+
+        private void HandleLobbyDeckResetRequested()
+        {
+            DeckResetRequested?.Invoke();
+        }
+
+        private void HandleLobbyShopPurchaseRequested(string itemId)
+        {
+            ShopPurchaseRequested?.Invoke(itemId);
+        }
+
+        private void HandleLobbyQuestClaimRequested(string questId)
+        {
+            QuestClaimRequested?.Invoke(questId);
+        }
+
+        private void HandleLobbyQuestClaimAllRequested()
+        {
+            QuestClaimAllRequested?.Invoke();
         }
 
         private void HandleLobbyTitleRequested()
@@ -196,29 +240,19 @@ namespace DefenceGame.UI
                 return false;
             }
 
-            if (Flow.Current == SceneFlowStep.SignIn)
+            if (Lobby != null && Lobby.IsInfoPopupShown)
             {
-                return Flow.TryGoTo(SceneFlowStep.Title);
+                Lobby.HideInfoPopup();
+                return true;
             }
 
-            if (Flow.Current == SceneFlowStep.Lobby)
+            if (Flow.Current == SceneFlowStep.Lobby && Lobby != null && Lobby.ActiveTab != LobbyTab.Frontline)
             {
-                if (Lobby != null && Lobby.ActiveTab != LobbyTab.Frontline)
-                {
-                    Lobby.SelectTab(LobbyTab.Frontline);
-                    return true;
-                }
-
-                if (ExitConfirmRequested != null)
-                {
-                    ExitConfirmRequested.Invoke();
-                    return true;
-                }
-
-                return false;
+                Lobby.SelectTab(LobbyTab.Frontline);
+                return true;
             }
 
-            if (Flow.Current == SceneFlowStep.Title)
+            if (Flow.Current == SceneFlowStep.Lobby || Flow.Current == SceneFlowStep.Title)
             {
                 if (ExitConfirmRequested != null)
                 {

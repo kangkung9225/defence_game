@@ -8,8 +8,8 @@ using UnityEngine.UI;
 namespace DefenceGame.UI
 {
     /// <summary>
-    /// 로비 4탭 화면(전선 출격 · 부대 편성 · 성소 공방 · 전선 기록).
-    /// ProgressData를 읽기 전용으로 표시하고, 탭 변경·출격 요청·표지 복귀 입력만 이벤트로 전달한다.
+    /// 웹 프로토타입 기준 로비 4탭 화면(전선 출격 · 부대 편성 · 성소 공방 · 전선 기록).
+    /// ProgressData를 읽기 전용으로 표시하고, 변경 요청(영입/강화/편성/보상/출격)은 이벤트로 전달한다.
     /// 자체 Canvas를 만들지 않으며, 부모 계층의 Canvas 안에 그려진다.
     /// 파일 이동·이름 변경은 반드시 Unity 에디터에서 수행한다(.meta 보호).
     /// </summary>
@@ -17,122 +17,150 @@ namespace DefenceGame.UI
     public sealed class LobbyView : MonoBehaviour
     {
         public const int DefaultStageId = 1;
-        public const string DefaultStageName = "제1전장 · 황금빛 국경";
-
         public const string NormalDifficultyId = "normal";
-        public const string ChallengeDifficultyId = "challenge";
+        public const string ChallengeDifficultyId = "hard";
         public const string NightmareDifficultyId = "nightmare";
-
-        public const string NormalDifficultyLabel = "일반";
-        public const string ChallengeDifficultyLabel = "도전";
-        public const string NightmareDifficultyLabel = "악몽";
-        public const string DeployButtonLabel = "출격";
-        public const string TitleButtonLabel = "표지로";
 
         public const string FrontlineTabLabel = "전선 출격";
         public const string SquadTabLabel = "부대 편성";
         public const string SanctumTabLabel = "성소 공방";
         public const string RecordsTabLabel = "전선 기록";
+        public const string DeployButtonLabel = "출격하기";
+        public const string BriefingButtonLabel = "작전 브리핑";
+        public const string LoreButtonLabel = "세계관";
+        public const string TitleButtonLabel = "표지로";
+        public const string JournalButtonLabel = "결말 개방 · 읽기";
+        public const string ClaimAllButtonLabel = "보상 모두 받기";
+        public const string DeckResetButtonLabel = "기본 순서";
+        public const string CloseButtonLabel = "닫기";
 
         public const string PanelName = "Panel";
         public const string TopBarName = "TopBar";
         public const string PointsName = "Points";
-        public const string StatsName = "Stats";
+        public const string LoreButtonName = "LoreButton";
         public const string TitleButtonName = "TitleButton";
+        public const string TabBarName = "TabBar";
+        public const string TabFrontlineName = "TabFrontline";
+        public const string TabSquadName = "TabSquad";
+        public const string TabSanctumName = "TabSanctum";
+        public const string TabRecordsName = "TabRecords";
         public const string ContentName = "Content";
         public const string FrontlinePanelName = "FrontlinePanel";
         public const string SquadPanelName = "SquadPanel";
         public const string SanctumPanelName = "SanctumPanel";
         public const string RecordsPanelName = "RecordsPanel";
         public const string StageTitleName = "StageTitle";
-        public const string DifficultyNormalName = "DifficultyNormal";
-        public const string DifficultyChallengeName = "DifficultyChallenge";
-        public const string DifficultyNightmareName = "DifficultyNightmare";
+        public const string StageGoalName = "StageGoal";
         public const string DeployButtonName = "DeployButton";
-        public const string SquadSummaryName = "SquadSummary";
-        public const string SanctumSummaryName = "SanctumSummary";
-        public const string RecordsSummaryName = "RecordsSummary";
-        public const string TabBarName = "TabBar";
-        public const string TabFrontlineName = "TabFrontline";
-        public const string TabSquadName = "TabSquad";
-        public const string TabSanctumName = "TabSanctum";
-        public const string TabRecordsName = "TabRecords";
+        public const string BriefingButtonName = "BriefingButton";
+        public const string DifficultyRowName = "DifficultyRow";
+        public const string DifficultyPrefix = "Difficulty_";
+        public const string DifficultyDescName = "DifficultyDesc";
+        public const string StageListName = "StageList";
+        public const string StageCardPrefix = "Stage_";
+        public const string HeroListName = "HeroList";
+        public const string HeroCardPrefix = "Hero_";
+        public const string HeroDetailName = "HeroDetail";
+        public const string HeroRelicButtonName = "HeroRelicButton";
+        public const string HeroEquipButtonName = "HeroEquipButton";
+        public const string DeckRowName = "DeckRow";
+        public const string DeckResetButtonName = "DeckResetButton";
+        public const string DeckMoveLeftPrefix = "DeckLeft_";
+        public const string DeckMoveRightPrefix = "DeckRight_";
+        public const string SanctumFilterRowName = "SanctumFilterRow";
+        public const string SanctumFilterPrefix = "SanctumFilter_";
+        public const string SanctumListName = "SanctumList";
+        public const string SanctumBuyPrefix = "SanctumBuy_";
+        public const string JournalButtonName = "JournalButton";
+        public const string QuestFilterRowName = "QuestFilterRow";
+        public const string QuestFilterPrefix = "QuestFilter_";
+        public const string QuestListName = "QuestList";
+        public const string QuestClaimPrefix = "QuestClaim_";
+        public const string ClaimAllButtonName = "ClaimAllButton";
+        public const string StatsName = "Stats";
+        public const string BottomBarName = "BottomBar";
+        public const string SummaryTextName = "SummaryText";
+        public const string InfoPopupName = "InfoPopup";
+        public const string InfoPopupTitleName = "InfoPopupTitle";
+        public const string InfoPopupBodyName = "InfoPopupBody";
+        public const string InfoPopupCloseName = "InfoPopupClose";
         public const string ButtonLabelName = "Label";
 
-        private const string PointsFormat = "포인트 {0}";
-        private const string StatsFormat = "승리 {0} · 패배 {1} · 호위 {2}";
-        private const string SquadFormat = "해금 병종 {0}종 · 출격 편성 {1}종";
-        private const string SanctumFormat = "보유 포인트 {0} · 성소 강화 {1}항목";
-        private const string RecordsFormat = "클리어 스테이지 {0}개 · 처치 {1}";
-        private const float TopFontSize = 22f;
-        private const float HeaderFontSize = 32f;
-        private const float SummaryFontSize = 24f;
-        private const float ButtonFontSize = 20f;
-        private const float TopBarY = 230f;
-        private const float TopTextWidth = 340f;
-        private const float TopTextHeight = 36f;
-        private const float PointsX = -320f;
-        private const float StatsX = 60f;
-        private const float TitleBtnX = 390f;
-        private const float TitleBtnWidth = 120f;
-        private const float TitleBtnHeight = 42f;
-        private const float SummaryWidth = 760f;
-        private const float SummaryHeight = 64f;
-        private const float StageTitleY = 90f;
-        private const float DifficultyY = 10f;
-        private const float DifficultyBtnWidth = 140f;
-        private const float DifficultyBtnHeight = 46f;
-        private const float DifficultySpacing = 160f;
-        private const float DeployY = -80f;
-        private const float DeployWidth = 220f;
-        private const float DeployHeight = 56f;
-        private const float TabY = -220f;
-        private const float TabWidth = 170f;
-        private const float TabHeight = 52f;
-        private const float TabSpacing = 190f;
         private const string MissingCanvasWarning =
             "LobbyView: 부모 계층에서 Canvas를 찾지 못했습니다. 화면이 보이지 않을 수 있습니다.";
 
-        private static readonly Color BackdropColor = new Color32(26, 28, 38, 245);
-        private static readonly Color PanelTintColor = new Color32(0, 0, 0, 0);
-        private static readonly Color ButtonColor = new Color32(58, 52, 40, 255);
-        private static readonly Color ActiveTabColor = new Color32(72, 114, 78, 255);
-        private static readonly Color DeployButtonColor = new Color32(150, 96, 36, 255);
+        private static readonly Color BackdropColor = new Color32(19, 41, 35, 250);
+        private static readonly Color HeaderColor = new Color32(14, 34, 29, 255);
+        private static readonly Color CardColor = new Color32(28, 49, 42, 240);
+        private static readonly Color SubCardColor = new Color32(36, 58, 50, 240);
+        private static readonly Color ButtonColor = new Color32(54, 72, 64, 255);
+        private static readonly Color ActiveColor = new Color32(62, 128, 92, 255);
+        private static readonly Color GoldButtonColor = new Color32(168, 122, 38, 255);
+        private static readonly Color MutedTextColor = new Color32(204, 218, 210, 255);
+        private static readonly Color ClueDoneColor = new Color32(54, 108, 76, 255);
 
         private readonly Dictionary<LobbyTab, GameObject> _tabPanels = new Dictionary<LobbyTab, GameObject>();
         private readonly Dictionary<LobbyTab, Button> _tabButtons = new Dictionary<LobbyTab, Button>();
         private readonly Dictionary<string, Button> _difficultyButtons = new Dictionary<string, Button>();
+        private readonly Dictionary<int, Button> _stageButtons = new Dictionary<int, Button>();
+        private readonly Dictionary<int, TMP_Text> _clueBadges = new Dictionary<int, TMP_Text>();
+        private readonly Dictionary<string, Button> _heroButtons = new Dictionary<string, Button>();
+        private readonly Dictionary<SanctumCategory, Button> _sanctumFilterButtons = new Dictionary<SanctumCategory, Button>();
+        private readonly Dictionary<QuestCategory, Button> _questFilterButtons = new Dictionary<QuestCategory, Button>();
 
         private ProgressData _progress;
         private GameObject _panel;
         private TMP_Text _pointsText;
-        private TMP_Text _statsText;
         private TMP_Text _stageTitleText;
-        private TMP_Text _squadSummaryText;
-        private TMP_Text _sanctumSummaryText;
-        private TMP_Text _recordsSummaryText;
-        private Button _titleButton;
-        private Button _deployButton;
+        private TMP_Text _stageGoalText;
+        private TMP_Text _difficultyDescText;
+        private TMP_Text _heroDetailTitle;
+        private TMP_Text _heroDetailBody;
+        private Button _heroRelicButton;
+        private Button _heroEquipButton;
+        private RectTransform _deckRow;
+        private RectTransform _sanctumContent;
+        private RectTransform _questContent;
+        private TMP_Text _statsText;
+        private TMP_Text _bottomSummaryText;
+        private GameObject _infoPopup;
+        private TMP_Text _infoPopupTitle;
+        private TMP_Text _infoPopupBody;
 
         public event Action<LobbyTab> TabChanged;
         public event Action<int, string> BattleRequested;
+        public event Action<int> BriefingRequested;
+        public event Action LoreRequested;
+        public event Action JournalRequested;
+        public event Action<string> HeroEquipRequested;
+        public event Action<string> HeroRelicUpgradeRequested;
+        public event Action<string, int> DeckMoveRequested;
+        public event Action DeckResetRequested;
+        public event Action<string> ShopPurchaseRequested;
+        public event Action<string> QuestClaimRequested;
+        public event Action QuestClaimAllRequested;
         public event Action TitleRequested;
 
         public bool IsShown => _panel != null && _panel.activeSelf;
+        public bool IsInfoPopupShown => _infoPopup != null && _infoPopup.activeSelf;
         public LobbyTab ActiveTab { get; private set; } = LobbyTab.Frontline;
         public int SelectedStageId { get; private set; } = DefaultStageId;
         public string SelectedDifficultyId { get; private set; } = NormalDifficultyId;
+        public string SelectedHeroId { get; private set; } = MainMenuCatalog.DefaultHeroId;
+        public SanctumCategory ActiveSanctumCategory { get; private set; } = SanctumCategory.All;
+        public QuestCategory ActiveQuestCategory { get; private set; } = QuestCategory.All;
 
         public string PointsDisplay => _pointsText != null ? _pointsText.text : string.Empty;
         public string StatsDisplay => _statsText != null ? _statsText.text : string.Empty;
-        public string SquadSummaryDisplay => _squadSummaryText != null ? _squadSummaryText.text : string.Empty;
-        public string SanctumSummaryDisplay => _sanctumSummaryText != null ? _sanctumSummaryText.text : string.Empty;
-        public string RecordsSummaryDisplay => _recordsSummaryText != null ? _recordsSummaryText.text : string.Empty;
+        public string StageTitleDisplay => _stageTitleText != null ? _stageTitleText.text : string.Empty;
+        public string HeroDetailDisplay => _heroDetailBody != null ? _heroDetailBody.text : string.Empty;
+        public string SummaryDisplay => _bottomSummaryText != null ? _bottomSummaryText.text : string.Empty;
 
         public void Bind(ProgressData progress)
         {
             _progress = progress;
             EnsureView();
+            SelectedHeroId = MainMenuCatalog.GetEquippedHeroId(_progress);
             Refresh();
         }
 
@@ -140,6 +168,7 @@ namespace DefenceGame.UI
         {
             EnsureView();
             SelectTab(initialTab);
+            HideInfoPopup();
             Refresh();
             _panel.SetActive(true);
             transform.SetAsLastSibling();
@@ -170,27 +199,62 @@ namespace DefenceGame.UI
             {
                 if (pair.Value != null && pair.Value.TryGetComponent(out Image image))
                 {
-                    image.color = pair.Key == tab ? ActiveTabColor : ButtonColor;
+                    image.color = pair.Key == tab ? ActiveColor : ButtonColor;
                 }
             }
 
             TabChanged?.Invoke(tab);
         }
 
+        public void SelectStage(int stageId)
+        {
+            EnsureView();
+            SelectedStageId = MainMenuCatalog.FindStage(stageId).Id;
+            RefreshFrontline();
+        }
+
         public void SelectDifficulty(string difficultyId)
         {
             EnsureView();
-            if (!string.IsNullOrEmpty(difficultyId))
-            {
-                SelectedDifficultyId = difficultyId;
-            }
+            SelectedDifficultyId = MainMenuCatalog.FindDifficulty(difficultyId).Id;
+            RefreshFrontline();
+        }
 
-            foreach (KeyValuePair<string, Button> pair in _difficultyButtons)
+        public void SelectHero(string heroId)
+        {
+            EnsureView();
+            SelectedHeroId = MainMenuCatalog.FindHero(heroId).Id;
+            RefreshSquad();
+        }
+
+        public void SelectSanctumCategory(SanctumCategory category)
+        {
+            EnsureView();
+            ActiveSanctumCategory = category;
+            RefreshSanctum();
+        }
+
+        public void SelectQuestCategory(QuestCategory category)
+        {
+            EnsureView();
+            ActiveQuestCategory = category;
+            RefreshRecords();
+        }
+
+        public void ShowInfoPopup(string title, string body)
+        {
+            EnsureView();
+            _infoPopupTitle.text = title ?? string.Empty;
+            _infoPopupBody.text = body ?? string.Empty;
+            _infoPopup.SetActive(true);
+            _infoPopup.transform.SetAsLastSibling();
+        }
+
+        public void HideInfoPopup()
+        {
+            if (_infoPopup != null)
             {
-                if (pair.Value != null && pair.Value.TryGetComponent(out Image image))
-                {
-                    image.color = pair.Key == SelectedDifficultyId ? ActiveTabColor : ButtonColor;
-                }
+                _infoPopup.SetActive(false);
             }
         }
 
@@ -199,84 +263,18 @@ namespace DefenceGame.UI
             EnsureView();
 
             int points = _progress != null ? _progress.Points : 0;
-            int wins = _progress?.Stats != null ? _progress.Stats.Wins : 0;
-            int losses = _progress?.Stats != null ? _progress.Stats.Losses : 0;
-            int escorts = _progress?.Stats != null ? _progress.Stats.Escorts : 0;
-            int kills = _progress?.Stats != null ? _progress.Stats.Kills : 0;
-            int unlockedUnits = _progress != null ? _progress.UnlockedUnits.Count : 0;
-            int deckCount = _progress != null ? _progress.DeckOrder.Count : 0;
-            int upgradeCount = _progress != null ? _progress.Upgrades.Count : 0;
-            int clearedStages = CountClearedStages(_progress);
+            _pointsText.text = $"전공 {points:N0} P";
 
-            _pointsText.text = string.Format(PointsFormat, points);
-            _statsText.text = string.Format(StatsFormat, wins, losses, escorts);
-            _stageTitleText.text = DefaultStageName;
-            _squadSummaryText.text = string.Format(SquadFormat, unlockedUnits, deckCount);
-            _sanctumSummaryText.text = string.Format(SanctumFormat, points, upgradeCount);
-            _recordsSummaryText.text = string.Format(RecordsFormat, clearedStages, kills);
-        }
-
-        private static int CountClearedStages(ProgressData progress)
-        {
-            if (progress == null)
-            {
-                return 0;
-            }
-
-            int count = 0;
-            for (int i = 0; i < progress.Stages.Count; i++)
-            {
-                if (progress.Stages[i].Cleared)
-                {
-                    count++;
-                }
-            }
-
-            return count;
+            RefreshFrontline();
+            RefreshSquad();
+            RefreshSanctum();
+            RefreshRecords();
+            RefreshBottomBar();
         }
 
         private void Awake()
         {
             EnsureView();
-        }
-
-        private void OnDestroy()
-        {
-            if (_titleButton != null)
-            {
-                _titleButton.onClick.RemoveListener(HandleTitleClicked);
-            }
-
-            if (_deployButton != null)
-            {
-                _deployButton.onClick.RemoveListener(HandleDeployClicked);
-            }
-
-            foreach (KeyValuePair<LobbyTab, Button> pair in _tabButtons)
-            {
-                if (pair.Value != null)
-                {
-                    pair.Value.onClick.RemoveAllListeners();
-                }
-            }
-
-            foreach (KeyValuePair<string, Button> pair in _difficultyButtons)
-            {
-                if (pair.Value != null)
-                {
-                    pair.Value.onClick.RemoveAllListeners();
-                }
-            }
-        }
-
-        private void HandleTitleClicked()
-        {
-            TitleRequested?.Invoke();
-        }
-
-        private void HandleDeployClicked()
-        {
-            BattleRequested?.Invoke(SelectedStageId, SelectedDifficultyId);
         }
 
         private void EnsureView()
@@ -294,93 +292,633 @@ namespace DefenceGame.UI
             Transform panel = MainMenuWidgets.FindOrCreateFullPanel(transform, PanelName, BackdropColor);
             _panel = panel.gameObject;
 
-            Transform topBar = MainMenuWidgets.FindOrCreateFullPanel(panel, TopBarName, PanelTintColor);
-            _pointsText = MainMenuWidgets.FindOrCreateText(
-                topBar, PointsName, TopFontSize, new Vector2(TopTextWidth, TopTextHeight),
-                new Vector2(PointsX, TopBarY), TextAlignmentOptions.MidlineLeft);
-            _statsText = MainMenuWidgets.FindOrCreateText(
-                topBar, StatsName, TopFontSize, new Vector2(TopTextWidth, TopTextHeight),
-                new Vector2(StatsX, TopBarY));
-            _titleButton = MainMenuWidgets.FindOrCreateButton(
-                topBar, TitleButtonName, TitleButtonLabel, new Vector2(TitleBtnWidth, TitleBtnHeight),
-                new Vector2(TitleBtnX, TopBarY), ButtonFontSize, ButtonColor, ButtonLabelName);
-            _titleButton.onClick.AddListener(HandleTitleClicked);
+            BuildTopBar(panel);
+            BuildTabBar(panel);
 
-            Transform content = MainMenuWidgets.FindOrCreateFullPanel(panel, ContentName, PanelTintColor);
+            RectTransform content = MainMenuWidgets.CreateRectBox(
+                panel, ContentName, Vector2.zero, Vector2.one,
+                new Vector2(20f, 44f), new Vector2(-20f, -110f));
+
             BuildFrontlinePanel(content);
-            BuildSummaryPanel(content, LobbyTab.Squad, SquadPanelName, SquadSummaryName, out _squadSummaryText);
-            BuildSummaryPanel(content, LobbyTab.Sanctum, SanctumPanelName, SanctumSummaryName, out _sanctumSummaryText);
-            BuildSummaryPanel(content, LobbyTab.Records, RecordsPanelName, RecordsSummaryName, out _recordsSummaryText);
+            BuildSquadPanel(content);
+            BuildSanctumPanel(content);
+            BuildRecordsPanel(content);
+            BuildBottomBar(panel);
+            BuildInfoPopup(panel);
 
-            Transform tabBar = MainMenuWidgets.FindOrCreateFullPanel(panel, TabBarName, PanelTintColor);
-            RegisterTabButton(tabBar, LobbyTab.Frontline, TabFrontlineName, FrontlineTabLabel, -1.5f * TabSpacing);
-            RegisterTabButton(tabBar, LobbyTab.Squad, TabSquadName, SquadTabLabel, -0.5f * TabSpacing);
-            RegisterTabButton(tabBar, LobbyTab.Sanctum, TabSanctumName, SanctumTabLabel, 0.5f * TabSpacing);
-            RegisterTabButton(tabBar, LobbyTab.Records, TabRecordsName, RecordsTabLabel, 1.5f * TabSpacing);
-
-            SelectDifficulty(SelectedDifficultyId);
             SelectTab(ActiveTab);
             _panel.SetActive(false);
         }
 
-        private void BuildFrontlinePanel(Transform content)
+        private void BuildTopBar(Transform panel)
         {
-            Transform frontline = MainMenuWidgets.FindOrCreateFullPanel(content, FrontlinePanelName, PanelTintColor);
-            _tabPanels[LobbyTab.Frontline] = frontline.gameObject;
+            RectTransform bar = MainMenuWidgets.CreateRectBox(
+                panel, TopBarName, new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(0f, -58f), Vector2.zero, HeaderColor);
 
-            _stageTitleText = MainMenuWidgets.FindOrCreateText(
-                frontline, StageTitleName, HeaderFontSize,
-                new Vector2(SummaryWidth, SummaryHeight), new Vector2(0f, StageTitleY));
+            TMP_Text brand = MainMenuWidgets.CreateAnchoredText(
+                bar, "Brand", 24f, new Vector2(0f, 0f), new Vector2(0.45f, 1f),
+                new Vector2(24f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft);
+            brand.text = "오늘도 평화로운 전쟁 · 전선 연대기";
 
-            RegisterDifficultyButton(frontline, NormalDifficultyId, DifficultyNormalName, NormalDifficultyLabel, -DifficultySpacing);
-            RegisterDifficultyButton(frontline, ChallengeDifficultyId, DifficultyChallengeName, ChallengeDifficultyLabel, 0f);
-            RegisterDifficultyButton(frontline, NightmareDifficultyId, DifficultyNightmareName, NightmareDifficultyLabel, DifficultySpacing);
+            Button loreButton = MainMenuWidgets.CreateAnchoredButton(
+                bar, LoreButtonName, LoreButtonLabel, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-430f, -18f), new Vector2(-320f, 18f), 16f, ButtonColor, ButtonLabelName);
+            loreButton.onClick.AddListener(() => LoreRequested?.Invoke());
 
-            _deployButton = MainMenuWidgets.FindOrCreateButton(
-                frontline, DeployButtonName, DeployButtonLabel, new Vector2(DeployWidth, DeployHeight),
-                new Vector2(0f, DeployY), ButtonFontSize, DeployButtonColor, ButtonLabelName);
-            _deployButton.onClick.AddListener(HandleDeployClicked);
+            _pointsText = MainMenuWidgets.CreateAnchoredText(
+                bar, PointsName, 18f, new Vector2(1f, 0f), new Vector2(1f, 1f),
+                new Vector2(-310f, 0f), new Vector2(-130f, 0f), TextAlignmentOptions.Center,
+                new Color32(245, 206, 110, 255), false);
+
+            Button titleButton = MainMenuWidgets.CreateAnchoredButton(
+                bar, TitleButtonName, TitleButtonLabel, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-120f, -18f), new Vector2(-20f, 18f), 16f, ButtonColor, ButtonLabelName);
+            titleButton.onClick.AddListener(() => TitleRequested?.Invoke());
         }
 
-        private void BuildSummaryPanel(
-            Transform content,
-            LobbyTab tab,
-            string panelName,
-            string summaryName,
-            out TMP_Text summaryText)
+        private void BuildTabBar(Transform panel)
         {
-            Transform subPanel = MainMenuWidgets.FindOrCreateFullPanel(content, panelName, PanelTintColor);
-            _tabPanels[tab] = subPanel.gameObject;
-            summaryText = MainMenuWidgets.FindOrCreateText(
-                subPanel, summaryName, SummaryFontSize, new Vector2(SummaryWidth, SummaryHeight), Vector2.zero);
+            RectTransform bar = MainMenuWidgets.CreateRectBox(
+                panel, TabBarName, new Vector2(0f, 1f), new Vector2(1f, 1f),
+                new Vector2(20f, -104f), new Vector2(-20f, -62f), CardColor);
+
+            RegisterTabButton(bar, LobbyTab.Frontline, TabFrontlineName, FrontlineTabLabel, 0f, 0.25f);
+            RegisterTabButton(bar, LobbyTab.Squad, TabSquadName, SquadTabLabel, 0.25f, 0.50f);
+            RegisterTabButton(bar, LobbyTab.Sanctum, TabSanctumName, SanctumTabLabel, 0.50f, 0.75f);
+            RegisterTabButton(bar, LobbyTab.Records, TabRecordsName, RecordsTabLabel, 0.75f, 1.0f);
         }
 
-        private void RegisterDifficultyButton(
-            Transform parent,
-            string difficultyId,
-            string objectName,
-            string label,
-            float offsetX)
+        private void RegisterTabButton(Transform parent, LobbyTab tab, string name, string label, float minX, float maxX)
         {
-            Button button = MainMenuWidgets.FindOrCreateButton(
-                parent, objectName, label, new Vector2(DifficultyBtnWidth, DifficultyBtnHeight),
-                new Vector2(offsetX, DifficultyY), ButtonFontSize, ButtonColor, ButtonLabelName);
-            button.onClick.AddListener(() => SelectDifficulty(difficultyId));
-            _difficultyButtons[difficultyId] = button;
-        }
-
-        private void RegisterTabButton(
-            Transform parent,
-            LobbyTab tab,
-            string objectName,
-            string label,
-            float offsetX)
-        {
-            Button button = MainMenuWidgets.FindOrCreateButton(
-                parent, objectName, label, new Vector2(TabWidth, TabHeight),
-                new Vector2(offsetX, TabY), ButtonFontSize, ButtonColor, ButtonLabelName);
+            Button button = MainMenuWidgets.CreateAnchoredButton(
+                parent, name, label, new Vector2(minX, 0.08f), new Vector2(maxX, 0.92f),
+                new Vector2(4f, 0f), new Vector2(-4f, 0f), 18f, ButtonColor, ButtonLabelName);
             button.onClick.AddListener(() => SelectTab(tab));
             _tabButtons[tab] = button;
+        }
+
+        private void BuildFrontlinePanel(Transform content)
+        {
+            RectTransform panel = MainMenuWidgets.CreateRectBox(
+                content, FrontlinePanelName, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            _tabPanels[LobbyTab.Frontline] = panel.gameObject;
+
+            RectTransform banner = MainMenuWidgets.CreateRectBox(
+                panel, "HeroBanner", new Vector2(0f, 0.58f), new Vector2(1f, 0.98f),
+                Vector2.zero, Vector2.zero, CardColor);
+
+            _stageTitleText = MainMenuWidgets.CreateAnchoredText(
+                banner, StageTitleName, 32f, new Vector2(0f, 0.55f), new Vector2(0.7f, 0.92f),
+                new Vector2(24f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft);
+
+            _stageGoalText = MainMenuWidgets.CreateAnchoredText(
+                banner, StageGoalName, 18f, new Vector2(0f, 0.25f), new Vector2(0.75f, 0.55f),
+                new Vector2(24f, 0f), Vector2.zero, TextAlignmentOptions.TopLeft, MutedTextColor, true);
+
+            Button deploy = MainMenuWidgets.CreateAnchoredButton(
+                banner, DeployButtonName, DeployButtonLabel, new Vector2(0f, 0.06f), new Vector2(0f, 0.24f),
+                new Vector2(24f, 0f), new Vector2(180f, 0f), 18f, GoldButtonColor, ButtonLabelName);
+            deploy.onClick.AddListener(() => BattleRequested?.Invoke(SelectedStageId, SelectedDifficultyId));
+
+            Button briefing = MainMenuWidgets.CreateAnchoredButton(
+                banner, BriefingButtonName, BriefingButtonLabel, new Vector2(0f, 0.06f), new Vector2(0f, 0.24f),
+                new Vector2(194f, 0f), new Vector2(340f, 0f), 16f, ButtonColor, ButtonLabelName);
+            briefing.onClick.AddListener(() => BriefingRequested?.Invoke(SelectedStageId));
+
+            // 5 Investigation Clue badges
+            RectTransform cluesRow = MainMenuWidgets.CreateRectBox(
+                panel, "CluesRow", new Vector2(0f, 0.45f), new Vector2(1f, 0.56f),
+                Vector2.zero, Vector2.zero, SubCardColor);
+            for (int i = 0; i < MainMenuCatalog.Stages.Length; i++)
+            {
+                StageInfo st = MainMenuCatalog.Stages[i];
+                float step = 1f / MainMenuCatalog.Stages.Length;
+                TMP_Text badge = MainMenuWidgets.CreateAnchoredText(
+                    cluesRow, "Clue_" + st.Id, 14f,
+                    new Vector2(i * step, 0.05f), new Vector2((i + 1) * step, 0.95f),
+                    new Vector2(6f, 0f), new Vector2(-6f, 0f), TextAlignmentOptions.Center, MutedTextColor, false);
+                _clueBadges[st.Id] = badge;
+            }
+
+            // Difficulty row
+            RectTransform diffRow = MainMenuWidgets.CreateRectBox(
+                panel, DifficultyRowName, new Vector2(0f, 0.33f), new Vector2(1f, 0.43f),
+                Vector2.zero, Vector2.zero, CardColor);
+            for (int i = 0; i < MainMenuCatalog.Difficulties.Length; i++)
+            {
+                DifficultyInfo diff = MainMenuCatalog.Difficulties[i];
+                float left = 12f + i * 116f;
+                Button btn = MainMenuWidgets.CreateAnchoredButton(
+                    diffRow, DifficultyPrefix + diff.Id, diff.DisplayName,
+                    new Vector2(0f, 0.12f), new Vector2(0f, 0.88f),
+                    new Vector2(left, 0f), new Vector2(left + 106f, 0f), 16f, ButtonColor, ButtonLabelName);
+                string capturedId = diff.Id;
+                btn.onClick.AddListener(() => SelectDifficulty(capturedId));
+                _difficultyButtons[diff.Id] = btn;
+            }
+
+            _difficultyDescText = MainMenuWidgets.CreateAnchoredText(
+                diffRow, DifficultyDescName, 16f, new Vector2(0f, 0f), new Vector2(1f, 1f),
+                new Vector2(370f, 0f), new Vector2(-16f, 0f), TextAlignmentOptions.MidlineLeft, MutedTextColor, false);
+
+            // 5 Stage Map Cards
+            RectTransform stageList = MainMenuWidgets.CreateRectBox(
+                panel, StageListName, new Vector2(0f, 0.02f), new Vector2(1f, 0.31f),
+                Vector2.zero, Vector2.zero);
+            for (int i = 0; i < MainMenuCatalog.Stages.Length; i++)
+            {
+                StageInfo st = MainMenuCatalog.Stages[i];
+                float step = 1f / MainMenuCatalog.Stages.Length;
+                Button card = MainMenuWidgets.CreateAnchoredButton(
+                    stageList, StageCardPrefix + st.Id, $"STAGE 0{st.Id}\n{st.Name}",
+                    new Vector2(i * step, 0.04f), new Vector2((i + 1) * step, 0.96f),
+                    new Vector2(4f, 0f), new Vector2(-4f, 0f), 16f, CardColor, ButtonLabelName);
+                int capturedStageId = st.Id;
+                card.onClick.AddListener(() => SelectStage(capturedStageId));
+                _stageButtons[st.Id] = card;
+            }
+        }
+
+        private void BuildSquadPanel(Transform content)
+        {
+            RectTransform panel = MainMenuWidgets.CreateRectBox(
+                content, SquadPanelName, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            _tabPanels[LobbyTab.Squad] = panel.gameObject;
+
+            RectTransform heroList = MainMenuWidgets.CreateRectBox(
+                panel, HeroListName, new Vector2(0f, 0.42f), new Vector2(0.38f, 0.98f),
+                Vector2.zero, new Vector2(-6f, 0f), CardColor);
+            for (int i = 0; i < MainMenuCatalog.Heroes.Length; i++)
+            {
+                HeroInfo hero = MainMenuCatalog.Heroes[i];
+                float row = 1f - (i + 1) * 0.24f;
+                Button btn = MainMenuWidgets.CreateAnchoredButton(
+                    heroList, HeroCardPrefix + hero.Id, hero.Name,
+                    new Vector2(0.04f, row), new Vector2(0.96f, row + 0.21f),
+                    Vector2.zero, Vector2.zero, 17f, SubCardColor, ButtonLabelName);
+                string capturedHeroId = hero.Id;
+                btn.onClick.AddListener(() => SelectHero(capturedHeroId));
+                _heroButtons[hero.Id] = btn;
+            }
+
+            RectTransform detail = MainMenuWidgets.CreateRectBox(
+                panel, HeroDetailName, new Vector2(0.39f, 0.42f), new Vector2(1f, 0.98f),
+                new Vector2(6f, 0f), Vector2.zero, CardColor);
+
+            _heroDetailTitle = MainMenuWidgets.CreateAnchoredText(
+                detail, "HeroTitle", 24f, new Vector2(0f, 0.78f), new Vector2(1f, 0.96f),
+                new Vector2(20f, 0f), new Vector2(-20f, 0f), TextAlignmentOptions.MidlineLeft);
+
+            _heroDetailBody = MainMenuWidgets.CreateAnchoredText(
+                detail, "HeroBody", 16f, new Vector2(0f, 0.22f), new Vector2(1f, 0.76f),
+                new Vector2(20f, 0f), new Vector2(-20f, 0f), TextAlignmentOptions.TopLeft, MutedTextColor, true);
+
+            _heroRelicButton = MainMenuWidgets.CreateAnchoredButton(
+                detail, HeroRelicButtonName, "전용 장비 연마 +1",
+                new Vector2(0f, 0.04f), new Vector2(0.48f, 0.20f),
+                new Vector2(20f, 0f), new Vector2(-6f, 0f), 15f, GoldButtonColor, ButtonLabelName);
+            _heroRelicButton.onClick.AddListener(() => HeroRelicUpgradeRequested?.Invoke(SelectedHeroId));
+
+            _heroEquipButton = MainMenuWidgets.CreateAnchoredButton(
+                detail, HeroEquipButtonName, "편성하기",
+                new Vector2(0.52f, 0.04f), new Vector2(1f, 0.20f),
+                new Vector2(6f, 0f), new Vector2(-20f, 0f), 15f, ActiveColor, ButtonLabelName);
+            _heroEquipButton.onClick.AddListener(() => HeroEquipRequested?.Invoke(SelectedHeroId));
+
+            RectTransform deckSection = MainMenuWidgets.CreateRectBox(
+                panel, "DeckSection", new Vector2(0f, 0.02f), new Vector2(1f, 0.40f),
+                Vector2.zero, Vector2.zero, CardColor);
+
+            TMP_Text deckHeader = MainMenuWidgets.CreateAnchoredText(
+                deckSection, "DeckHeader", 18f, new Vector2(0f, 0.76f), new Vector2(0.7f, 0.96f),
+                new Vector2(18f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft);
+            deckHeader.text = "병종 카드 순서 편성 (전투 하단 1~4번 슬롯)";
+
+            Button resetBtn = MainMenuWidgets.CreateAnchoredButton(
+                deckSection, DeckResetButtonName, DeckResetButtonLabel,
+                new Vector2(1f, 0.78f), new Vector2(1f, 0.95f),
+                new Vector2(-130f, 0f), new Vector2(-16f, 0f), 15f, ButtonColor, ButtonLabelName);
+            resetBtn.onClick.AddListener(() => DeckResetRequested?.Invoke());
+
+            _deckRow = MainMenuWidgets.CreateRectBox(
+                deckSection, DeckRowName, new Vector2(0f, 0.05f), new Vector2(1f, 0.74f),
+                new Vector2(12f, 0f), new Vector2(-12f, 0f));
+        }
+
+        private void BuildSanctumPanel(Transform content)
+        {
+            RectTransform panel = MainMenuWidgets.CreateRectBox(
+                content, SanctumPanelName, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            _tabPanels[LobbyTab.Sanctum] = panel.gameObject;
+
+            RectTransform filterRow = MainMenuWidgets.CreateRectBox(
+                panel, SanctumFilterRowName, new Vector2(0f, 0.87f), new Vector2(1f, 0.98f),
+                Vector2.zero, Vector2.zero, CardColor);
+
+            (SanctumCategory cat, string label)[] filters =
+            {
+                (SanctumCategory.All, "전체 보기"),
+                (SanctumCategory.Skill, "성소 스킬"),
+                (SanctumCategory.Unit, "병종 모집"),
+                (SanctumCategory.Hero, "영웅 영입"),
+                (SanctumCategory.Upgrade, "영구 강화")
+            };
+
+            for (int i = 0; i < filters.Length; i++)
+            {
+                SanctumCategory cat = filters[i].cat;
+                float left = 12f + i * 140f;
+                Button btn = MainMenuWidgets.CreateAnchoredButton(
+                    filterRow, SanctumFilterPrefix + cat, filters[i].label,
+                    new Vector2(0f, 0.12f), new Vector2(0f, 0.88f),
+                    new Vector2(left, 0f), new Vector2(left + 130f, 0f), 15f, ButtonColor, ButtonLabelName);
+                btn.onClick.AddListener(() => SelectSanctumCategory(cat));
+                _sanctumFilterButtons[cat] = btn;
+            }
+
+            MainMenuWidgets.CreateVerticalScrollView(
+                panel, SanctumListName, new Vector2(0f, 0.02f), new Vector2(1f, 0.85f),
+                Vector2.zero, Vector2.zero, 8f, out _sanctumContent);
+        }
+
+        private void BuildRecordsPanel(Transform content)
+        {
+            RectTransform panel = MainMenuWidgets.CreateRectBox(
+                content, RecordsPanelName, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            _tabPanels[LobbyTab.Records] = panel.gameObject;
+
+            RectTransform journalBanner = MainMenuWidgets.CreateRectBox(
+                panel, "JournalBanner", new Vector2(0f, 0.78f), new Vector2(1f, 0.98f),
+                Vector2.zero, Vector2.zero, ActiveColor);
+
+            TMP_Text jTitle = MainMenuWidgets.CreateAnchoredText(
+                journalBanner, "JournalTitle", 22f, new Vector2(0f, 0.45f), new Vector2(0.72f, 0.90f),
+                new Vector2(20f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft);
+            jTitle.text = "전쟁 연대기와 인물 기록";
+
+            TMP_Text jDesc = MainMenuWidgets.CreateAnchoredText(
+                journalBanner, "JournalDesc", 15f, new Vector2(0f, 0.10f), new Vector2(0.72f, 0.45f),
+                new Vector2(20f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft, MutedTextColor);
+            jDesc.text = "이리스의 전투 기록과 베라 · 브루노 9호의 추가 기록을 읽을 수 있습니다.";
+
+            Button journalButton = MainMenuWidgets.CreateAnchoredButton(
+                journalBanner, JournalButtonName, JournalButtonLabel,
+                new Vector2(1f, 0.20f), new Vector2(1f, 0.80f),
+                new Vector2(-230f, 0f), new Vector2(-20f, 0f), 16f, GoldButtonColor, ButtonLabelName);
+            journalButton.onClick.AddListener(() => JournalRequested?.Invoke());
+
+            RectTransform filterRow = MainMenuWidgets.CreateRectBox(
+                panel, QuestFilterRowName, new Vector2(0f, 0.65f), new Vector2(1f, 0.76f),
+                Vector2.zero, Vector2.zero, CardColor);
+
+            (QuestCategory cat, string label)[] qFilters =
+            {
+                (QuestCategory.All, "전체"),
+                (QuestCategory.Battle, "전투·진행"),
+                (QuestCategory.Hunt, "적군 사냥"),
+                (QuestCategory.Tactic, "전술·수레"),
+                (QuestCategory.Challenge, "고난도·별")
+            };
+
+            for (int i = 0; i < qFilters.Length; i++)
+            {
+                QuestCategory cat = qFilters[i].cat;
+                float left = 10f + i * 110f;
+                Button btn = MainMenuWidgets.CreateAnchoredButton(
+                    filterRow, QuestFilterPrefix + cat, qFilters[i].label,
+                    new Vector2(0f, 0.14f), new Vector2(0f, 0.86f),
+                    new Vector2(left, 0f), new Vector2(left + 102f, 0f), 14f, ButtonColor, ButtonLabelName);
+                btn.onClick.AddListener(() => SelectQuestCategory(cat));
+                _questFilterButtons[cat] = btn;
+            }
+
+            _statsText = MainMenuWidgets.CreateAnchoredText(
+                filterRow, StatsName, 14f, new Vector2(0f, 0f), new Vector2(1f, 1f),
+                new Vector2(565f, 0f), new Vector2(-180f, 0f), TextAlignmentOptions.MidlineRight, MutedTextColor, false);
+
+            Button claimAllButton = MainMenuWidgets.CreateAnchoredButton(
+                filterRow, ClaimAllButtonName, ClaimAllButtonLabel,
+                new Vector2(1f, 0.14f), new Vector2(1f, 0.86f),
+                new Vector2(-170f, 0f), new Vector2(-12f, 0f), 14f, GoldButtonColor, ButtonLabelName);
+            claimAllButton.onClick.AddListener(() => QuestClaimAllRequested?.Invoke());
+
+            MainMenuWidgets.CreateVerticalScrollView(
+                panel, QuestListName, new Vector2(0f, 0.02f), new Vector2(1f, 0.63f),
+                Vector2.zero, Vector2.zero, 8f, out _questContent);
+        }
+
+        private void BuildBottomBar(Transform panel)
+        {
+            RectTransform bar = MainMenuWidgets.CreateRectBox(
+                panel, BottomBarName, new Vector2(0f, 0f), new Vector2(1f, 0f),
+                Vector2.zero, new Vector2(0f, 38f), HeaderColor);
+
+            _bottomSummaryText = MainMenuWidgets.CreateAnchoredText(
+                bar, SummaryTextName, 14f, Vector2.zero, Vector2.one,
+                new Vector2(24f, 0f), new Vector2(-24f, 0f), TextAlignmentOptions.MidlineLeft, MutedTextColor, false);
+        }
+
+        private void BuildInfoPopup(Transform panel)
+        {
+            Transform popup = MainMenuWidgets.FindOrCreateFullPanel(panel, InfoPopupName, new Color32(8, 12, 16, 220));
+            _infoPopup = popup.gameObject;
+
+            RectTransform box = MainMenuWidgets.CreateRectBox(
+                popup, "Box", new Vector2(0.18f, 0.16f), new Vector2(0.82f, 0.84f),
+                Vector2.zero, Vector2.zero, CardColor);
+
+            _infoPopupTitle = MainMenuWidgets.CreateAnchoredText(
+                box, InfoPopupTitleName, 26f, new Vector2(0f, 0.82f), new Vector2(1f, 0.96f),
+                new Vector2(24f, 0f), new Vector2(-24f, 0f), TextAlignmentOptions.MidlineLeft);
+
+            _infoPopupBody = MainMenuWidgets.CreateAnchoredText(
+                box, InfoPopupBodyName, 18f, new Vector2(0f, 0.18f), new Vector2(1f, 0.80f),
+                new Vector2(24f, 0f), new Vector2(-24f, 0f), TextAlignmentOptions.TopLeft, MutedTextColor, true);
+
+            Button closeBtn = MainMenuWidgets.CreateAnchoredButton(
+                box, InfoPopupCloseName, CloseButtonLabel,
+                new Vector2(0.5f, 0.04f), new Vector2(0.5f, 0.16f),
+                new Vector2(-90f, 0f), new Vector2(90f, 0f), 17f, ButtonColor, ButtonLabelName);
+            closeBtn.onClick.AddListener(HideInfoPopup);
+
+            _infoPopup.SetActive(false);
+        }
+
+        private void RefreshFrontline()
+        {
+            StageInfo stage = MainMenuCatalog.FindStage(SelectedStageId);
+            DifficultyInfo diff = MainMenuCatalog.FindDifficulty(SelectedDifficultyId);
+            _stageTitleText.text = $"STAGE 0{stage.Id} / 05 · {stage.Name}";
+            _stageGoalText.text = $"{stage.Goal}\n적 거점: {stage.EnemyBase}";
+
+            int clearedCount = MainMenuCatalog.CountClearedStages(_progress, diff.Id);
+            int totalStars = MainMenuCatalog.CountTotalStars(_progress);
+            _difficultyDescText.text = $"{diff.Summary} | 별 {totalStars}/45 · {clearedCount}/5 클리어";
+
+            foreach (KeyValuePair<string, Button> pair in _difficultyButtons)
+            {
+                if (pair.Value != null && pair.Value.TryGetComponent(out Image img))
+                {
+                    img.color = pair.Key == SelectedDifficultyId ? ActiveColor : ButtonColor;
+                }
+            }
+
+            foreach (KeyValuePair<int, Button> pair in _stageButtons)
+            {
+                StageInfo s = MainMenuCatalog.FindStage(pair.Key);
+                StageClear clear = _progress?.FindStage(SelectedDifficultyId, pair.Key);
+                string status = clear != null && clear.Cleared ? $"클리어 ★{clear.BestStars}" : "미완료";
+                SetButtonLabel(pair.Value, $"STAGE 0{s.Id} · {status}\n{s.Name}");
+                if (pair.Value.TryGetComponent(out Image img))
+                {
+                    img.color = pair.Key == SelectedStageId ? ActiveColor : CardColor;
+                }
+            }
+
+            foreach (KeyValuePair<int, TMP_Text> pair in _clueBadges)
+            {
+                StageInfo s = MainMenuCatalog.FindStage(pair.Key);
+                StageClear normalClear = _progress?.FindStage("normal", pair.Key);
+                bool done = normalClear != null && normalClear.Cleared;
+                pair.Value.text = (done ? "[완료] " : "[단서] ") + s.ClueShort;
+                pair.Value.color = done ? new Color32(140, 235, 170, 255) : MutedTextColor;
+            }
+        }
+
+        private void RefreshSquad()
+        {
+            HeroInfo hero = MainMenuCatalog.FindHero(SelectedHeroId);
+            bool unlocked = MainMenuCatalog.IsHeroUnlocked(_progress, hero.Id);
+            string equippedId = MainMenuCatalog.GetEquippedHeroId(_progress);
+            bool isEquipped = equippedId == hero.Id;
+            int relicLv = MainMenuCatalog.GetHeroRelicLevel(_progress, hero.Id);
+
+            foreach (KeyValuePair<string, Button> pair in _heroButtons)
+            {
+                HeroInfo h = MainMenuCatalog.FindHero(pair.Key);
+                bool hUnlocked = MainMenuCatalog.IsHeroUnlocked(_progress, h.Id);
+                string tag = equippedId == h.Id ? "[편성] " : (hUnlocked ? "[보유] " : $"[{h.UnlockCost}P] ");
+                SetButtonLabel(pair.Value, tag + h.Name);
+                if (pair.Value.TryGetComponent(out Image img))
+                {
+                    img.color = pair.Key == SelectedHeroId ? ActiveColor : SubCardColor;
+                }
+            }
+
+            _heroDetailTitle.text = $"{hero.Name} · {hero.FactionTitle}";
+            _heroDetailBody.text =
+                $"스킬: {hero.SkillName}\n{hero.SkillSummary}\n\n" +
+                $"전용 장비: 「{hero.RelicName}」 (Lv.{relicLv}/{MainMenuCatalog.MaxRelicLevel})\n{hero.RelicDesc}";
+
+            if (!unlocked)
+            {
+                _heroRelicButton.interactable = false;
+                SetButtonLabel(_heroRelicButton, $"영입 필요 ({hero.UnlockCost} P)");
+                _heroEquipButton.interactable = true;
+                SetButtonLabel(_heroEquipButton, $"영입 · {hero.UnlockCost} P");
+            }
+            else
+            {
+                bool canUpgradeRelic = relicLv < MainMenuCatalog.MaxRelicLevel;
+                _heroRelicButton.interactable = canUpgradeRelic;
+                int relicCost = MainMenuCatalog.GetRelicUpgradeCost(hero, relicLv);
+                SetButtonLabel(_heroRelicButton, canUpgradeRelic ? $"연마 +1 ({relicCost} P)" : "연마 최대");
+
+                _heroEquipButton.interactable = !isEquipped;
+                SetButtonLabel(_heroEquipButton, isEquipped ? "편성 중" : "편성하기");
+            }
+
+            MainMenuWidgets.ClearChildren(_deckRow);
+            List<string> deck = MainMenuCatalog.GetDeckOrder(_progress);
+            for (int i = 0; i < deck.Count; i++)
+            {
+                AllyUnitInfo unit = MainMenuCatalog.FindUnit(deck[i]);
+                bool unitUnlocked = MainMenuCatalog.IsUnitUnlocked(_progress, unit.Id);
+                float step = 1f / deck.Count;
+                RectTransform slot = MainMenuWidgets.CreateRectBox(
+                    _deckRow, "Slot_" + unit.Id,
+                    new Vector2(i * step, 0.04f), new Vector2((i + 1) * step, 0.96f),
+                    new Vector2(4f, 0f), new Vector2(-4f, 0f), SubCardColor);
+
+                TMP_Text slotTitle = MainMenuWidgets.CreateAnchoredText(
+                    slot, "Title", 16f, new Vector2(0f, 0.42f), new Vector2(1f, 0.94f),
+                    new Vector2(8f, 0f), new Vector2(-8f, 0f), TextAlignmentOptions.Center,
+                    unitUnlocked ? Color.white : MutedTextColor, true);
+                slotTitle.text = $"슬롯 {i + 1}\n{unit.Name}\n({unit.Role}{(unitUnlocked ? "" : $" · {unit.UnlockCost}P")})";
+
+                if (i > 0)
+                {
+                    Button leftBtn = MainMenuWidgets.CreateAnchoredButton(
+                        slot, DeckMoveLeftPrefix + unit.Id, "◀",
+                        new Vector2(0.08f, 0.06f), new Vector2(0.46f, 0.36f),
+                        Vector2.zero, Vector2.zero, 15f, ButtonColor, ButtonLabelName);
+                    string capturedId = unit.Id;
+                    leftBtn.onClick.AddListener(() => DeckMoveRequested?.Invoke(capturedId, -1));
+                }
+
+                if (i < deck.Count - 1)
+                {
+                    Button rightBtn = MainMenuWidgets.CreateAnchoredButton(
+                        slot, DeckMoveRightPrefix + unit.Id, "▶",
+                        new Vector2(0.54f, 0.06f), new Vector2(0.92f, 0.36f),
+                        Vector2.zero, Vector2.zero, 15f, ButtonColor, ButtonLabelName);
+                    string capturedId = unit.Id;
+                    rightBtn.onClick.AddListener(() => DeckMoveRequested?.Invoke(capturedId, 1));
+                }
+            }
+        }
+
+        private void RefreshSanctum()
+        {
+            foreach (KeyValuePair<SanctumCategory, Button> pair in _sanctumFilterButtons)
+            {
+                if (pair.Value != null && pair.Value.TryGetComponent(out Image img))
+                {
+                    img.color = pair.Key == ActiveSanctumCategory ? ActiveColor : ButtonColor;
+                }
+            }
+
+            MainMenuWidgets.ClearChildren(_sanctumContent);
+            int points = _progress != null ? _progress.Points : 0;
+
+            for (int i = 0; i < MainMenuCatalog.SanctumItems.Length; i++)
+            {
+                SanctumItemInfo item = MainMenuCatalog.SanctumItems[i];
+                if (ActiveSanctumCategory != SanctumCategory.All && item.Category != ActiveSanctumCategory)
+                {
+                    continue;
+                }
+
+                RectTransform row = MainMenuWidgets.CreateRectBox(
+                    _sanctumContent, "Item_" + item.Id, Vector2.zero, Vector2.one,
+                    Vector2.zero, new Vector2(0f, 64f), SubCardColor);
+                LayoutElement layout = row.gameObject.AddComponent<LayoutElement>();
+                layout.preferredHeight = 64f;
+
+                (bool ownedOrMax, int cost, string buttonText) = DescribeSanctumState(item);
+
+                TMP_Text info = MainMenuWidgets.CreateAnchoredText(
+                    row, "Info", 16f, new Vector2(0f, 0f), new Vector2(0.74f, 1f),
+                    new Vector2(16f, 4f), new Vector2(-8f, -4f), TextAlignmentOptions.MidlineLeft, Color.white, true);
+                info.text = $"{item.Name}\n<size=13><color=#C8DDD2>{item.Description}</color></size>";
+
+                Button buyBtn = MainMenuWidgets.CreateAnchoredButton(
+                    row, SanctumBuyPrefix + item.Id, buttonText,
+                    new Vector2(0.75f, 0.16f), new Vector2(0.98f, 0.84f),
+                    Vector2.zero, Vector2.zero, 15f,
+                    ownedOrMax ? ClueDoneColor : GoldButtonColor, ButtonLabelName);
+                buyBtn.interactable = !ownedOrMax && points >= cost;
+                string capturedId = item.Id;
+                buyBtn.onClick.AddListener(() => ShopPurchaseRequested?.Invoke(capturedId));
+            }
+        }
+
+        private (bool ownedOrMax, int cost, string label) DescribeSanctumState(SanctumItemInfo item)
+        {
+            switch (item.Category)
+            {
+                case SanctumCategory.Skill:
+                    bool hasSkill = MainMenuCatalog.IsSkillUnlocked(_progress, item.UnitOrHeroId);
+                    return (hasSkill, item.BaseCost, hasSkill ? "보유 중" : $"해금 · {item.BaseCost} P");
+                case SanctumCategory.Unit:
+                    bool hasUnit = MainMenuCatalog.IsUnitUnlocked(_progress, item.UnitOrHeroId);
+                    return (hasUnit, item.BaseCost, hasUnit ? "보유 중" : $"영입 · {item.BaseCost} P");
+                case SanctumCategory.Hero:
+                    bool hasHero = MainMenuCatalog.IsHeroUnlocked(_progress, item.UnitOrHeroId);
+                    return (hasHero, item.BaseCost, hasHero ? "보유 중" : $"영입 · {item.BaseCost} P");
+                default:
+                    int lv = _progress != null ? _progress.GetUpgradeLevel(item.Id) : 0;
+                    if (lv >= item.MaxLevel)
+                    {
+                        return (true, 0, $"최대 Lv.{lv}");
+                    }
+
+                    int cost = MainMenuCatalog.GetUpgradeCost(item.BaseCost, lv);
+                    return (false, cost, $"강화 Lv.{lv}/{item.MaxLevel} ({cost} P)");
+            }
+        }
+
+        private void RefreshRecords()
+        {
+            int kills = _progress?.Stats != null ? _progress.Stats.Kills : 0;
+            int wins = _progress?.Stats != null ? _progress.Stats.Wins : 0;
+            int stars = MainMenuCatalog.CountTotalStars(_progress);
+            _statsText.text = $"승리 {wins} · 처치 {kills}기 · 별 {stars}★";
+
+            foreach (KeyValuePair<QuestCategory, Button> pair in _questFilterButtons)
+            {
+                if (pair.Value != null && pair.Value.TryGetComponent(out Image img))
+                {
+                    img.color = pair.Key == ActiveQuestCategory ? ActiveColor : ButtonColor;
+                }
+            }
+
+            MainMenuWidgets.ClearChildren(_questContent);
+
+            for (int i = 0; i < MainMenuCatalog.Quests.Length; i++)
+            {
+                QuestInfo q = MainMenuCatalog.Quests[i];
+                if (ActiveQuestCategory != QuestCategory.All && q.Category != ActiveQuestCategory)
+                {
+                    continue;
+                }
+
+                int current = MainMenuCatalog.EvaluateQuestProgress(_progress, q);
+                int clamped = Math.Min(current, q.Target);
+                bool ready = current >= q.Target;
+                bool claimed = MainMenuCatalog.IsQuestClaimed(_progress, q.Id);
+
+                RectTransform row = MainMenuWidgets.CreateRectBox(
+                    _questContent, "Quest_" + q.Id, Vector2.zero, Vector2.one,
+                    Vector2.zero, new Vector2(0f, 60f), SubCardColor);
+                LayoutElement layout = row.gameObject.AddComponent<LayoutElement>();
+                layout.preferredHeight = 60f;
+
+                TMP_Text info = MainMenuWidgets.CreateAnchoredText(
+                    row, "Info", 15f, new Vector2(0f, 0f), new Vector2(0.75f, 1f),
+                    new Vector2(16f, 4f), new Vector2(-8f, -4f), TextAlignmentOptions.MidlineLeft, Color.white, true);
+                info.text = $"{q.Title} ({clamped}/{q.Target})\n<size=13><color=#C8DDD2>{q.Description}</color></size>";
+
+                string btnText = claimed ? "수령 완료" : $"+{q.Reward} P 받기";
+                Button claimBtn = MainMenuWidgets.CreateAnchoredButton(
+                    row, QuestClaimPrefix + q.Id, btnText,
+                    new Vector2(0.76f, 0.16f), new Vector2(0.98f, 0.84f),
+                    Vector2.zero, Vector2.zero, 15f,
+                    claimed ? ClueDoneColor : (ready ? GoldButtonColor : ButtonColor), ButtonLabelName);
+                claimBtn.interactable = ready && !claimed;
+                string capturedId = q.Id;
+                claimBtn.onClick.AddListener(() => QuestClaimRequested?.Invoke(capturedId));
+            }
+        }
+
+        private void RefreshBottomBar()
+        {
+            int cleared = MainMenuCatalog.CountClearedStages(_progress);
+            HeroInfo hero = MainMenuCatalog.FindHero(MainMenuCatalog.GetEquippedHeroId(_progress));
+            List<string> deck = MainMenuCatalog.GetDeckOrder(_progress);
+            string[] names = new string[deck.Count];
+            for (int i = 0; i < deck.Count; i++)
+            {
+                names[i] = MainMenuCatalog.FindUnit(deck[i]).Name;
+            }
+
+            _bottomSummaryText.text =
+                $"전쟁 연대기 {cleared}/5   |   출격 병종: {string.Join(" → ", names)}   |   현현 영웅: {hero.Name}";
+        }
+
+        private static void SetButtonLabel(Button button, string text)
+        {
+            if (button == null)
+            {
+                return;
+            }
+
+            Transform labelTransform = button.transform.Find(ButtonLabelName);
+            if (labelTransform != null && labelTransform.TryGetComponent(out TMP_Text label))
+            {
+                label.text = text;
+            }
         }
     }
 }
