@@ -1,0 +1,162 @@
+using System.Collections;
+using DefenceGame.Core;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+namespace DefenceGame.UI
+{
+    /// <summary>공용 전투 HUD의 입력을 일시정지 메뉴와 전선 출격 로비에 연결한다.</summary>
+    public sealed class BattlePauseNavigation : MonoBehaviour
+    {
+        private readonly BackRouter _back = new BackRouter();
+        private BattleHeaderView _header;
+        private PauseModalView _pause;
+        private QuitConfirmView _confirm;
+        private CanvasGroup _pauseGroup;
+        private CanvasGroup _hudInput;
+        private BattlePauseFlow _pauseFlow;
+        private SceneFlow _flow;
+        private BattleState _state;
+        private ProgressData _progress;
+        private MainMenuFlow _menu;
+        private string _stageId;
+        private string _difficultyId;
+        private bool _loading;
+
+        public static void Attach(BattleHeaderView header, BattleState state, BattleClock clock,
+            SceneFlow flow, ProgressData progress, string stageId, string difficultyId)
+        {
+            var layer = MainMenuWidgets.CreateRectBox(header.transform, "BattleMenus",
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var nav = layer.gameObject.AddComponent<BattlePauseNavigation>();
+            nav._header = header;
+            nav._hudInput = header.GetComponent<CanvasGroup>();
+            if (nav._hudInput == null)
+                nav._hudInput = header.gameObject.AddComponent<CanvasGroup>();
+            layer.gameObject.AddComponent<CanvasGroup>().ignoreParentGroups = true;
+            nav._flow = flow;
+            nav._state = state;
+            nav._progress = progress;
+            nav._stageId = stageId;
+            nav._difficultyId = difficultyId;
+            nav._pause = nav.AddView<PauseModalView>("PauseMenu");
+            nav._pauseGroup = nav._pause.gameObject.AddComponent<CanvasGroup>();
+            nav._confirm = nav.AddView<QuitConfirmView>("QuitConfirm");
+            nav._pause.Bind(state, clock, nav._back, header.SanctuaryCrest);
+            nav._confirm.Bind(nav._back, header.SanctuaryCrest);
+            nav._pauseFlow = new BattlePauseFlow(nav._pause, nav._confirm, state, flow);
+            header.PauseRequested += nav.OpenPause;
+            nav._pause.Opened += nav.BlockHudInput;
+            nav._pause.Resumed += nav.RestoreHudInput;
+            state.Finished += nav.OnFinished;
+            nav._pauseFlow.RetryRequested += nav.ReloadBattle;
+            nav._pause.QuitRequested += nav.HidePauseForConfirmation;
+            nav._confirm.Cancelled += nav.RestorePause;
+            flow.Changed += nav.HandleFlowChanged;
+        }
+
+        private T AddView<T>(string name) where T : Component
+        {
+            var host = MainMenuWidgets.CreateRectBox(transform, name,
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            return host.gameObject.AddComponent<T>();
+        }
+
+        private void OpenPause() => _pause.Open();
+
+        private void BlockHudInput()
+        {
+            _hudInput.interactable = false;
+            _pauseGroup.interactable = false;
+            EventSystem.current?.SetSelectedGameObject(null);
+            StartCoroutine(EnableMenuAfterOpeningInput());
+        }
+
+        // 열기 클릭이나 Submit이 처리되는 프레임에는 새 메뉴가 그 입력을 받지 않는다.
+        private IEnumerator EnableMenuAfterOpeningInput()
+        {
+            yield return null;
+            if (!_pause.IsShown || _confirm.IsShown) yield break;
+            _pauseGroup.interactable = true;
+            _pause.SelectResume();
+        }
+
+        private void RestoreHudInput() => _hudInput.interactable = true;
+
+        private void OnFinished(BattleResult result)
+        {
+            _confirm.Hide();
+            RestoreHudInput();
+        }
+
+        private void HidePauseForConfirmation()
+        {
+            _pauseGroup.alpha = 0f;
+            _pauseGroup.interactable = false;
+            _pauseGroup.blocksRaycasts = false;
+            _confirm.SelectCancel();
+        }
+
+        private void RestorePause()
+        {
+            _pauseGroup.alpha = 1f;
+            _pauseGroup.interactable = true;
+            _pauseGroup.blocksRaycasts = true;
+            _pause.SelectResume();
+        }
+
+        private void Update()
+        {
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                _back.HandleBack();
+        }
+
+        private void HandleFlowChanged(SceneFlowStep previous, SceneFlowStep next)
+        {
+            if (previous != SceneFlowStep.Battle || next != SceneFlowStep.Lobby) return;
+
+            // 전투 HUD의 버튼은 로비에서 키보드 포커스도 받지 않는다.
+            foreach (Transform child in _header.transform)
+                if (child != transform) child.gameObject.SetActive(false);
+            EventSystem.current?.SetSelectedGameObject(null);
+            var title = AddView<TitleView>("Title");
+            var lobby = AddView<LobbyView>("Lobby");
+            _menu = gameObject.AddComponent<MainMenuFlow>();
+            _menu.Bind(_flow, _back, _progress, title, lobby);
+            _menu.BattleStartRequested += HandleSortie;
+        }
+
+        private void HandleSortie(int stageId, string difficultyId)
+        {
+            if (int.TryParse(_stageId, out int currentStage) && stageId == currentStage && difficultyId == _difficultyId)
+                ReloadBattle();
+            else
+                _menu.Lobby.ShowInfoPopup("출격 준비 중", "이 전장과 난이도의 전투 씬은 아직 연결되지 않았습니다.");
+        }
+
+        private void ReloadBattle()
+        {
+            if (_loading) return;
+            _loading = true;
+            SceneManager.LoadSceneAsync(gameObject.scene.buildIndex);
+        }
+
+        private void OnDestroy()
+        {
+            if (_header != null) _header.PauseRequested -= OpenPause;
+            if (_flow != null) _flow.Changed -= HandleFlowChanged;
+            if (_menu != null) _menu.BattleStartRequested -= HandleSortie;
+            if (_state != null) _state.Finished -= OnFinished;
+            if (_pause != null)
+            {
+                _pause.Opened -= BlockHudInput;
+                _pause.Resumed -= RestoreHudInput;
+                _pause.QuitRequested -= HidePauseForConfirmation;
+            }
+            if (_confirm != null) _confirm.Cancelled -= RestorePause;
+            _pauseFlow?.Dispose();
+        }
+    }
+}

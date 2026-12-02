@@ -12,11 +12,41 @@ namespace DefenceGame.UI
     {
         public const string ButtonLabelName = "Label";
 
-        private const float ButtonFontSize = 24f;
+        private const float ButtonFontSize = 20f;
+        public static readonly Color Ink = new Color32(52, 42, 30, 255);
+        public static readonly Color Gold = new Color32(232, 184, 94, 255);
+        public static readonly Color Paper = new Color32(245, 234, 208, 255);
+        public static readonly Color Rust = new Color32(143, 61, 43, 255);
 
-        private static readonly Color BackdropColor = new Color32(0, 0, 0, 170);
-        private static readonly Color ButtonColor = new Color32(58, 52, 40, 255);
-        private static readonly Color LabelColor = Color.white;
+        private static readonly Color Brass = new Color32(168, 133, 77, 255);
+        private static readonly Color Teal = new Color32(26, 62, 57, 255);
+        private static readonly Color BackdropColor = new Color32(9, 22, 21, 152);
+        private static readonly Color ButtonColor = new Color32(238, 227, 201, 255);
+
+        public static Image AddCard(Transform panel, Vector2 size)
+        {
+            var center = new Vector2(.5f, .5f);
+            var top = new Vector2(.5f, 1f);
+            var frame = MainMenuWidgets.CreateRectBox(panel, "Card", center, center,
+                -size / 2, size / 2, Brass);
+            frame.SetAsFirstSibling();
+            var shadow = frame.gameObject.AddComponent<Shadow>();
+            shadow.effectColor = new Color32(19, 29, 25, 112);
+            shadow.effectDistance = new Vector2(0, -5);
+
+            MainMenuWidgets.CreateRectBox(frame, "Paper", Vector2.zero, Vector2.one,
+                new Vector2(2, 2), new Vector2(-2, -2), Paper);
+            MainMenuWidgets.CreateRectBox(frame, "Header", Vector2.up, Vector2.one,
+                new Vector2(2, -79), new Vector2(-2, -2), Teal);
+            MainMenuWidgets.CreateRectBox(frame, "Rule", Vector2.up, Vector2.one,
+                new Vector2(2, -81), new Vector2(-2, -79), Brass);
+            var crest = MainMenuWidgets.CreateRectBox(frame, "Crest", top, top,
+                new Vector2(-26, -28), new Vector2(26, 24)).gameObject.AddComponent<Image>();
+            crest.preserveAspect = true;
+            crest.raycastTarget = false;
+            crest.enabled = false;
+            return crest;
+        }
 
         /// <summary>화면 전체를 덮는 반투명 배경 패널. 레이캐스트를 막아 모달 뒤 입력을 차단한다.</summary>
         public static Transform FindOrCreatePanel(Transform parent, string name)
@@ -58,7 +88,7 @@ namespace DefenceGame.UI
             var text = textObject.GetComponent<TextMeshProUGUI>();
             text.font = UiFont.Korean;
             text.fontSize = fontSize;
-            text.color = LabelColor;
+            text.color = Ink;
             text.alignment = TextAlignmentOptions.Center;
             text.textWrappingMode = TextWrappingModes.NoWrap;
             text.raycastTarget = false;
@@ -66,7 +96,8 @@ namespace DefenceGame.UI
             return text;
         }
 
-        public static Button FindOrCreateButton(Transform parent, string name, string label, Vector2 size, Vector2 position)
+        public static Button FindOrCreateButton(Transform parent, string name, string label, Vector2 size, Vector2 position,
+            Color? fill = null, Color? ink = null)
         {
             Transform existing = parent.Find(name);
             if (existing != null && existing.TryGetComponent(out Button found))
@@ -77,9 +108,15 @@ namespace DefenceGame.UI
             var buttonObject = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
             buttonObject.transform.SetParent(parent, false);
             PlaceCentered((RectTransform)buttonObject.transform, size, position);
-            buttonObject.GetComponent<Image>().color = ButtonColor;
+            var face = buttonObject.GetComponent<Image>();
+            face.color = fill ?? ButtonColor;
+            var edge = buttonObject.AddComponent<Outline>();
+            edge.effectColor = Brass;
+            edge.effectDistance = new Vector2(1, -1);
 
-            FindOrCreateText(buttonObject.transform, ButtonLabelName, label, ButtonFontSize, size, Vector2.zero);
+            var caption = FindOrCreateText(buttonObject.transform, ButtonLabelName, label, ButtonFontSize, size, Vector2.zero);
+            caption.color = ink ?? Ink;
+            if (fill.HasValue) caption.fontStyle = FontStyles.Bold;
             return buttonObject.GetComponent<Button>();
         }
 

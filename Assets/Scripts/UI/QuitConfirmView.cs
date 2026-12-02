@@ -19,16 +19,16 @@ namespace DefenceGame.UI
         public const string CancelName = "Cancel";
         public const string ButtonLabelName = ModalWidgets.ButtonLabelName;
 
-        public const string MessageText = "전투를 포기할까요?\n패배로 기록됩니다.";
-        public const string ConfirmLabel = "포기";
+        public const string MessageText = "전투를 포기할까요?";
+        public const string ConfirmLabel = "포기하고 로비로";
         public const string CancelLabel = "취소";
 
         private const float MessageFontSize = 30f;
         private static readonly Vector2 MessageSize = new Vector2(520f, 100f);
-        private static readonly Vector2 MessagePosition = new Vector2(0f, 50f);
-        private static readonly Vector2 ButtonSize = new Vector2(180f, 56f);
-        private static readonly Vector2 ConfirmPosition = new Vector2(-105f, -70f);
-        private static readonly Vector2 CancelPosition = new Vector2(105f, -70f);
+        private static readonly Vector2 MessagePosition = new Vector2(0f, 80f);
+        private static readonly Vector2 ButtonSize = new Vector2(181f, 49f);
+        private static readonly Vector2 ConfirmPosition = new Vector2(98f, -72f);
+        private static readonly Vector2 CancelPosition = new Vector2(-98f, -72f);
 
         private const string MissingCanvasWarning =
             "QuitConfirmView: 부모 계층에서 Canvas를 찾지 못했습니다. 모달이 화면에 보이지 않을 수 있습니다.";
@@ -36,6 +36,7 @@ namespace DefenceGame.UI
         private BackRouter _router;
         private Func<bool> _cancelBackHandler;
         private GameObject _panel;
+        private Image _crest;
         private Button _confirmButton;
         private Button _cancelButton;
 
@@ -48,10 +49,12 @@ namespace DefenceGame.UI
         public bool IsShown => _panel != null && _panel.activeSelf;
 
         /// <summary>뒤로 가기 라우터에 연결한다. null이면 뒤로 가기를 쓰지 않는다. 열려 있었다면 이벤트 없이 닫는다.</summary>
-        public void Bind(BackRouter router)
+        public void Bind(BackRouter router, Sprite crest = null)
         {
             Hide();
             EnsureView();
+            _crest.sprite = crest;
+            _crest.enabled = crest != null;
             _router = router;
         }
 
@@ -105,6 +108,8 @@ namespace DefenceGame.UI
             Hide();
             _router = null;
         }
+
+        internal void SelectCancel() => _cancelButton.Select();
 
         private void HandleConfirmClicked()
         {
@@ -166,8 +171,13 @@ namespace DefenceGame.UI
 
             Transform panel = ModalWidgets.FindOrCreatePanel(transform, PanelName);
             _panel = panel.gameObject;
-            ModalWidgets.FindOrCreateText(panel, MessageName, MessageText, MessageFontSize, MessageSize, MessagePosition);
-            _confirmButton = ModalWidgets.FindOrCreateButton(panel, ConfirmName, ConfirmLabel, ButtonSize, ConfirmPosition);
+            _crest = ModalWidgets.AddCard(panel, new Vector2(438, 258));
+            ModalWidgets.FindOrCreateText(panel, "Consequence", "이번 전투는 패배로 기록되며 보상은 받지 못합니다.",
+                17f, new Vector2(430, 36), new Vector2(0, 1));
+            var title = ModalWidgets.FindOrCreateText(panel, MessageName, MessageText, MessageFontSize, MessageSize, MessagePosition);
+            title.color = ModalWidgets.Paper;
+            title.fontStyle = TMPro.FontStyles.Bold;
+            _confirmButton = ModalWidgets.FindOrCreateButton(panel, ConfirmName, ConfirmLabel, ButtonSize, ConfirmPosition, ModalWidgets.Rust, Color.white);
             _cancelButton = ModalWidgets.FindOrCreateButton(panel, CancelName, CancelLabel, ButtonSize, CancelPosition);
 
             _confirmButton.onClick.AddListener(HandleConfirmClicked);

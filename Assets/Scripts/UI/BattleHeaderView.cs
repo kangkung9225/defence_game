@@ -1,6 +1,7 @@
 using DefenceGame.Core;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 namespace DefenceGame.UI
 {
@@ -8,9 +9,10 @@ namespace DefenceGame.UI
     {
         [SerializeField] private Text _stage;
         [SerializeField] private Button _speed;
-        [SerializeField] private Sprite _normalSpeed;
-        [SerializeField] private Sprite _fastSpeed;
+        [SerializeField] private TMP_Text _speedLabel;
         [SerializeField] private Button _pause;
+        [SerializeField] private Sprite _sanctuaryCrest;
+        internal Sprite SanctuaryCrest => _sanctuaryCrest;
         [SerializeField] private GameObject _pauseOverlay;
         [SerializeField] private Button _resume;
         [SerializeField] private Text _escortLabel, _escortDetail;
@@ -90,10 +92,13 @@ namespace DefenceGame.UI
                 _lastDebugSecond = -1;
                 panel.SetActive(!panel.activeSelf);
             });
+            RefreshSpeedLabel();
             _speed.onClick.AddListener(ChangeSpeed);
             _pause.onClick.AddListener(Pause);
             _resume.onClick.AddListener(Resume);
         }
+
+        public event System.Action PauseRequested;
 
         private void PositionMarker(RectTransform marker, float worldX)
         {
@@ -117,6 +122,12 @@ namespace DefenceGame.UI
         private void Pause()
         {
             if (_state.IsFinished || _clock.IsPaused) return;
+            if (PauseRequested != null)
+            {
+                PauseRequested.Invoke();
+                return;
+            }
+
             _clock.Pause();
             _pauseOverlay.SetActive(true);
         }
@@ -129,10 +140,17 @@ namespace DefenceGame.UI
 
         private void ChangeSpeed()
         {
-            if (_state.IsFinished) return;
+            if (_state.IsFinished || _clock.IsPaused) return;
             bool fast = _clock.TimeScale <= 1f;
             _clock.SetTimeScale(fast ? 2f : 1f);
-            _speed.image.sprite = fast ? _fastSpeed : _normalSpeed;
+            RefreshSpeedLabel();
+        }
+
+        private void RefreshSpeedLabel()
+        {
+            bool fast = _clock.TimeScale > 1f;
+            _speedLabel.text = fast ? "2배속" : "1배속";
+            _speedLabel.color = fast ? new Color32(255, 215, 133, 255) : new Color32(255, 245, 220, 255);
         }
 
         private void LateUpdate()

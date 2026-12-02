@@ -28,17 +28,18 @@ namespace DefenceGame.UI
         public const string ButtonLabelName = ModalWidgets.ButtonLabelName;
 
         public const string TitleText = "일시정지";
-        public const string ResumeLabel = "계속하기";
+        public const string ResumeLabel = "전투 재개";
         public const string RetryLabel = "재도전";
-        public const string QuitLabel = "포기하기";
+        public const string QuitLabel = "전투 포기";
 
-        private const float TitleFontSize = 48f;
+        private const float TitleFontSize = 30f;
         private static readonly Vector2 TitleSize = new Vector2(480f, 64f);
-        private static readonly Vector2 TitlePosition = new Vector2(0f, 130f);
-        private static readonly Vector2 ButtonSize = new Vector2(240f, 56f);
-        private static readonly Vector2 ResumePosition = new Vector2(0f, 40f);
-        private static readonly Vector2 RetryPosition = new Vector2(0f, -30f);
-        private static readonly Vector2 QuitPosition = new Vector2(0f, -100f);
+        private static readonly Vector2 TitlePosition = new Vector2(0f, 80f);
+        private static readonly Vector2 ButtonSize = new Vector2(181f, 49f);
+        private static readonly Vector2 ResumeSize = new Vector2(378f, 56f);
+        private static readonly Vector2 ResumePosition = new Vector2(0f, 0f);
+        private static readonly Vector2 RetryPosition = new Vector2(-98.5f, -72f);
+        private static readonly Vector2 QuitPosition = new Vector2(98.5f, -72f);
 
         private const string MissingCanvasWarning =
             "PauseModalView: 부모 계층에서 Canvas를 찾지 못했습니다. 모달이 화면에 보이지 않을 수 있습니다.";
@@ -50,6 +51,7 @@ namespace DefenceGame.UI
         private Func<bool> _openBackHandler;
         private Func<bool> _closeBackHandler;
         private GameObject _panel;
+        private Image _crest;
         private Button _resumeButton;
         private Button _retryButton;
         private Button _quitButton;
@@ -63,6 +65,8 @@ namespace DefenceGame.UI
         /// <summary>계속하기·뒤로 가기로 닫혀 전투가 재개됐을 때.</summary>
         public event Action Resumed;
 
+        public event Action Opened;
+
         public bool IsShown => _panel != null && _panel.activeSelf;
 
         /// <summary>
@@ -70,10 +74,12 @@ namespace DefenceGame.UI
         /// 이전 연결은 끊고, 열려 있었다면 닫으면서 이전 시계를 재개한다.
         /// 이미 끝난 전투면 "열기" 핸들러를 등록하지 않는다.
         /// </summary>
-        public void Bind(BattleState state, BattleClock clock, BackRouter router)
+        public void Bind(BattleState state, BattleClock clock, BackRouter router, Sprite crest = null)
         {
             Detach();
             EnsureView();
+            _crest.sprite = crest;
+            _crest.enabled = crest != null;
 
             _state = state;
             _clock = clock;
@@ -93,7 +99,7 @@ namespace DefenceGame.UI
         /// <summary>모달을 열고 전투 시계를 멈춘다. 미연결·종료된 전투·이미 열림·비활성이면 false.</summary>
         public bool Open()
         {
-            if (!isActiveAndEnabled || _state == null || _clock == null || _state.IsFinished || IsShown)
+            if (!isActiveAndEnabled || _state == null || _clock == null || _state.IsFinished || _clock.IsPaused || IsShown)
             {
                 return false;
             }
@@ -105,6 +111,7 @@ namespace DefenceGame.UI
             // 같은 Canvas 안에서 HUD보다 나중에 그려지도록 맨 뒤 형제로 옮긴다.
             transform.SetAsLastSibling();
             _router?.Push(_closeBackHandler);
+            Opened?.Invoke();
             return true;
         }
 
@@ -180,6 +187,8 @@ namespace DefenceGame.UI
             _router?.Remove(_closeBackHandler);
         }
 
+        internal void SelectResume() => _resumeButton.Select();
+
         private void HandleResumeClicked()
         {
             if (IsShown && TryLockButtons())
@@ -199,7 +208,7 @@ namespace DefenceGame.UI
         private void HandleQuitClicked()
         {
             // onClick.Invoke()는 interactable을 무시하므로 직접 확인한다(재도전 후 잠긴 상태 등).
-            if (IsShown && _quitButton.interactable)
+            if (IsShown && _quitButton.IsInteractable())
             {
                 QuitRequested?.Invoke();
             }
@@ -211,7 +220,7 @@ namespace DefenceGame.UI
         /// </summary>
         private bool TryLockButtons()
         {
-            if (!_resumeButton.interactable || !_retryButton.interactable || !_quitButton.interactable)
+            if (!_resumeButton.IsInteractable() || !_retryButton.IsInteractable() || !_quitButton.IsInteractable())
             {
                 return false;
             }
@@ -256,10 +265,13 @@ namespace DefenceGame.UI
 
             Transform panel = ModalWidgets.FindOrCreatePanel(transform, PanelName);
             _panel = panel.gameObject;
-            ModalWidgets.FindOrCreateText(panel, TitleName, TitleText, TitleFontSize, TitleSize, TitlePosition);
-            _resumeButton = ModalWidgets.FindOrCreateButton(panel, ResumeName, ResumeLabel, ButtonSize, ResumePosition);
+            _crest = ModalWidgets.AddCard(panel, new Vector2(438, 258));
+            var title = ModalWidgets.FindOrCreateText(panel, TitleName, TitleText, TitleFontSize, TitleSize, TitlePosition);
+            title.color = ModalWidgets.Paper;
+            title.fontStyle = FontStyles.Bold;
+            _resumeButton = ModalWidgets.FindOrCreateButton(panel, ResumeName, ResumeLabel, ResumeSize, ResumePosition, ModalWidgets.Gold);
             _retryButton = ModalWidgets.FindOrCreateButton(panel, RetryName, RetryLabel, ButtonSize, RetryPosition);
-            _quitButton = ModalWidgets.FindOrCreateButton(panel, QuitName, QuitLabel, ButtonSize, QuitPosition);
+            _quitButton = ModalWidgets.FindOrCreateButton(panel, QuitName, QuitLabel, ButtonSize, QuitPosition, ink: ModalWidgets.Rust);
 
             _resumeButton.onClick.AddListener(HandleResumeClicked);
             _retryButton.onClick.AddListener(HandleRetryClicked);

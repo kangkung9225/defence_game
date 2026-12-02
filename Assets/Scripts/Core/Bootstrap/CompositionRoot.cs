@@ -110,6 +110,7 @@ namespace DefenceGame.Bootstrap
             Flow.Resume(SceneFlowStep.Battle);
 
             BattleState.Finished += HandleBattleFinished;
+            BattleState.Abandoned += RecordBattle;
 
             if (_stageDefinition != null && _stageDefinition.HasEscort)
             {
@@ -208,10 +209,15 @@ namespace DefenceGame.Bootstrap
 
             var header = Hud.GetComponent<BattleHeaderView>();
             if (header != null)
+            {
                 header.Bind(BattleState, Clock, EscortRunner, Layout, mainCamera, Battlefield,
                     _stageDefinition != null ? _stageDefinition.DisplayName : "전투",
                     difficulty != null ? difficulty.DisplayName : "일반",
                     ratio => CameraController?.SetMapFocus(ratio), () => CameraController?.FollowFront());
+                BattlePauseNavigation.Attach(header, BattleState, Clock, Flow, Progress,
+                    _stageDefinition != null ? _stageDefinition.StageId : "1",
+                    difficulty != null ? difficulty.Id : "normal");
+            }
         }
 
         private void OnDestroy()
@@ -224,6 +230,7 @@ namespace DefenceGame.Bootstrap
             if (BattleState != null)
             {
                 BattleState.Finished -= HandleBattleFinished;
+                BattleState.Abandoned -= RecordBattle;
             }
         }
 
@@ -231,7 +238,11 @@ namespace DefenceGame.Bootstrap
         private void HandleBattleFinished(BattleResult result)
         {
             Flow?.TryGoTo(SceneFlowStep.Result);
+            RecordBattle(result);
+        }
 
+        private void RecordBattle(BattleResult result)
+        {
             if (Recorder == null || BattleState == null || _stageDefinition == null)
             {
                 return;
@@ -261,7 +272,7 @@ namespace DefenceGame.Bootstrap
         }
 
         /// <summary>
-        /// 전투를 중도 포기하고 로비로 돌아간다. 정산(기록·포인트·결과 모달)은 없다.
+        /// 전투를 중도 포기하고 로비로 돌아간다. 패배 통계만 기록한다.
         /// UI의 "메인으로 / 포기" 버튼에서 호출한다.
         /// </summary>
         public bool TryAbandonBattle()

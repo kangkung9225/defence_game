@@ -3,6 +3,8 @@ using System.Collections;
 using DefenceGame.Bootstrap;
 using DefenceGame.Core;
 using DefenceGame.Data;
+using DefenceGame.UI;
+using UnityEngine.UI;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -19,6 +21,67 @@ namespace DefenceGame.Tests.PlayMode
         {
             Object.Destroy(_host);
             yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator HeaderPause_CancelResumeAndAbandonToFrontline()
+        {
+            _host = new GameObject("Pause navigation test");
+            _host.SetActive(false);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/BattleHud.prefab");
+            var hud = Object.Instantiate(prefab, _host.transform);
+            var root = _host.AddComponent<CompositionRoot>();
+            _host.SetActive(true);
+            yield return null;
+
+            var headerPause = System.Array.Find(hud.GetComponentsInChildren<Button>(), b => b.name == "Pause");
+            var pause = hud.GetComponentInChildren<PauseModalView>();
+            var confirm = hud.GetComponentInChildren<QuitConfirmView>();
+            Button MenuButton(Component view, string name) =>
+                view.transform.Find("Panel/" + name).GetComponent<Button>();
+
+            var speed = System.Array.Find(hud.GetComponentsInChildren<Button>(), b => b.name == "Speed");
+            var label = speed.GetComponentInChildren<TMPro.TMP_Text>();
+            Assert.That(label.text, Is.EqualTo("1배속"));
+            speed.onClick.Invoke();
+            Assert.That(root.Clock.TimeScale, Is.EqualTo(2f));
+            Assert.That(label.text, Is.EqualTo("2배속"));
+            speed.onClick.Invoke();
+            Assert.That(root.Clock.TimeScale, Is.EqualTo(1f));
+            Assert.That(label.text, Is.EqualTo("1배속"));
+
+            headerPause.onClick.Invoke();
+            Assert.That(pause.IsShown && root.Clock.IsPaused, Is.True);
+            Assert.That(headerPause.IsInteractable(), Is.False);
+            var quit = MenuButton(pause, PauseModalView.QuitName);
+            quit.onClick.Invoke();
+            Assert.That(confirm.IsShown, Is.False, "열기 입력으로 포기 확인창이 열리면 안 됩니다.");
+            yield return null;
+            yield return null;
+            Assert.That(quit.IsInteractable(), Is.True);
+            Assert.That(UnityEngine.EventSystems.EventSystem.current.currentSelectedGameObject,
+                Is.SameAs(MenuButton(pause, PauseModalView.ResumeName).gameObject));
+            quit.onClick.Invoke();
+            Assert.That(quit.IsInteractable(), Is.False);
+            MenuButton(confirm, QuitConfirmView.CancelName).onClick.Invoke();
+            float elapsed = root.BattleState.Elapsed;
+            yield return null;
+            Assert.That(root.BattleState.Elapsed, Is.EqualTo(elapsed));
+            Assert.That(quit.IsInteractable(), Is.True);
+            MenuButton(pause, PauseModalView.ResumeName).onClick.Invoke();
+            Assert.That(root.Clock.IsPaused, Is.False);
+
+            headerPause.onClick.Invoke();
+            yield return null;
+            yield return null;
+            quit.onClick.Invoke();
+            MenuButton(confirm, QuitConfirmView.ConfirmName).onClick.Invoke();
+            Assert.That(root.BattleState.Result.Outcome, Is.EqualTo(BattleOutcome.Abandoned));
+            Assert.That(root.Flow.Current, Is.EqualTo(SceneFlowStep.Lobby));
+            var lobby = hud.GetComponentInChildren<LobbyView>();
+            Assert.That(lobby.IsShown, Is.True);
+            Assert.That(lobby.ActiveTab, Is.EqualTo(LobbyTab.Frontline));
+            Assert.That(headerPause.gameObject.activeInHierarchy, Is.False);
         }
 
         [UnityTest]
