@@ -60,6 +60,8 @@ namespace DefenceGame.Core.Economy
 
         public event Action<int> EmittersRecovered;
         public event Action<string> ActionRejected;
+        /// <summary>출력기 제작이 완료됐다. 회수 주문(<see cref="EmittersRecovered"/>)과 구분한다.</summary>
+        public event Action EmitterCraftCompleted;
 
         public void Tick(float deltaTime)
         {
@@ -80,6 +82,7 @@ namespace DefenceGame.Core.Economy
                     _craftRemainingSeconds = 0f;
                     TotalEmitters++;
                     AvailableEmitters++;
+                    EmitterCraftCompleted?.Invoke();
                     EmittersRecovered?.Invoke(1);
                 }
             }
