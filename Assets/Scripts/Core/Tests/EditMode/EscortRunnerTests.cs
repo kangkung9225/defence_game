@@ -83,12 +83,37 @@ namespace DefenceGame.Tests.EditMode
             Assert.That(economy.Material, Is.EqualTo(75f).Within(0.0001f));
             Assert.That(mana.Current, Is.EqualTo(35f).Within(0.0001f));
             Assert.That(state.AllyBaseHp, Is.EqualTo(320));
+            Assert.That(runner.PointBonusRatio, Is.EqualTo(EscortConfig.DefaultPointBonusRatio).Within(0.0001f));
 
             runner.Tick(1f, 4f, true);
 
             Assert.That(runner.RewardCount, Is.EqualTo(1));
             Assert.That(economy.Material, Is.EqualTo(75f).Within(0.0001f));
             Assert.That(mana.Current, Is.EqualTo(35f).Within(0.0001f));
+        }
+
+        [Test]
+        public void TryUseLantern_OnlyWhileBesieged()
+        {
+            var signal = new EscortSignal(Config());
+            var economy = new StageEconomy(new EconomyConfig { InitialMaterial = EscortRunner.CallCost, MaterialPerSecond = 0f });
+            var mana = new ManaPool(max: 100, regenPerSecond: 0f, initial: 20f);
+            var state = new BattleState(allyBaseHp: 1000, enemyBaseHp: 1000);
+            var runner = new EscortRunner(signal, economy, mana, state);
+
+            runner.Tick(0.5f, 0.5f, true, besieged: true);
+            Assert.That(runner.TryUseLantern(), Is.False, "접촉 전에는 등불을 쓸 수 없습니다.");
+
+            runner.Tick(0.6f, 1.1f, true, besieged: true);
+            Assert.That(signal.State, Is.EqualTo(EscortState.Ready));
+            Assert.That(runner.TryUseLantern(), Is.False, "출발 전에는 포위가 아니므로 등불을 쓸 수 없습니다.");
+
+            Assert.That(runner.TryCall(), Is.True);
+            runner.Tick(0.5f, 1.6f, true, besieged: true);
+            Assert.That(signal.IsBesieged, Is.True);
+            Assert.That(runner.TryUseLantern(), Is.True);
+            Assert.That(mana.Current, Is.EqualTo(12f).Within(0.0001f));
+            Assert.That(runner.Lantern.CooldownRemaining, Is.EqualTo(12f).Within(0.0001f));
         }
     }
 }

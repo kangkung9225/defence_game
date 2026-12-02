@@ -91,5 +91,134 @@ namespace DefenceGame.Tests.EditMode
             Assert.That(flow.Current, Is.EqualTo(SceneFlowStep.Lobby));
             Assert.That(changes, Is.EqualTo(0));
         }
+
+        [Test]
+        public void Battle_CanGoToLobby_ForAbandon()
+        {
+            var flow = new SceneFlow();
+            flow.TryGoTo(SceneFlowStep.Intro);
+            flow.TryGoTo(SceneFlowStep.Battle);
+
+            Assert.That(flow.TryGoTo(SceneFlowStep.Lobby), Is.True);
+            Assert.That(flow.Current, Is.EqualTo(SceneFlowStep.Lobby));
+            Assert.That(flow.RequestedLobbyTab, Is.EqualTo(LobbyTab.Frontline));
+        }
+
+        [Test]
+        public void Result_CanGoToBattle_ForRetry()
+        {
+            var flow = new SceneFlow();
+            flow.TryGoTo(SceneFlowStep.Intro);
+            flow.TryGoTo(SceneFlowStep.Battle);
+            flow.TryGoTo(SceneFlowStep.Result);
+
+            Assert.That(flow.TryGoTo(SceneFlowStep.Battle), Is.True);
+            Assert.That(flow.IsInBattle, Is.True);
+        }
+
+        [Test]
+        public void Intro_CannotSkipStraightToResult()
+        {
+            var flow = new SceneFlow();
+            flow.TryGoTo(SceneFlowStep.Intro);
+
+            Assert.That(flow.TryGoTo(SceneFlowStep.Result), Is.False);
+        }
+
+        [Test]
+        public void TryGoToLobby_SetsRequestedTab()
+        {
+            var flow = new SceneFlow();
+            flow.TryGoTo(SceneFlowStep.Intro);
+            flow.TryGoTo(SceneFlowStep.Battle);
+            flow.TryGoTo(SceneFlowStep.Result);
+
+            Assert.That(flow.TryGoToLobby(LobbyTab.Sanctum), Is.True);
+            Assert.That(flow.Current, Is.EqualTo(SceneFlowStep.Lobby));
+            Assert.That(flow.RequestedLobbyTab, Is.EqualTo(LobbyTab.Sanctum));
+        }
+
+        [Test]
+        public void TryGoToLobby_InvalidStep_KeepsTab()
+        {
+            var flow = new SceneFlow();
+            flow.TryGoTo(SceneFlowStep.Intro);
+            flow.TryGoTo(SceneFlowStep.Battle);
+            flow.TryGoTo(SceneFlowStep.Result);
+            flow.TryGoToLobby(LobbyTab.Records);
+
+            Assert.That(flow.TryGoToLobby(LobbyTab.Squad), Is.False);
+            Assert.That(flow.RequestedLobbyTab, Is.EqualTo(LobbyTab.Records));
+        }
+
+        [Test]
+        public void TryGoTo_LobbyWithoutTab_ResetsToFrontline()
+        {
+            var flow = new SceneFlow();
+            flow.TryGoTo(SceneFlowStep.Intro);
+            flow.TryGoTo(SceneFlowStep.Battle);
+            flow.TryGoTo(SceneFlowStep.Result);
+            flow.TryGoToLobby(LobbyTab.Sanctum);
+
+            flow.TryGoTo(SceneFlowStep.Intro);
+            flow.TryGoTo(SceneFlowStep.Battle);
+            flow.TryGoTo(SceneFlowStep.Result);
+            flow.TryGoTo(SceneFlowStep.Lobby);
+
+            Assert.That(flow.RequestedLobbyTab, Is.EqualTo(LobbyTab.Frontline));
+        }
+
+        [Test]
+        public void Resume_SetsStepWithoutEvent()
+        {
+            var flow = new SceneFlow();
+            int changes = 0;
+            flow.Changed += (_, __) => changes++;
+
+            flow.Resume(SceneFlowStep.Battle);
+
+            Assert.That(flow.Current, Is.EqualTo(SceneFlowStep.Battle));
+            Assert.That(changes, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Title_CanGoToSignInOrLobby()
+        {
+            var flow = new SceneFlow();
+            flow.Resume(SceneFlowStep.Title);
+
+            Assert.That(flow.CanGoTo(SceneFlowStep.SignIn), Is.True);
+            Assert.That(flow.CanGoTo(SceneFlowStep.Lobby), Is.True, "게스트는 표지에서 바로 로비로 갈 수 있어야 합니다.");
+        }
+
+        [Test]
+        public void SignIn_CanGoToLobby()
+        {
+            var flow = new SceneFlow();
+            flow.Resume(SceneFlowStep.Title);
+            flow.TryGoTo(SceneFlowStep.SignIn);
+
+            Assert.That(flow.TryGoTo(SceneFlowStep.Lobby), Is.True);
+            Assert.That(flow.Current, Is.EqualTo(SceneFlowStep.Lobby));
+        }
+
+        [Test]
+        public void SignIn_CannotEnterBattleDirectly()
+        {
+            var flow = new SceneFlow();
+            flow.Resume(SceneFlowStep.Title);
+            flow.TryGoTo(SceneFlowStep.SignIn);
+
+            Assert.That(flow.TryGoTo(SceneFlowStep.Battle), Is.False);
+        }
+
+        [Test]
+        public void Lobby_CanGoBackToTitle()
+        {
+            var flow = new SceneFlow();
+
+            Assert.That(flow.TryGoTo(SceneFlowStep.Title), Is.True);
+            Assert.That(flow.Current, Is.EqualTo(SceneFlowStep.Title));
+        }
     }
 }

@@ -11,7 +11,10 @@ namespace DefenceGame.Core
     public enum BattleOutcome
     {
         Victory,
-        Defeat
+        Defeat,
+
+        /// <summary>플레이어가 전투를 중도 포기했다. 승패 집계·정산 대상이 아니다.</summary>
+        Abandoned
     }
 
     public readonly struct BattleResult

@@ -112,5 +112,50 @@ namespace DefenceGame.Tests.EditMode
 
             Assert.That(state.AllyBaseHp, Is.EqualTo(500), "전투 종료 후에는 HP가 바뀌지 않아야 합니다.");
         }
+
+        [Test]
+        public void Abandon_FinishesAsAbandoned_WithoutRaisingFinished()
+        {
+            var state = new BattleState();
+            int finished = 0;
+            int abandoned = 0;
+            state.Finished += _ => finished++;
+            state.Abandoned += _ => abandoned++;
+
+            bool result = state.Abandon();
+
+            Assert.That(result, Is.True);
+            Assert.That(state.IsFinished, Is.True);
+            Assert.That(state.Result.Outcome, Is.EqualTo(BattleOutcome.Abandoned));
+            Assert.That(abandoned, Is.EqualTo(1));
+            Assert.That(finished, Is.EqualTo(0), "포기는 정산(Finished) 경로를 타면 안 됩니다.");
+        }
+
+        [Test]
+        public void Abandon_AfterFinish_IsRejected()
+        {
+            var state = new BattleState(durationSeconds: 1f);
+            state.Tick(1.1f);
+            int abandoned = 0;
+            state.Abandoned += _ => abandoned++;
+
+            Assert.That(state.Abandon(), Is.False);
+            Assert.That(state.Result.Outcome, Is.EqualTo(BattleOutcome.Victory));
+            Assert.That(abandoned, Is.EqualTo(0));
+        }
+
+        [Test]
+        public void Abandon_StopsTickAndDamage()
+        {
+            var state = new BattleState();
+            state.Abandon();
+            float elapsed = state.Elapsed;
+
+            state.Tick(10f);
+            state.ApplyBaseDamage(BattleSide.Ally, 100);
+
+            Assert.That(state.Elapsed, Is.EqualTo(elapsed).Within(0.0001f));
+            Assert.That(state.AllyBaseHp, Is.EqualTo(BattleState.DefaultAllyBaseHp));
+        }
     }
 }

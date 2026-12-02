@@ -283,10 +283,21 @@ public sealed class DraftService {
     public bool TryOpenDraft();                 // 후보 3개(중복 없음)
     public bool TryChoose(string optionId);     // RunModifiers 누적
     public RunModifiers Modifiers { get; }
+    public IReadOnlyList<DraftOption> CurrentChoices { get; }
+    public event Action Opened;                 // 열렸다. UI는 CurrentChoices를 읽어 카드를 그린다
+    public event Action<string> Chosen;         // 선택 완료(optionId)
+}
+public readonly struct DraftOption {
+    public string Id { get; }
+    public string DisplayName { get; }          // 없으면 Id로 대체
+    public string Description { get; }          // 없으면 빈 문자열
+    public StatModifiers UnitModifiers { get; }
+    public float ManaRegenMultiplier { get; }
 }
 ```
 
 `EnemySpawner`는 `IUnitSpawner` 구현으로, `WaveRunner`가 요청한 적 id를 `UnitDefinition`에서 찾아 오른쪽 끝(28)에서 소환한다. `DraftDirector`는 스테이지의 드래프트 시간이 되면 `BattleClock`을 멈추고, 선택이 끝나면 재개한다.
+카드 이름·설명은 `ModDefinition.DisplayName`/`Description`이 `ToDraftOption()`을 거쳐 `DraftOption`으로 전달된다.
 
 ### 스토리·호위 계약 (P2 준비)
 
@@ -297,16 +308,142 @@ public sealed class StoryService {
     public bool IsSeen(string sceneId);
 }
 
+// 내러티브 데이터 계약 (JSON → Core 값)
+public readonly struct StorySlide {
+    public string Speaker { get; }                  // 비어 있으면 지문
+    public string Text { get; }
+    public string PortraitId { get; }
+    public string BackgroundId { get; }
+    public bool IsNarration { get; }
+}
+public sealed class StoryScene {
+    public string Id { get; }
+    public IReadOnlyList<StorySlide> Slides { get; }
+    public int Length { get; }
+}
+```
+
+**JSON 형식** (`Assets/Resources/Story/*.json`, 파일 1개 = 장면 1개)
+
+```json
+{
+  "id": "stage01_intro",
+  "slides": [
+    { "speaker": "이리스", "text": "명령을 받았습니다.", "portrait": "iris_normal", "background": "bridge_dawn" },
+    { "speaker": "",       "text": "철교 위로 안개가 걷혔다.", "portrait": "", "background": "bridge_dawn" }
+  ]
+}
+```
+
+- 런타임 로딩은 `Data/StoryDatabase.LoadAll()`이 `Resources.LoadAll<TextAsset>("Story")`로 수행한다(Addressables 없이 빌드 포함).
+- 검증: `id` 필수·중복 금지, `slides` 1개 이상, 슬라이드 `text` 필수. 실패한 파일은 `Errors`에 남기고 건너뛴다.
+- `StoryService`는 장면 id만 다룬다(1회 기록·대기열). 표시·연출은 UI 담당.
+- 선택지·연출 지시(흔들림/페이드)는 2차. 다국어는 필드 추가로 확장한다.
+
+**호위 계약**
+
+```csharp
 public sealed class EscortSignal {
-    public EscortState State { get; }               // Waiting → Escorting → Rescued/Lost
+    public EscortState State { get; }               // Waiting → Ready → Escorting → Rescued/Lost
     public float Progress01 { get; }
-    public void Tick(float dt, float battleElapsedSeconds, bool escorted);
+    public bool IsBesieged { get; }
+    public float BesiegedSeconds { get; }
+    public void Tick(float dt, float battleElapsedSeconds, bool escorted, bool besieged = false);
+    public bool TryDepart();                        // 호출(출발)은 플레이어 입력
     public void ApplyDamage(int amount);
-    public bool TryCollectReward(out EscortReward reward);  // 구출 시 1회
+    public bool TryCollectReward(out EscortReward reward);  // 구출 시 1회, PointBonusRatio 포함
+}
+
+public sealed class EscortLantern {
+    public bool TryUse(ManaPool mana, bool besieged);  // 마나 8 / 쿨 12초
+    public float CooldownRemaining { get; }
+    public bool IsReady { get; }
+}
+
+public sealed class EscortRunner {
+    public const int CallCost = 15;
+    public bool CanCall { get; }
+    public bool TryCall();
+    public void Tick(float dt, float elapsed, bool escorted, bool besieged = false);
+    public bool TryUseLantern();
 }
 ```
 
 본 장면 id는 `ProgressData.Flags.SeenScenes`에 저장되고, `JsonProgressStore`가 함께 기록한다. 호위 설정은 `StageDefinition`의 Escort 항목에서 읽는다.
+
+### 전투 종료 정산 계약
+
+```csharp
+public enum BattleOutcome { Victory, Defeat, Abandoned }
+
+public sealed class BattleState {
+    public event Action<BattleResult> Finished;   // 승리·패배만
+    public event Action<BattleResult> Abandoned;  // 중도 포기. Finished는 오지 않는다
+    public bool Abandon();                        // 이미 끝났으면 false
+}
+
+public readonly struct BattleSettlement {         // UI가 읽는 정산 결과
+    public BattleOutcome Outcome { get; }
+    public int Stars { get; }                     // 승리가 아니면 0
+    public int Points { get; }                    // 이번 전투 획득 전공
+    public bool Recorded { get; }                 // 진행 데이터에 반영·저장했는지
+}
+
+public sealed class ProgressRecorder {
+    public BattleSettlement Record(BattleReport report);
+}
+```
+
+| 경로 | 통계 | 별점·클리어 | 포인트 | 저장 |
+|---|---|---|---|---|
+| 승리 | Wins++ | 계산·갱신 | `base × (1 + 호위 보너스)` | O |
+| 패배 | Losses++ | 없음 | `base × 0.45` | O |
+| 포기 | Losses++ | 없음 | 0 | O |
+
+- 포인트는 `ProgressData.Points`에 누적되며 **스키마 변경이 없다**(v2 그대로).
+- `StageDefinition.BasePoints`가 0이면(밸런스 미확정) 포인트를 지급하지 않는다.
+- **포기도 패배로 집계한다.** 보상만 없다(별점·포인트 0). 지면 그냥 포기해서 집계를 피하는 경로를 막고, 이후 "연속 패배" 이벤트에 쓸 수 있게 하기 위함이다.
+- 포기는 `BattleState.Abandoned`로만 알린다. UI는 결과 모달을 띄우지 않고 로비로 보낸다.
+- Bootstrap 연결: `CompositionRoot.TryAbandonBattle()`, 종료 시 `Flow.TryGoTo(Result)`.
+
+### 저장 봉투·클라우드 동기화
+
+로컬 파일과 클라우드(Google Play Games · 크레타스)가 **같은 봉투 형식**을 쓴다. 계정·동기화 정보는 `ProgressData`에 넣지 않는다.
+
+```csharp
+public readonly struct SaveEnvelope {            // 로컬/클라우드 공통
+    public int EnvelopeVersion { get; }
+    public int SchemaVersion { get; }            // ProgressData 버전
+    public long Revision { get; }                // 저장마다 +1
+    public long UpdatedAtUnixSeconds { get; }
+    public string DeviceId { get; }
+    public string Payload { get; }               // 직렬화된 진행 데이터(불투명)
+}
+
+public interface ICloudSaveProvider {            // Google / 크레타스가 각각 구현
+    string Id { get; }
+    bool IsAvailable { get; }
+    Task<SaveEnvelope?> LoadAsync(string accountId);
+    Task SaveAsync(string accountId, SaveEnvelope envelope);
+}
+
+public static class SaveSyncPolicy {             // 순수 규칙
+    public static SaveComparison Compare(SaveEnvelope local, SaveEnvelope cloud);
+    public static SaveSyncDecision Decide(SaveEnvelope local, SaveEnvelope cloud);
+}
+```
+
+| 로컬 | 클라우드 | 결정 |
+|---|---|---|
+| 없음 | 없음 | `None` |
+| 있음 | 없음 | `Upload` |
+| 없음 | 있음 | `Download` |
+| 둘 다, 동일 | | `UpToDate` |
+| 둘 다, 다름 | | **`NeedsChoice`** (자동 덮어쓰기 금지) |
+
+- `SyncProgressStore`(Bootstrap)가 `IProgressStore` 구현으로 로컬 + 클라우드를 묶는다. 게스트·오프라인이면 `Guest`로 로컬만 쓴다.
+- 사용자가 방향을 고르면 `UploadAsync()`(로컬→클라우드) 또는 `Download(cloud)`(클라우드→로컬).
+- 상세 형식·복구 규칙은 [진행 데이터 스키마 v2](progress_schema_v2.md) 2장.
 
 ### 전장 좌표·카메라·입력
 
@@ -315,6 +452,34 @@ public sealed class EscortSignal {
 - uGUI 입력은 `UiInputBootstrap`이 `EventSystem` + `InputSystemUIInputModule`을 보장한다(프로젝트는 New Input System 사용).
 
 `BattleClockBehaviour`가 프레임마다 `BattleClock`을 진행시키고, `BattleController`·`StageEconomyBehaviour`·`UnitAgent`·`WaveDirector`가 같은 `IClock.DeltaTime`을 사용한다. 일시정지·배속은 `BattleClock`만 건드리면 된다.
+
+### 모바일 화면·뒤로 가기
+
+- **가로 고정**: `ProjectSettings`의 자동 회전에서 세로(`Portrait`, `PortraitUpsideDown`)를 끄고 가로(Left/Right)만 허용한다. 가로형 게임이라 세로로 돌면 HUD가 깨진다.
+- **안전 영역**: `androidRenderOutsideSafeArea`는 켠 채로 두고, 조작 UI·HUD를 안전 영역 안에 배치하는 컴포넌트는 UI 담당이 만든다. 배경·전장은 전체 화면.
+- **뒤로 가기**: `BackRouter`(Core)가 한 곳에서 라우팅한다. 화면·모달은 열릴 때 `Push`, 닫힐 때 `Remove` 하고, 입력 계층은 `HandleBack()`만 호출한다. 마지막에 등록된(가장 위) 핸들러가 먼저 처리한다.
+
+| 상태 | 뒤로 가기 동작 |
+|---|---|
+| 전투 중 | 일시정지 모달 열기 |
+| 일시정지 | 계속하기(닫기) |
+| 포기 확인 | 닫기 |
+| 드래프트 | 반응 없음(선택 필수) |
+| 결과 | 로비로 |
+| 로비 첫 화면 | 종료 확인 |
+| 로비 다른 탭 | 전선 출격 탭으로 |
+| 브리핑·스토리 | 이전 단계 |
+
+```csharp
+public sealed class BackRouter {
+    public int Depth { get; }
+    public void Push(Func<bool> handler);   // 열릴 때. true = 처리함
+    public bool Remove(Func<bool> handler); // 닫힐 때
+    public bool HandleBack();               // 위에서부터 시도, 처리되면 true
+    public void Clear();
+}
+```
+
 
 데이터는 Core의 불변 구조체로 넘긴다. **Core가 ScriptableObject를 직접 참조하지 않는다.**
 
@@ -334,9 +499,14 @@ public readonly struct UnitSpec {
 ## 8. 씬 / 프리팹 흐름
 
 - **씬 2개**: `Lobby`, `Battle`. `Bootstrap`은 씬이 아니라 **씬에 있는 CompositionRoot**로 시작한다(초기엔 단일 씬 진입이 단순).
-- `SceneFlow`(Core): 화면 전환 계약. `Lobby → Briefing → Intro → Battle → Result → Lobby`, 최종 승리는 `Result → Ending → Lobby`.
+- `SceneFlow`(Core): 화면 전환 계약. 앱 시작은 `Title → SignIn → Lobby`, 이후 `Lobby → Briefing → Intro → Battle → Result → Lobby`, 최종 승리는 `Result → Ending → Lobby`.
   - 실제 씬 로딩/패널 전환은 Bootstrap/UI가 하고, Core는 전환 순서만 검증한다.
+  - **표지·로그인**: `Title`에서 `SignIn`(게스트 / Google / 크레타스 3택) 또는 `Title → Lobby`(게스트 바로 시작)를 허용한다. `Lobby → Title`은 로그아웃·타이틀 복귀 경로.
   - `Lobby → Intro`는 첫 출격(프롤로그) 경로를 위해 허용한다.
+  - **포기**: `Battle → Lobby`를 허용한다. 정산(기록·포인트·결과 모달) 없이 로비로 돌아간다.
+  - **재도전**: `Result → Battle`을 허용한다.
+  - **로비 탭**: `TryGoToLobby(LobbyTab)`이 `RequestedLobbyTab`(`Frontline`·`Squad`·`Sanctum`·`Records`)을 남긴다. 결과 모달의 "성소 공방 / 전선 지도" 이동에 쓴다.
+  - 기본 상태는 `Lobby`이며, 앱 진입 시 Bootstrap이 `Resume(Title)`로 표지부터 시작한다. `Resume(step)`은 씬 직접 실행·재도전처럼 이미 로드된 상태에서 흐름을 맞출 때 쓴다(이벤트 없음). `Reset()`은 `Resume(Lobby)`이다.
 - `Battle` 씬의 고정 구조:
   ```
   [CompositionRoot]  (빈 오브젝트, 모든 시스템 조립)
@@ -514,24 +684,27 @@ unity build "<project>" --target Android `
 | 유닛 기믹·처치 보상 필드 | 계약 완료 / 효과 미구현 | `Core/UnitSpec.cs`, `Data/UnitDefinition.cs` |
 | 중복 경제 단일화 | 완료 (프리뷰는 `StageEconomy` 어댑터) | `Core/Stage01EconomyManager.cs` |
 | 스테이지 경제 데이터화 | 완료 (StageDefinition → EconomyConfig) | `Data/StageDefinition.cs`, `Bootstrap/CompositionRoot.cs` |
-| 화면 흐름 계약 | 완료 (씬 로딩·UI는 미착수) | `Core/SceneFlow.cs` |
+| 화면 흐름 계약 | 완료 + 포기(Battle→Lobby)·재도전(Result→Battle)·로비 탭 | `Core/SceneFlow.cs` |
 | 공격 방식 분리(근접/원거리/힐) | 계약 + 근접 1개 | `Units/IAttackBehavior.cs` |
 | 스테이지/난이도/웨이브/모드 스키마 | 완료(에셋은 미작성) | `Data/StageDefinition.cs` 등 |
-| 저장 v2 + JSON 어댑터 | 완료 | `Core/ProgressData.cs`, `Bootstrap/JsonProgressStore.cs` |
+| 저장 v2 + JSON 어댑터 | 완료 (봉투 + `.bak`/`.tmp` 복구 + revision) | `Core/SaveEnvelope.cs`, `Bootstrap/JsonProgressStore.cs` |
+| 클라우드 동기화 | 계약·스텁 완료 (Google/크레타스 어댑터 미구현) | `Core/ICloudSaveProvider.cs`, `SaveSyncPolicy.cs`, `Bootstrap/SyncProgressStore.cs` |
 | 스키마 마이그레이션 | 완료 (v1→v2) | `Core/ProgressMigrations.cs` |
-| 전투 종료 기록·저장 | 완료 | `Core/BattleReport.cs`, `Core/ProgressRecorder.cs` |
+| 전투 종료 기록·저장 | 완료 (포기/패배 정산 분리, 포인트 규칙 포함) | `Core/BattleReport.cs`, `Core/ProgressRecorder.cs`, `BattleSettlement.cs` |
 | 별점·난이도 해금 규칙 | 완료 | `Core/ProgressRules.cs` |
 | UI 코드 바인딩 결정 | 완료(가이드 반영) | `DEVELOPMENT_GUIDE.md` 2장 4항 |
 | 전투 시간(일시정지·배속) | 완료 | `Core/BattleClock.cs`, `BattleClockBehaviour.cs` |
+| 모바일 화면 | 가로 고정 완료 / 안전 영역 UI 미착수 | `ProjectSettings`, UI 담당 |
+| 뒤로 가기 | 규칙 + 라우터 계약 완료 / 입력 연결은 UI | `Core/BackRouter.cs` |
 | 웨이브 실행기 | 완료(데이터 미작성) | `Core/WaveRunner.cs`, `Units/WaveDirector.cs` |
 | 적 소환 어댑터 | 완료 | `Units/EnemySpawner.cs` |
-| 드래프트 규칙 | 완료 (배율 실행 연결 포함, UI 미착수) | `Core/DraftService.cs`, `Units/DraftDirector.cs` |
+| 드래프트 규칙 | 완료 (배율·열림/선택 이벤트·카드 이름/설명 계약, UI 미착수) | `Core/DraftService.cs`, `DraftOption.cs`, `Units/DraftDirector.cs` |
 | 마나·스킬 | 계약 + 실행 연결(`AbilitySet`) / UI·데이터 미착수 | `Core/ManaPool.cs`, `AbilitySet.cs`, `AbilityRuntime.cs` |
-| 내러티브 | 계약 완료 / 연출·데이터 미착수 | `Core/StoryService.cs`, `ProgressData.Flags` |
-| 호위 신호 | 계약 + 실행 연결(`EscortRunner`: 틱·보상) / 표시 미착수 | `Core/EscortSignal.cs`, `EscortRunner.cs` |
+| 내러티브 | 데이터 형식(JSON)+계약 완료 / 콘텐츠·연출 미착수 | `Core/StoryScene.cs`, `StorySlide.cs`, `StoryService.cs`, `Data/StoryDatabase.cs` |
+| 호위 신호 | 호위 v2 계약(포위·등불·전공 보너스) / 표시·자동 포위 판정 미착수 | `Core/EscortSignal.cs`, `EscortLantern.cs`, `EscortRunner.cs` |
 | 콘텐츠 수치·에셋 | 미착수 | 기획/구현 담당 |
 
-검증: EditMode **110/110**, PlayMode **31/31**, 컴파일 에러 0, Android APK 빌드 성공.
+검증(2026-12-02): EditMode **203/203**, PlayMode **44/44**, 컴파일 에러 0. (APK 빌드 확인은 최신 커밋 기준으로 다시 필요)
 
 ---
 
@@ -584,10 +757,20 @@ unity build "<project>" --target Android `
 - [x] 전투 종료 기록·저장 (`ProgressRecorder`)
 - [x] 유닛 기믹·처치 보상 필드 계약 (`UnitSpec`/`UnitDefinition`, 효과 구현은 후속)
 - [x] 진행 데이터 스키마 v2 문서·마이그레이션 (`progress_schema_v2.md`)
+- [x] 저장 백업·복구 (`.bak` 1개 유지, `.tmp`/`.bak` 순서 복구)
+- [x] 저장 봉투·클라우드 동기화 계약 (`SaveEnvelope`, `ICloudSaveProvider`, `SaveSyncPolicy`, `SyncProgressStore`)
+- [x] 표지·로그인 화면 단계 (`SceneFlow.Title`/`SignIn`)
 - [x] 중복 경제 단일화 (`Stage01EconomyManager` → `StageEconomy` 어댑터)
 - [x] 드래프트 배율 실행 연결 (아군 수치·마나 회복)
 - [x] 스테이지 경제 데이터화 (`StageDefinition.ToEconomyConfig`)
 - [x] 화면 흐름 계약 (`SceneFlow`, 씬 로딩·UI는 후속)
+- [x] 포기/재도전 전환 + 로비 탭 (`SceneFlow.TryGoToLobby`, `Resume`)
+- [x] 포기·패배 정산 분리 (`BattleSettlement`, `BattleState.Abandon`, 포인트 규칙)
+- [x] 드래프트 계약 보강 (`DraftService.Opened`/`Chosen`, `DraftOption.DisplayName`/`Description`)
+- [x] 내러티브 데이터 계약 (JSON `StoryScene`/`StorySlide`, `StoryDatabase` 로더·검증)
+- [x] 모바일 가로 고정 (`ProjectSettings` 세로 회전 비활성)
+- [x] 뒤로 가기 라우터 계약 (`BackRouter`, 입력 연결은 UI)
+- [x] 호위 v2 계약 (포위·등불·전공 보너스, 표시·판정은 후속)
 - [ ] 저장 스키마 소유자·변경 절차 팀 확인 (#24)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)
 - [ ] 아군 4종 / 적 5종 프리팹·에셋 (구현 담당)

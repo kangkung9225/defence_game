@@ -309,6 +309,8 @@ stateDiagram-v2
   EmitterRecovering --> Available: 5.0초 - recSpd 경과 (출력기 반환)
 ```
 
+> **Unity 확정 규칙**: 소환은 **즉시 스폰 + 카드 쿨다운**입니다(`TrainingSeconds` = 카드 재사용 대기). 위 다이어그램의 `CardCooldown → UnitOnField (trainTime 완료)` 전이는 웹 프로토타입 기준이며, Unity 구현은 `Available → UnitOnField`(즉시) → `CardCooldown`(쿨다운) 순서입니다.
+
 ---
 
 ## 5. 화면 · 메뉴 네비게이션 UML (Screen & Menu Flow)

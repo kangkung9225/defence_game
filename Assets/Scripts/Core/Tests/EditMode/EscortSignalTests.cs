@@ -112,8 +112,56 @@ namespace DefenceGame.Tests.EditMode
             Assert.That(reward.Material, Is.EqualTo(75));
             Assert.That(reward.Mana, Is.EqualTo(35));
             Assert.That(reward.BaseHeal, Is.EqualTo(220f).Within(0.0001f));
+            Assert.That(reward.PointBonusRatio, Is.EqualTo(EscortConfig.DefaultPointBonusRatio).Within(0.0001f));
 
             Assert.That(signal.TryCollectReward(out _), Is.False);
+        }
+
+        [Test]
+        public void Tick_Besieged_PausesProgressAndCountsBesiegedTime()
+        {
+            var signal = new EscortSignal(Config(duration: 10f));
+            signal.Tick(0.1f, 0f, true);
+            Assert.That(signal.TryDepart(), Is.True);
+            float before = signal.Progress01;
+
+            signal.Tick(2f, 2f, true, besieged: true);
+
+            Assert.That(signal.IsBesieged, Is.True);
+            Assert.That(signal.Progress01, Is.EqualTo(before).Within(0.0001f));
+            Assert.That(signal.BesiegedSeconds, Is.EqualTo(2f).Within(0.0001f));
+
+            signal.Tick(3f, 5f, true);
+
+            Assert.That(signal.IsBesieged, Is.False);
+            Assert.That(signal.Progress01, Is.EqualTo(0.3f).Within(0.0001f));
+        }
+
+        [Test]
+        public void Tick_NotBesieged_ClearsBesiegedFlag()
+        {
+            var signal = new EscortSignal(Config(duration: 10f));
+            signal.Tick(0.1f, 0f, true);
+            Assert.That(signal.TryDepart(), Is.True);
+            signal.Tick(1f, 1f, true, besieged: true);
+
+            signal.Tick(1f, 2f, true, besieged: false);
+
+            Assert.That(signal.IsBesieged, Is.False);
+        }
+
+        [Test]
+        public void Rescued_ClearsBesiegedFlag()
+        {
+            var signal = new EscortSignal(Config(duration: 2f));
+            signal.Tick(0.1f, 0f, true);
+            Assert.That(signal.TryDepart(), Is.True);
+            signal.Tick(1f, 1f, true, besieged: true);
+
+            signal.Tick(2f, 3f, true);
+
+            Assert.That(signal.State, Is.EqualTo(EscortState.Rescued));
+            Assert.That(signal.IsBesieged, Is.False);
         }
 
         [Test]

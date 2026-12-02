@@ -16,10 +16,52 @@
 | 항목 | 값 |
 |---|---|
 | 위치 | `Application.persistentDataPath/progress.json` |
-| 포맷 | `JsonUtility` + `ProgressDto` (public 필드) |
-| 쓰기 | `progress.json.tmp`에 쓴 뒤 기존 파일 삭제 → 이동 (중간 깨짐 방지) |
-| 읽기 실패 | 경고 후 새 `ProgressData`로 시작 |
-| 저장 시점 | 전투 종료(`ProgressRecorder.Record`), 마이그레이션 직후. **매 프레임 저장 금지** |
+| 포맷 | `JsonUtility` + `SaveFileDto` (봉투 메타데이터 + `ProgressDto`) |
+| 쓰기 | `progress.json.tmp`에 쓴 뒤, 기존 파일을 `progress.json.bak`으로 복사 → 기존 삭제 → 이동 |
+| 읽기 | 원본 → `.tmp`(중단된 저장) → `.bak`(마지막 정상) 순서로 시도. 복구 시 원본에 다시 커밋 |
+| 읽기 실패 | 세 파일 모두 실패하면 경고 후 새 `ProgressData`로 시작 |
+| 저장 시점 | 전투 종료(`ProgressRecorder.Record`), 마이그레이션 직후, 백업/임시 복구 직후. **매 프레임 저장 금지** |
+
+### 봉투(`SaveEnvelope`)
+
+로컬 파일과 클라우드(Google / 크레타스)가 **같은 형식**을 쓴다. 게임 데이터는 `progress` 안에만 둔다.
+
+```json
+{
+  "envelopeVersion": 1,
+  "schemaVersion": 2,
+  "revision": 3,
+  "updatedAtUnix": 1764600000,
+  "deviceId": "abc123",
+  "progress": { "schemaVersion": 2, "points": 120, "...": "..." }
+}
+```
+
+- `revision`은 **저장할 때마다 1 증가**한다. 클라우드 충돌 판정 기준.
+- `updatedAtUnix`는 revision이 같을 때의 보조 기준.
+- 봉투 이전 형식(파일 루트에 진행 데이터가 있던 v2 파일)은 **revision 0**으로 감싸 읽는다.
+- `ProgressData` 스키마는 v2 그대로이며, 봉투는 별도 계층이라 스키마 버전을 올리지 않는다.
+
+### 클라우드 동기화 규칙
+
+| 로컬 | 클라우드 | 결정(`SaveSyncPolicy`) |
+|---|---|---|
+| 없음 | 없음 | `None` |
+| 있음 | 없음 | `Upload` |
+| 없음 | 있음 | `Download` |
+| 있음 | 있음(revision/timestamp 동일) | `UpToDate` |
+| 있음 | 있음(다름) | **`NeedsChoice`** — 자동 덮어쓰기 금지, 사용자에게 방향 확인 |
+
+- 게스트·오프라인은 `Guest`: 클라우드를 호출하지 않고 로컬만 사용한다.
+- 사용자가 방향을 고르면 `SyncProgressStore.UploadAsync()` 또는 `Download(cloud)`로 적용한다.
+
+### 백업·복구 규칙
+
+- `.bak`은 **직전 정상 저장 1개**만 유지한다(무한 증식 없음).
+- 원본이 손상됐거나 비어 있으면 `.tmp` → `.bak` 순으로 되돌리고, 복구 결과를 원본에 다시 써서 정상 상태로 만든다.
+- 원본이 정상이면 `.tmp`가 남아 있어도 **원본을 우선**한다(확정된 저장이 기준).
+- 원본이 미래 버전이면 백업으로 되돌리지 않고 그대로 둔다.
+- 복구 후에도 `.bak`은 지우지 않는다. 단, 백업 복사 실패는 경고만 남기고 저장을 계속한다.
 
 ## 3. 현재 버전
 
@@ -33,7 +75,7 @@
 | 필드 | 타입 | 의미 |
 |---|---|---|
 | `SchemaVersion` | int | 저장 포맷 버전 |
-| `Points` | int | 전공 포인트 |
+| `Points` | int | 전공 포인트. 전투 정산(`BattleSettlement.Points`)으로 누적되며 스키마 변경 없이 값만 증가한다 |
 | `UnlockedUnits` | List\<string\> | 해금한 병종 id |
 | `DeckOrder` | List\<string\> | 편성 순서 |
 | `Upgrades` | List\<UpgradeLevel\> | 영구 강화 id/level |
@@ -46,6 +88,8 @@
 
 ### `ProgressStats`
 `Kills`, `Bosses`, `Wins`, `Losses`, `Escorts` (모두 int)
+
+- `Losses`는 **중도 포기(`BattleOutcome.Abandoned`)도 포함**한다. 포기는 보상(별점·포인트)만 없고 패배로 집계된다.
 
 ### `ProgressFlags`
 `PrologueSeen`, `OnboardingDone`(bool), `SeenScenes`(List\<string\>)
@@ -61,7 +105,7 @@
    - `ProgressMigrations`에 이전 버전 → 새 버전 단계를 추가한다.
    - 기존 필드 의미를 바꾸는 경우 반드시 버전을 올린다.
 6. 테스트를 갱신한다.
-   - `JsonProgressStoreTests`: 저장/로드 왕복, 구버전 마이그레이션, 손상 파일
+   - `JsonProgressStoreTests`: 저장/로드 왕복, 구버전 마이그레이션, 손상 파일, 백업·임시 파일 복구
    - `ProgressMigrationsTests`: 버전별 마이그레이션
 7. PR 본문에 **저장 호환성 영향**을 적는다.
 
