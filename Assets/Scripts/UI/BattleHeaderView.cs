@@ -11,8 +11,6 @@ namespace DefenceGame.UI
         [SerializeField] private Button _speed;
         [SerializeField] private TMP_Text _speedLabel;
         [SerializeField] private Button _pause;
-        [SerializeField] private Sprite _sanctuaryCrest;
-        internal Sprite SanctuaryCrest => _sanctuaryCrest;
         [SerializeField] private GameObject _pauseOverlay;
         [SerializeField] private Button _resume;
         [SerializeField] private Text _escortLabel, _escortDetail;

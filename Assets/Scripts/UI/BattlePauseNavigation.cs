@@ -44,8 +44,8 @@ namespace DefenceGame.UI
             nav._pause = nav.AddView<PauseModalView>("PauseMenu");
             nav._pauseGroup = nav._pause.gameObject.AddComponent<CanvasGroup>();
             nav._confirm = nav.AddView<QuitConfirmView>("QuitConfirm");
-            nav._pause.Bind(state, clock, nav._back, header.SanctuaryCrest);
-            nav._confirm.Bind(nav._back, header.SanctuaryCrest);
+            nav._pause.Bind(state, clock, nav._back);
+            nav._confirm.Bind(nav._back);
             nav._pauseFlow = new BattlePauseFlow(nav._pause, nav._confirm, state, flow);
             header.PauseRequested += nav.OpenPause;
             nav._pause.Opened += nav.BlockHudInput;

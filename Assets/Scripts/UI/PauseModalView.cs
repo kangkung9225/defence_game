@@ -33,13 +33,13 @@ namespace DefenceGame.UI
         public const string QuitLabel = "전투 포기";
 
         private const float TitleFontSize = 30f;
-        private static readonly Vector2 TitleSize = new Vector2(480f, 64f);
-        private static readonly Vector2 TitlePosition = new Vector2(0f, 80f);
-        private static readonly Vector2 ButtonSize = new Vector2(181f, 49f);
-        private static readonly Vector2 ResumeSize = new Vector2(378f, 56f);
-        private static readonly Vector2 ResumePosition = new Vector2(0f, 0f);
-        private static readonly Vector2 RetryPosition = new Vector2(-98.5f, -72f);
-        private static readonly Vector2 QuitPosition = new Vector2(98.5f, -72f);
+        private static readonly Vector2 TitleSize = new Vector2(146f, 54f);
+        private static readonly Vector2 TitlePosition = new Vector2(0f, 66f);
+        private static readonly Vector2 ButtonSize = new Vector2(172f, 50f);
+        private static readonly Vector2 ResumeSize = new Vector2(360f, 61f);
+        private static readonly Vector2 ResumePosition = new Vector2(0f, 13f);
+        private static readonly Vector2 RetryPosition = new Vector2(-94f, -55f);
+        private static readonly Vector2 QuitPosition = new Vector2(94f, -55f);
 
         private const string MissingCanvasWarning =
             "PauseModalView: 부모 계층에서 Canvas를 찾지 못했습니다. 모달이 화면에 보이지 않을 수 있습니다.";
@@ -51,7 +51,6 @@ namespace DefenceGame.UI
         private Func<bool> _openBackHandler;
         private Func<bool> _closeBackHandler;
         private GameObject _panel;
-        private Image _crest;
         private Button _resumeButton;
         private Button _retryButton;
         private Button _quitButton;
@@ -74,12 +73,11 @@ namespace DefenceGame.UI
         /// 이전 연결은 끊고, 열려 있었다면 닫으면서 이전 시계를 재개한다.
         /// 이미 끝난 전투면 "열기" 핸들러를 등록하지 않는다.
         /// </summary>
+        // 기존 호출과 호환되도록 crest 인자를 유지한다. 공용 메뉴에는 진영 문장을 표시하지 않는다.
         public void Bind(BattleState state, BattleClock clock, BackRouter router, Sprite crest = null)
         {
             Detach();
             EnsureView();
-            _crest.sprite = crest;
-            _crest.enabled = crest != null;
 
             _state = state;
             _clock = clock;
@@ -265,11 +263,10 @@ namespace DefenceGame.UI
 
             Transform panel = ModalWidgets.FindOrCreatePanel(transform, PanelName);
             _panel = panel.gameObject;
-            _crest = ModalWidgets.AddCard(panel, new Vector2(438, 258));
+            ModalWidgets.AddCard(panel);
             var title = ModalWidgets.FindOrCreateText(panel, TitleName, TitleText, TitleFontSize, TitleSize, TitlePosition);
-            title.color = ModalWidgets.Paper;
             title.fontStyle = FontStyles.Bold;
-            _resumeButton = ModalWidgets.FindOrCreateButton(panel, ResumeName, ResumeLabel, ResumeSize, ResumePosition, ModalWidgets.Gold);
+            _resumeButton = ModalWidgets.FindOrCreateButton(panel, ResumeName, ResumeLabel, ResumeSize, ResumePosition, "Honey");
             _retryButton = ModalWidgets.FindOrCreateButton(panel, RetryName, RetryLabel, ButtonSize, RetryPosition);
             _quitButton = ModalWidgets.FindOrCreateButton(panel, QuitName, QuitLabel, ButtonSize, QuitPosition, ink: ModalWidgets.Rust);
 

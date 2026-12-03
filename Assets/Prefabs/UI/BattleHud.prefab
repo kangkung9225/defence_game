@@ -781,7 +781,6 @@ MonoBehaviour:
   _speed: {fileID: 6623304609284332903}
   _speedLabel: {fileID: 7600311248805000004}
   _pause: {fileID: 7931682090763995459}
-  _sanctuaryCrest: {fileID: 21300000, guid: 300675c2a20534751988fe9440137bd9, type: 3}
   _pauseOverlay: {fileID: 3545701968020480084}
   _resume: {fileID: 7190870328001433657}
   _escortLabel: {fileID: 7696349171789345353}
