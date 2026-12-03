@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 
 namespace DefenceGame.Audio
@@ -93,6 +94,41 @@ namespace DefenceGame.Audio
             }
 
             return null;
+        }
+
+        internal IReadOnlyList<AudioClip> Clips => _clips ?? Array.Empty<AudioClip>();
+
+        /// <summary>클립 목록을 바꾼다(에디터 도구용).</summary>
+        internal void SetClips(AudioClip[] clips)
+        {
+            _clips = clips ?? Array.Empty<AudioClip>();
+        }
+
+        /// <summary>삭제된(사라진) 클립과 빈 칸을 뺀다. 뺀 수를 돌려준다(에디터 도구용).</summary>
+        internal int RemoveMissingClips()
+        {
+            if (_clips == null)
+            {
+                _clips = Array.Empty<AudioClip>();
+                return 0;
+            }
+
+            var kept = new List<AudioClip>(_clips.Length);
+            foreach (AudioClip clip in _clips)
+            {
+                if (clip != null)
+                {
+                    kept.Add(clip);
+                }
+            }
+
+            int removed = _clips.Length - kept.Count;
+            if (removed > 0)
+            {
+                _clips = kept.ToArray();
+            }
+
+            return removed;
         }
 
         /// <summary>

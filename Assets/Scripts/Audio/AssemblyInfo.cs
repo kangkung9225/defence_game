@@ -1,4 +1,5 @@
 using System.Runtime.CompilerServices;
 
-// SoundLibrary.SetEntriesForTests 같은 테스트 전용 진입점을 EditMode 테스트에만 연다.
+// 테스트 전용 진입점과 에디터 도구(SoundLibrary 채우기)에만 내부 API를 연다.
 [assembly: InternalsVisibleTo("DefenceGame.Tests.Audio.EditMode")]
+[assembly: InternalsVisibleTo("DefenceGame.Audio.Editor")]

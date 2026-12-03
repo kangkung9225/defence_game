@@ -67,6 +67,21 @@ namespace DefenceGame.Audio
             return _byId.TryGetValue(cueId, out entry);
         }
 
+        internal IReadOnlyList<SoundEntry> Entries => _entries;
+
+        /// <summary>같은 id가 없을 때만 줄을 추가한다(에디터 도구용).</summary>
+        internal bool AddEntry(SoundEntry entry)
+        {
+            if (entry == null || string.IsNullOrEmpty(entry.CueId) || TryGet(entry.CueId, out _))
+            {
+                return false;
+            }
+
+            _entries.Add(entry);
+            _byId = null;
+            return true;
+        }
+
         internal void SetEntriesForTests(IEnumerable<SoundEntry> entries)
         {
             _entries = new List<SoundEntry>(entries);
