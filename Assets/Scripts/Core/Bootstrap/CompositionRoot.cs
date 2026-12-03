@@ -183,7 +183,7 @@ namespace DefenceGame.Bootstrap
                 Hud = gameObject.AddComponent<BattleHudView>();
             }
 
-            Hud.Initialize(Economy, BattleState, Mana);
+            Hud.Initialize(Economy, BattleState, Mana, Abilities, Clock, MainMenuCatalog.GetEquippedHeroId(Progress));
 
             DeployBar = GetComponentInChildren<DeployBarView>();
             if (DeployBar == null)

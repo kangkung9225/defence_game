@@ -85,6 +85,102 @@ namespace DefenceGame.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator BadgeHitFollowsVisibleCircleAndOrderReadsCurrentSpec()
+        {
+            _host = new GameObject("Summon order");
+            _host.SetActive(false);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/BattleHud.prefab");
+            var hud = Object.Instantiate(prefab, _host.transform);
+            var root = _host.AddComponent<CompositionRoot>();
+            _host.SetActive(true);
+            var definition = AssetDatabase.LoadAssetAtPath<UnitDefinition>("Assets/Data/Units/Warrior.asset");
+            root.RegisterDefinition(definition);
+            root.Clock.Pause();
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            var badge = hud.transform.Find("Dock/Slot1/warrior/Info");
+            var mark = (RectTransform)badge.Find("Mark");
+            var filter = badge.GetComponent<BattleInfoHitArea>();
+            bool Hit(Vector2 offset) => filter.IsRaycastLocationValid(RectTransformUtility.WorldToScreenPoint(null,
+                mark.TransformPoint(mark.rect.center + offset)), null);
+            float radius = Mathf.Min(mark.rect.width, mark.rect.height) * 0.5f;
+            Assert.That(Hit(Vector2.zero), Is.True);
+            Assert.That(Hit(Vector2.right * radius * 0.9f), Is.True);
+            Assert.That(Hit(Vector2.one * radius * 0.85f), Is.False);
+            Assert.That(Hit(Vector2.left * (radius + 3)), Is.False);
+
+            var before = root.Economy.Material;
+            badge.GetComponent<Button>().onClick.Invoke();
+            var panel = hud.transform.Find("UnitInfo/Panel");
+            var spec = definition.ToSpec();
+            Assert.That(panel.gameObject.activeInHierarchy, Is.True);
+            Assert.That(panel.Find("Health").GetComponent<Text>().text, Is.EqualTo(spec.Hp.ToString()));
+            Assert.That(panel.Find("Attack").GetComponent<Text>().text, Is.EqualTo(spec.Attack.ToString()));
+            Assert.That(panel.Find("Cooldown").GetComponent<Text>().text, Is.EqualTo($"{spec.CooldownSeconds:0.#}초"));
+            Assert.That(root.Economy.Material, Is.EqualTo(before));
+            Assert.That(root.Controller.Agents, Is.Empty);
+            panel.Find("Close").GetComponent<Button>().onClick.Invoke();
+            Assert.That(panel.gameObject.activeInHierarchy, Is.False);
+        }
+
+        [UnityTest]
+        public IEnumerator SkillSlotsReflectRegistrationManaCooldownAndBattleState()
+        {
+            _host = new GameObject("Skill slots");
+            _host.SetActive(false);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/BattleHud.prefab");
+            var hud = Object.Instantiate(prefab, _host.transform);
+            var root = _host.AddComponent<CompositionRoot>();
+            _host.SetActive(true);
+            var slot = hud.transform.Find("Field/SkillsFrame/Skills/Blast");
+            var button = slot.GetComponent<Button>();
+            var lockIcon = slot.Find("WorkshopLock").gameObject;
+            var cost = slot.Find("Gate").GetComponent<Text>();
+            var recharge = slot.Find("Recharge").GetComponent<Image>();
+            yield return null;
+            Assert.That(lockIcon.activeSelf, Is.True);
+            Assert.That(button.IsInteractable(), Is.False);
+
+            root.Mana.RegenMultiplier = 0f;
+            var cast = root.Abilities.Add(new AbilitySpec("blast", 70, 4f));
+            int casts = 0;
+            cast.Used += _ => casts++;
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            Assert.That(lockIcon.activeSelf, Is.False);
+            Assert.That(cost.text, Is.EqualTo("70"));
+            Assert.That(button.IsInteractable(), Is.False);
+            root.Mana.Add(100f);
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            Assert.That(button.IsInteractable(), Is.True);
+            var readyColor = cost.color;
+            root.Clock.Pause();
+            button.onClick.Invoke();
+            Assert.That(casts, Is.Zero);
+            root.Clock.Resume();
+            button.onClick.Invoke();
+            button.onClick.Invoke();
+            Assert.That(casts, Is.EqualTo(1));
+            Assert.That(root.Mana.Current, Is.EqualTo(30f).Within(0.01f));
+            Assert.That(cost.color, Is.Not.EqualTo(readyColor));
+            Assert.That(recharge.fillAmount, Is.EqualTo(1f));
+            cast.Tick(2f);
+            root.Clock.Pause();
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            Assert.That(recharge.fillAmount, Is.EqualTo(0.5f).Within(0.01f));
+            cast.Tick(2f);
+            root.Mana.Add(100f);
+            root.Clock.Resume();
+            root.BattleState.ApplyBaseDamage(BattleSide.Enemy, root.BattleState.MaxEnemyBaseHp);
+            button.onClick.Invoke();
+            Assert.That(casts, Is.EqualTo(1));
+            Assert.That(hud.transform.Find("Field/SkillsFrame/Skills/Manifest/WorkshopLock").gameObject.activeSelf, Is.True);
+        }
+
+        [UnityTest]
         public IEnumerator SharedManaMeterShowsRecoverySpendingAndEmptyPool()
         {
             _host = new GameObject("Shared mana HUD test");
