@@ -124,7 +124,7 @@ namespace DefenceGame.UI
             var title = AddView<TitleView>("Title");
             var lobby = AddView<LobbyView>("Lobby");
             _menu = gameObject.AddComponent<MainMenuFlow>();
-            _menu.Bind(_flow, _back, _progress, title, lobby);
+            _menu.Bind(_flow, _back, _progress, title, lobby, _header.SoundSettings);
             _menu.BattleStartRequested += HandleSortie;
         }
 

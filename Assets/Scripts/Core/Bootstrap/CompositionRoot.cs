@@ -213,7 +213,7 @@ namespace DefenceGame.Bootstrap
                 header.Bind(BattleState, Clock, EscortRunner, Layout, mainCamera, Battlefield,
                     _stageDefinition != null ? _stageDefinition.DisplayName : "전투",
                     difficulty != null ? difficulty.DisplayName : "일반",
-                    ratio => CameraController?.SetMapFocus(ratio), () => CameraController?.FollowFront());
+                    ratio => CameraController?.SetMapFocus(ratio), () => CameraController?.FollowFront(), new ListenerSoundSettings());
                 BattlePauseNavigation.Attach(header, BattleState, Clock, Flow, Progress,
                     _stageDefinition != null ? _stageDefinition.StageId : "1",
                     difficulty != null ? difficulty.Id : "normal");
