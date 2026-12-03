@@ -37,7 +37,7 @@ Unity에서 [Battle.unity](../../../Assets/Scenes/Battle.unity)를 열고 ▶ Pl
 
 | 승리 | 패배 |
 | --- | --- |
-| ![승리 후 다음 임무·재도전·로비로](images/battle-result-buttons-victory.jpg) | ![패배 후 성소 공방·재도전·로비로](images/battle-result-buttons-defeat.jpg) |
+| ![승리 후 다음 임무·재도전·로비로](images/battle-result-actions-victory.jpg) | ![패배 후 성소 공방·재도전·로비로](images/battle-result-actions-defeat.jpg) |
 
 결과창의 한글·숫자는 나눔고딕 글자 모양을 미리 저장한 TMP 아틀라스에서 그린다. [수정 전 승리 화면](images/battle-result-empty-font.jpg)에서는 별과 버튼 배경만 보였다. 글꼴을 복구한 뒤에는 [승리](images/battle-result-victory.jpg)와 [패배](images/battle-result-defeat.jpg) 모두 에디터 재실행 후에도 문구가 보이는 것을 확인했다.
 
@@ -254,11 +254,11 @@ Unity에서 [Battle.unity](../../../Assets/Scenes/Battle.unity)를 열고 ▶ Pl
 
 ### 21 · 승패 결과와 버튼 글자
 
-[글자가 빠졌던 결과창](images/battle-result-empty-font.jpg)의 한글을 복구했다. 이후 첫 버튼에만 적용되던 글자 크기 24를 옆 버튼과 같은 20으로 맞췄다. 금색 배경은 승리 시 **다음 임무**, 패배 시 **성소 공방**을 알려 준다. [두 결과 화면 비교](#전투-종료와-결과창)
+[글자가 빠졌던 결과창](images/battle-result-empty-font.jpg)의 한글을 복구했다. 처음에는 [세 버튼을 모두 크기 20으로 맞췄다](images/battle-result-buttons-victory.jpg). 전투 시간과 행동 버튼의 글자 크기가 같아 보여, 금색 버튼에 쓰던 크기 24의 굵은 나눔고딕을 재도전과 로비로에도 적용했다. 금색 배경은 승리 시 **다음 임무**, 패배 시 **성소 공방**을 알려 준다. [두 결과 화면 비교](#전투-종료와-결과창)
 
 ## 검증 범위
 
-- **결과 버튼** · 버튼 글자 통일 후 EditMode 229개와 PlayMode 142개가 통과했다. 위 비교 캡처는 공용 씬에서 테스트 피해로 각 승패를 발생시켜 촬영했다. 표시된 세 버튼 모두 같은 한글 폰트, 크기 20, 굵게 설정이었으며 캡처에서도 각 문구를 확인했다.
+- **결과 버튼** · 버튼 글자 통일 후 EditMode 229개와 PlayMode 142개가 통과했다. 위 비교 캡처는 공용 씬에서 테스트 피해로 각 승패를 발생시켜 촬영했다. 표시된 세 버튼 모두 같은 한글 폰트, 크기 24, 굵게 설정이었으며 캡처에서도 각 문구를 확인했다.
 
 - **공용 전투 씬** · 12월 4일 결과창 글꼴 수정(`007e5c4`) 후 EditMode 229개와 PlayMode 140개가 모두 통과했다. [결과창 회귀 테스트](../../../Assets/Scripts/UI/Tests/PlayMode/ResultModalViewTests.cs)에서 승패 제목과 버튼 글자의 글리프도 검사한다.
 - **화면 재확인** · 에디터를 종료했다가 다시 열고 공용 씬에서 전사를 소환해 적 요새를 격파했다. [승리 캡처](images/battle-result-victory.jpg)에는 전투 시간 00:54와 다음 임무·재도전·로비로가 보인다. [패배 캡처](images/battle-result-defeat.jpg)는 테스트에서 아군 거점에 피해를 주어 촬영했다. 같은 위치의 첫 버튼이 성소 공방으로 바뀐다.

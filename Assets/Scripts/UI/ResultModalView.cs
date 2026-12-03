@@ -41,6 +41,7 @@ namespace DefenceGame.UI
         private const float ElapsedHeight = 36f;
         private const float OutcomeY = 108f;
         private const float ElapsedY = 20f;
+        private const float ActionLabelSize = 24f;
         private const float ButtonWidth = 180f;
         private const float ButtonHeight = 56f;
         private const float ButtonOffsetX = 105f;
@@ -312,12 +313,13 @@ namespace DefenceGame.UI
                 new Vector2(215, ElapsedHeight), new Vector2(0f, ElapsedY));
             var size = new Vector2(ButtonWidth, ButtonHeight);
             _nextStageButton = ModalWidgets.FindOrCreateButton(panel, NextStageName, NextStageLabel, size,
-                new Vector2(-ThreeButtonOffsetX, ButtonY), "Honey");
+                new Vector2(-ThreeButtonOffsetX, ButtonY), "Honey", fontSize: ActionLabelSize);
             _sanctumButton = ModalWidgets.FindOrCreateButton(panel, SanctumName, SanctumLabel, size,
-                new Vector2(-ThreeButtonOffsetX, ButtonY), "Honey");
-            _retryButton = ModalWidgets.FindOrCreateButton(panel, RetryName, RetryLabel, size, new Vector2(0, ButtonY));
+                new Vector2(-ThreeButtonOffsetX, ButtonY), "Honey", fontSize: ActionLabelSize);
+            _retryButton = ModalWidgets.FindOrCreateButton(panel, RetryName, RetryLabel, size,
+                new Vector2(0, ButtonY), fontSize: ActionLabelSize);
             _lobbyButton = ModalWidgets.FindOrCreateButton(panel, LobbyName, LobbyLabel, size,
-                new Vector2(ThreeButtonOffsetX, ButtonY));
+                new Vector2(ThreeButtonOffsetX, ButtonY), fontSize: ActionLabelSize);
             BuildPresentation(panel);
 
             _nextStageButton.onClick.AddListener(HandleNextStageClicked);

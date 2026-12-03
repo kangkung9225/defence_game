@@ -378,6 +378,8 @@ namespace DefenceGame.Tests.UI
             state.ApplyBaseDamage(victory ? BattleSide.Enemy : BattleSide.Ally, int.MaxValue);
 
             var retry = FindButton(view, ResultModalView.RetryName).GetComponentInChildren<TMPro.TMP_Text>();
+            Assert.That(retry.fontSize, Is.EqualTo(24f));
+            Assert.That(retry.fontStyle, Is.EqualTo(TMPro.FontStyles.Bold));
             foreach (var name in new[] { primaryName, ResultModalView.LobbyName })
             {
                 var label = FindButton(view, name).GetComponentInChildren<TMPro.TMP_Text>();
