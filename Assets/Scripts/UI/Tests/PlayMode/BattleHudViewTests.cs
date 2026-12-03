@@ -21,15 +21,17 @@ namespace DefenceGame.Tests.UI
             {
                 var atlas = label.fontSharedMaterial.mainTexture as Texture2D;
                 Assert.That(atlas, Is.Not.Null, label.name);
-                AssertGlyphPixels(label.font, atlas);
+                AssertGlyphPixels(label.font, atlas, "0123456789/:남은시간승리패배");
+                if (label.name == "SpeedLabel")
+                    AssertGlyphPixels(label.font, atlas, "1배속2");
             }
         }
 
-        private static void AssertGlyphPixels(TMPro.TMP_FontAsset font, Texture2D atlas)
+        private static void AssertGlyphPixels(TMPro.TMP_FontAsset font, Texture2D atlas, string symbols)
         {
             var pixels = atlas.GetPixels32();
             // 글자 목록에 있어도 아틀라스의 해당 영역이 비어 있으면 실제 화면에서 사라진다.
-            foreach (char symbol in "0123456789/:남은시간승리패배")
+            foreach (char symbol in symbols)
             {
                 Assert.That(font.characterLookupTable.TryGetValue(symbol, out var character), Is.True, symbol.ToString());
                 var bounds = character.glyph.glyphRect;

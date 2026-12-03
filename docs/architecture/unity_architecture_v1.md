@@ -529,7 +529,7 @@ public readonly struct UnitSpec {
   - 실제 씬 로딩/패널 전환은 Bootstrap/UI가 하고, Core는 전환 순서만 검증한다.
   - **표지·로그인**: `Title`에서 `SignIn`(게스트 / Google / 크레타스 3택) 또는 `Title → Lobby`(게스트 바로 시작)를 허용한다. `Lobby → Title`은 로그아웃·타이틀 복귀 경로.
   - `Lobby → Intro`는 첫 출격(프롤로그) 경로를 위해 허용한다.
-  - **포기**: `Battle → Lobby`를 허용한다. 정산(기록·포인트·결과 모달) 없이 로비로 돌아간다.
+  - **포기**: `Battle → Lobby`를 허용한다. 패배 통계만 한 번 저장하고 결과 모달을 건너뛰어 전선 출격 탭을 연다. 현재 공용 전투 씬은 같은 Canvas에서 로비를 표시한다.
   - **재도전**: `Result → Battle`을 허용한다.
   - **로비 탭**: `TryGoToLobby(LobbyTab)`이 `RequestedLobbyTab`(`Frontline`·`Squad`·`Sanctum`·`Records`)을 남긴다. 결과 모달의 "성소 공방 / 전선 지도" 이동에 쓴다.
   - 기본 상태는 `Lobby`이며, 앱 진입 시 Bootstrap이 `Resume(Title)`로 표지부터 시작한다. `Resume(step)`은 씬 직접 실행·재도전처럼 이미 로드된 상태에서 흐름을 맞출 때 쓴다(이벤트 없음). `Reset()`은 `Resume(Lobby)`이다.
