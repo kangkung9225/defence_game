@@ -292,8 +292,80 @@ namespace DefenceGame.Tests.UI
 
             next.ApplyBaseDamage(BattleSide.Enemy, BattleState.DefaultEnemyBaseHp);
 
+            Assert.That(FindButton(view, ResultModalView.NextStageName).interactable, Is.True);
+            Assert.That(FindButton(view, ResultModalView.SanctumName).interactable, Is.True);
             Assert.That(FindButton(view, ResultModalView.RetryName).interactable, Is.True);
             Assert.That(FindButton(view, ResultModalView.LobbyName).interactable, Is.True);
+        }
+
+        [Test]
+        public void Victory_ShowsNextStageAndHidesSanctum_AndRaisesNextStageRequestedOnce()
+        {
+            ResultModalView view = CreateShownView();
+            int nextStageClicks = 0;
+            view.NextStageRequested += () => nextStageClicks++;
+
+            Button nextStage = FindButton(view, ResultModalView.NextStageName);
+            Button sanctum = FindButton(view, ResultModalView.SanctumName);
+
+            Assert.That(nextStage.gameObject.activeSelf, Is.True);
+            Assert.That(ButtonLabel(view, ResultModalView.NextStageName), Is.EqualTo(ResultModalView.NextStageLabel));
+            Assert.That(sanctum.gameObject.activeSelf, Is.False);
+
+            nextStage.onClick.Invoke();
+            nextStage.onClick.Invoke();
+            FindButton(view, ResultModalView.RetryName).onClick.Invoke();
+
+            Assert.That(nextStageClicks, Is.EqualTo(1));
+            Assert.That(nextStage.interactable, Is.False);
+            Assert.That(FindButton(view, ResultModalView.RetryName).interactable, Is.False);
+            Assert.That(FindButton(view, ResultModalView.LobbyName).interactable, Is.False);
+        }
+
+        [Test]
+        public void Victory_WithoutNextStage_HidesBothNextStageAndSanctum()
+        {
+            ResultModalView view = CreateView();
+            var state = new BattleState();
+            view.Bind(state, hasNextStage: false);
+
+            state.ApplyBaseDamage(BattleSide.Enemy, BattleState.DefaultEnemyBaseHp);
+
+            Assert.That(FindButton(view, ResultModalView.NextStageName).gameObject.activeSelf, Is.False);
+            Assert.That(FindButton(view, ResultModalView.SanctumName).gameObject.activeSelf, Is.False);
+            Assert.That(FindButton(view, ResultModalView.RetryName).gameObject.activeSelf, Is.True);
+            Assert.That(FindButton(view, ResultModalView.LobbyName).gameObject.activeSelf, Is.True);
+        }
+
+        [Test]
+        public void Defeat_ShowsSanctumAndHidesNextStage_AndRaisesSanctumRequestedOnce()
+        {
+            ResultModalView view = CreateView();
+            var state = new BattleState();
+            view.Bind(state, hasNextStage: true);
+            int sanctumClicks = 0;
+            int lobbyClicks = 0;
+            view.SanctumRequested += () => sanctumClicks++;
+            view.LobbyRequested += () => lobbyClicks++;
+
+            state.ApplyBaseDamage(BattleSide.Ally, BattleState.DefaultAllyBaseHp);
+
+            Button nextStage = FindButton(view, ResultModalView.NextStageName);
+            Button sanctum = FindButton(view, ResultModalView.SanctumName);
+
+            Assert.That(nextStage.gameObject.activeSelf, Is.False);
+            Assert.That(sanctum.gameObject.activeSelf, Is.True);
+            Assert.That(ButtonLabel(view, ResultModalView.SanctumName), Is.EqualTo(ResultModalView.SanctumLabel));
+
+            sanctum.onClick.Invoke();
+            sanctum.onClick.Invoke();
+            FindButton(view, ResultModalView.LobbyName).onClick.Invoke();
+
+            Assert.That(sanctumClicks, Is.EqualTo(1));
+            Assert.That(lobbyClicks, Is.EqualTo(0));
+            Assert.That(sanctum.interactable, Is.False);
+            Assert.That(FindButton(view, ResultModalView.RetryName).interactable, Is.False);
+            Assert.That(FindButton(view, ResultModalView.LobbyName).interactable, Is.False);
         }
 
         private ResultModalView CreateView()
