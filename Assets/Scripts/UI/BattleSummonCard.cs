@@ -38,13 +38,13 @@ namespace DefenceGame.UI
         private float _readyAt;
         private SharedBattleHud _shared;
         private StageEconomy _battleEconomy;
-        private string _unitId;
+        private UnitSpec _spec;
 
         public void BindBattle(UnitSpec spec, StageEconomy economy, SharedBattleHud hud)
         {
             _shared = hud;
             _battleEconomy = economy;
-            _unitId = spec.Id;
+            _spec = spec;
             _materialCost = spec.MaterialCost;
             _emitterCost = spec.EmitterCost;
             _materialLabel.text = _materialCost.ToString();
@@ -73,25 +73,28 @@ namespace DefenceGame.UI
             _emitterLabel.text = _emitterCost.ToString();
             _normalCostColor = _materialLabel.color;
             if (_preview != null) _button.onClick.AddListener(TrySummon);
-            transform.Find("Info").GetComponent<Button>().onClick.AddListener(ShowInfo);
+            var info = transform.Find("Info");
+            info.gameObject.AddComponent<BattleInfoHitArea>();
+            info.GetComponent<Button>().onClick.AddListener(ShowInfo);
         }
 
         private void ShowInfo()
         {
             if (_shared != null)
-                _shared.ShowInfo(_portrait.sprite, _unitName, _role, _materialCost, _emitterCost);
+                _shared.ShowInfo(_portrait.sprite, _unitName, _role, _spec);
             else if (_preview != null)
                 _preview.ShowUnitInfo(_portrait.sprite, _unitName, _role, _materialCost, _emitterCost);
         }
 
         public void SetFallbackIdentity(string unitId)
         {
-            _unitName = unitId;
-            _role = string.Empty;
+            var entry = MainMenuCatalog.FindUnit(unitId);
+            _unitName = entry.Id == unitId ? entry.Name : unitId;
+            _role = entry.Id == unitId ? entry.Role : string.Empty;
             _portrait.sprite = null;
             _portrait.enabled = false;
             var label = transform.Find("UnitId").GetComponent<Text>();
-            label.text = unitId;
+            label.text = _unitName;
             label.gameObject.SetActive(true);
         }
 
@@ -110,7 +113,7 @@ namespace DefenceGame.UI
             if (_battleEconomy != null)
             {
                 SetCostColors(_battleEconomy.Material >= _materialCost, _battleEconomy.AvailableEmitters >= _emitterCost);
-                RefreshCooldown(_battleEconomy.GetCooldownRemaining(_unitId), _battleEconomy.GetCooldownTotal(_unitId), true);
+                RefreshCooldown(_battleEconomy.GetCooldownRemaining(_spec.Id), _battleEconomy.GetCooldownTotal(_spec.Id), true);
                 return;
             }
             if (_economy == null || _preview == null) return;

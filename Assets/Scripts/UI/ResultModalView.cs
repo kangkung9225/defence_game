@@ -34,27 +34,32 @@ namespace DefenceGame.UI
         public const string LobbyLabel = "로비로";
 
         private const int SecondsPerMinute = 60;
-        private const float OutcomeFontSize = 56f;
-        private const float ElapsedFontSize = 26f;
-        private const float ButtonFontSize = 24f;
+        private const float OutcomeFontSize = 88f;
+        private const float ElapsedFontSize = 20f;
         private const float TextWidth = 480f;
-        private const float OutcomeHeight = 72f;
+        private const float OutcomeHeight = 116f;
         private const float ElapsedHeight = 36f;
-        private const float OutcomeY = 90f;
+        private const float OutcomeY = 108f;
         private const float ElapsedY = 20f;
+        private const float ActionLabelSize = 24f;
         private const float ButtonWidth = 180f;
         private const float ButtonHeight = 56f;
         private const float ButtonOffsetX = 105f;
         private const float ThreeButtonOffsetX = 200f;
-        private const float ButtonY = -70f;
+        private const float ButtonY = -172f;
         private const string MissingCanvasWarning =
             "ResultModalView: 부모 계층에서 Canvas를 찾지 못했습니다. 모달이 화면에 보이지 않을 수 있습니다.";
 
-        private static readonly Color BackdropColor = new Color32(0, 0, 0, 170);
-        private static readonly Color NextStageButtonColor = new Color32(46, 125, 82, 255);
-        private static readonly Color SanctumButtonColor = new Color32(158, 114, 38, 255);
-        private static readonly Color ButtonColor = new Color32(58, 52, 40, 255);
-        private static readonly Color LabelColor = Color.white;
+        private static readonly Color Gold = new Color32(255, 216, 129, 255);
+        private readonly ResultStar[] _stars = new ResultStar[ProgressRules.MaxStars];
+        private readonly ResultStar[] _glints = new ResultStar[4];
+        private TMP_Text _stage;
+        private TMP_Text _reason;
+        private TMP_Text _points;
+        private BattleSettlement _settlement;
+        private string _enemyBase = "적 거점";
+        private CanvasGroup _group;
+        private Coroutine _reveal;
 
         private BattleState _battleState;
         private BattleState _subscribedState;
@@ -88,7 +93,10 @@ namespace DefenceGame.UI
             Unsubscribe();
             _battleState = battleState;
             _hasNextStage = hasNextStage;
+            _settlement = default;
             EnsureView();
+            _stage.text = string.Empty;
+            _enemyBase = "적 거점";
             Hide();
 
             if (isActiveAndEnabled)
@@ -177,6 +185,7 @@ namespace DefenceGame.UI
             ConfigureActionButtons(isVictory);
             SetButtonsInteractable(true);
             _panel.SetActive(true);
+            Present(isVictory);
             // 같은 Canvas 안에서 HUD보다 나중에 그려지도록 맨 뒤 형제로 옮긴다.
             transform.SetAsLastSibling();
         }
@@ -295,25 +304,23 @@ namespace DefenceGame.UI
                 Debug.LogWarning(MissingCanvasWarning, this);
             }
 
-            Transform panel = transform.Find(PanelName);
-            if (panel == null)
-            {
-                panel = CreatePanel(transform);
-            }
-
+            Transform panel = ModalWidgets.FindOrCreatePanel(transform, PanelName);
+            panel.GetComponent<Image>().color = new Color32(10, 21, 24, 239);
             _panel = panel.gameObject;
-            _outcomeText = FindOrCreateText(panel, OutcomeName, OutcomeFontSize,
+            _outcomeText = ModalWidgets.FindOrCreateText(panel, OutcomeName, string.Empty, OutcomeFontSize,
                 new Vector2(TextWidth, OutcomeHeight), new Vector2(0f, OutcomeY));
-            _elapsedText = FindOrCreateText(panel, ElapsedName, ElapsedFontSize,
-                new Vector2(TextWidth, ElapsedHeight), new Vector2(0f, ElapsedY));
-            _nextStageButton = FindOrCreateButton(panel, NextStageName, NextStageLabel,
-                new Vector2(-ThreeButtonOffsetX, ButtonY), NextStageButtonColor);
-            _sanctumButton = FindOrCreateButton(panel, SanctumName, SanctumLabel,
-                new Vector2(-ThreeButtonOffsetX, ButtonY), SanctumButtonColor);
-            _retryButton = FindOrCreateButton(panel, RetryName, RetryLabel,
-                new Vector2(0f, ButtonY), ButtonColor);
-            _lobbyButton = FindOrCreateButton(panel, LobbyName, LobbyLabel,
-                new Vector2(ThreeButtonOffsetX, ButtonY), ButtonColor);
+            _elapsedText = ModalWidgets.FindOrCreateText(panel, ElapsedName, string.Empty, ElapsedFontSize,
+                new Vector2(215, ElapsedHeight), new Vector2(0f, ElapsedY));
+            var size = new Vector2(ButtonWidth, ButtonHeight);
+            _nextStageButton = ModalWidgets.FindOrCreateButton(panel, NextStageName, NextStageLabel, size,
+                new Vector2(-ThreeButtonOffsetX, ButtonY), "Honey", fontSize: ActionLabelSize);
+            _sanctumButton = ModalWidgets.FindOrCreateButton(panel, SanctumName, SanctumLabel, size,
+                new Vector2(-ThreeButtonOffsetX, ButtonY), "Honey", fontSize: ActionLabelSize);
+            _retryButton = ModalWidgets.FindOrCreateButton(panel, RetryName, RetryLabel, size,
+                new Vector2(0, ButtonY), fontSize: ActionLabelSize);
+            _lobbyButton = ModalWidgets.FindOrCreateButton(panel, LobbyName, LobbyLabel, size,
+                new Vector2(ThreeButtonOffsetX, ButtonY), fontSize: ActionLabelSize);
+            BuildPresentation(panel);
 
             _nextStageButton.onClick.AddListener(HandleNextStageClicked);
             _sanctumButton.onClick.AddListener(HandleSanctumClicked);
@@ -330,75 +337,132 @@ namespace DefenceGame.UI
             _lobbyButton?.onClick.RemoveListener(HandleLobbyClicked);
         }
 
-        private static Transform CreatePanel(Transform parent)
+        public void SetReport(string stageName, string enemyBaseName, BattleSettlement settlement)
         {
-            var panelObject = new GameObject(PanelName, typeof(RectTransform), typeof(Image));
-            panelObject.transform.SetParent(parent, false);
-
-            var rect = (RectTransform)panelObject.transform;
-            rect.anchorMin = Vector2.zero;
-            rect.anchorMax = Vector2.one;
-            rect.offsetMin = Vector2.zero;
-            rect.offsetMax = Vector2.zero;
-
-            // 반투명 배경이 레이캐스트를 막아 모달 뒤 HUD 입력을 차단한다.
-            var backdrop = panelObject.GetComponent<Image>();
-            backdrop.color = BackdropColor;
-            backdrop.raycastTarget = true;
-            return panelObject.transform;
+            _stage.text = stageName;
+            _enemyBase = enemyBaseName;
+            _settlement = settlement;
+            _points.text = settlement.Points > 0
+                ? $"획득 전공  +{settlement.Points:N0} P"
+                : $"아군 거점  {_battleState.AllyBaseHp:N0} / {_battleState.MaxAllyBaseHp:N0}";
         }
 
-        private static TMP_Text FindOrCreateText(Transform parent, string name, float fontSize, Vector2 size, Vector2 position)
+        private void BuildPresentation(Transform panel)
         {
-            Transform existing = parent.Find(name);
-            if (existing != null && existing.TryGetComponent(out TMP_Text found))
+            _stage = Caption(panel, "Stage", 22, 185);
+            _stage.characterSpacing = 8f;
+            _reason = Caption(panel, "Cause", 23, -20);
+            _points = Caption(panel, "Points", 22, -85);
+            _points.color = Gold;
+            _points.fontSize = 20f;
+            _points.rectTransform.sizeDelta = new Vector2(232, 44);
+            _outcomeText.fontStyle = FontStyles.Bold;
+            _outcomeText.characterSpacing = 12f;
+            _elapsedText.color = new Color32(220, 225, 209, 255);
+            var center = new Vector2(.5f, .5f);
+            var band = MainMenuWidgets.CreateRectBox(panel, "ReportBand", center, center,
+                new Vector2(-223, -112), new Vector2(223, -58), new Color32(14, 30, 32, 220));
+            band.GetComponent<Image>().raycastTarget = false;
+            band.SetAsFirstSibling();
+            for (int i = 0; i < 2; i++)
             {
-                return found;
+                float x = i == 0 ? -118 : 118;
+                var rule = MainMenuWidgets.CreateRectBox(panel, i == 0 ? "RuleLeft" : "RuleRight", center, center,
+                    new Vector2(x - 52, 39), new Vector2(x + 52, 41), new Color32(213, 181, 117, 200));
+                rule.GetComponent<Image>().raycastTarget = false;
+            }
+            for (int i = 0; i < _stars.Length; i++)
+            {
+                bool middle = i == 1;
+                _stars[i] = MakeStar(panel, "Rating", new Vector2((i - 1) * 34, middle ? 45 : 40),
+                    middle ? 35 : 26, 5);
             }
 
-            var textObject = new GameObject(name, typeof(RectTransform), typeof(TextMeshProUGUI));
-            textObject.transform.SetParent(parent, false);
-            PlaceCentered((RectTransform)textObject.transform, size, position);
+            Vector2[] positions = { new(-97, 102), new(104, 124), new(-72, 143), new(82, 79) };
+            for (int i = 0; i < positions.Length; i++)
+                _glints[i] = MakeStar(panel, "Glint", positions[i], i < 2 ? 24 : 13, 4);
 
-            var text = textObject.GetComponent<TextMeshProUGUI>();
-            text.font = UiFont.Korean;
-            text.fontSize = fontSize;
-            text.color = LabelColor;
-            text.alignment = TextAlignmentOptions.Center;
-            text.textWrappingMode = TextWrappingModes.NoWrap;
-            text.raycastTarget = false;
-            text.text = string.Empty;
-            return text;
+            _group = panel.gameObject.AddComponent<CanvasGroup>();
         }
 
-        private static Button FindOrCreateButton(
-            Transform parent, string name, string label, Vector2 position, Color color)
+        private static TMP_Text Caption(Transform panel, string name, float size, float y)
         {
-            Transform existing = parent.Find(name);
-            if (existing != null && existing.TryGetComponent(out Button found))
+            var caption = ModalWidgets.FindOrCreateText(panel, name, string.Empty, size,
+                new Vector2(524, 48), new Vector2(0, y));
+            caption.color = new Color32(249, 238, 211, 255);
+            return caption;
+        }
+
+        private static ResultStar MakeStar(Transform panel, string name, Vector2 position, float size, int tips)
+        {
+            var item = new GameObject(name, typeof(RectTransform), typeof(ResultStar));
+            item.transform.SetParent(panel, false);
+            var star = item.GetComponent<ResultStar>();
+            star.rectTransform.sizeDelta = Vector2.one * size;
+            star.rectTransform.anchoredPosition = position;
+            star.Tips = tips;
+            star.raycastTarget = false;
+            star.color = Gold;
+            return star;
+        }
+
+        private void Present(bool victory)
+        {
+            _reason.text = victory
+                ? (_battleState.EnemyBaseHp == 0 ? $"{_enemyBase} 격파" : "제한 시간 동안 거점 방어 성공")
+                : "아군 거점 함락";
+            _outcomeText.color = Color.white;
+            _outcomeText.enableVertexGradient = true;
+            Color foot = victory ? new Color32(255, 184, 60, 255) : new Color32(209, 113, 102, 255);
+            Color head = victory ? new Color32(255, 247, 202, 255) : new Color32(255, 228, 213, 255);
+            _outcomeText.colorGradient = new VertexGradient(head, head, foot, foot);
+            bool recorded = _settlement.Recorded;
+            _points.gameObject.SetActive(recorded);
+            _elapsedText.rectTransform.anchoredPosition = new Vector2(recorded ? -103 : 0, -85);
+            _points.rectTransform.anchoredPosition = new Vector2(100, -85);
+            for (int i = 0; i < _stars.Length; i++)
             {
-                return found;
+                _stars[i].gameObject.SetActive(recorded && victory);
+                _stars[i].color = i < _settlement.Stars ? Gold : new Color32(91, 91, 80, 255);
             }
 
-            var buttonObject = new GameObject(name, typeof(RectTransform), typeof(Image), typeof(Button));
-            buttonObject.transform.SetParent(parent, false);
-            PlaceCentered((RectTransform)buttonObject.transform, new Vector2(ButtonWidth, ButtonHeight), position);
-            buttonObject.GetComponent<Image>().color = color;
-
-            TMP_Text text = FindOrCreateText(buttonObject.transform, ButtonLabelName, ButtonFontSize,
-                new Vector2(ButtonWidth, ButtonHeight), Vector2.zero);
-            text.text = label;
-            return buttonObject.GetComponent<Button>();
+            if (_reveal != null) StopCoroutine(_reveal);
+            if (isActiveAndEnabled) _reveal = StartCoroutine(Reveal(victory));
         }
 
-        private static void PlaceCentered(RectTransform rect, Vector2 size, Vector2 position)
+        private System.Collections.IEnumerator Reveal(bool victory)
         {
-            var center = new Vector2(0.5f, 0.5f);
-            rect.anchorMin = center;
-            rect.anchorMax = center;
-            rect.pivot = center;
-            rect.sizeDelta = size;
-            rect.anchoredPosition = position;
+            // 전투 시계는 여기 도달하기 전에 멈춘다. 메뉴 연출은 실제 시간을 사용한다.
+            float t = 0f;
+            _group.interactable = false;
+            while (t < .85f)
+            {
+                _group.alpha = Mathf.SmoothStep(0, 1, Mathf.Clamp01(t / .18f));
+                float title = Mathf.Clamp01(t / .28f);
+                float overshoot = 1f + Mathf.Sin(title * Mathf.PI) * (victory ? .13f : 0f);
+                _outcomeText.transform.localScale = Vector3.one * Mathf.Lerp(.82f, overshoot, title);
+                for (int i = 0; i < _stars.Length; i++)
+                {
+                    float progress = Mathf.Clamp01((t - .15f - i * .09f) / .23f);
+                    _stars[i].transform.localScale = Vector3.one * (progress + .20f * Mathf.Sin(progress * Mathf.PI));
+                }
+                for (int i = 0; i < _glints.Length; i++)
+                {
+                    float phase = Mathf.Clamp01((t - .08f - i * .09f) / .35f);
+                    float size = victory ? Mathf.Sin(phase * Mathf.PI) : 0f;
+                    _glints[i].transform.localScale = Vector3.one * Mathf.Max(0, size);
+                }
+                _group.interactable = t >= .4f;
+                yield return null;
+                t += Time.unscaledDeltaTime;
+            }
+            _group.alpha = 1f;
+            _group.interactable = true;
+            _outcomeText.transform.localScale = Vector3.one;
+            foreach (var star in _stars) star.transform.localScale = Vector3.one;
+            foreach (var glint in _glints) glint.transform.localScale = Vector3.zero;
+            _reveal = null;
         }
+
     }
 }

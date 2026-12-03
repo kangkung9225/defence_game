@@ -1,8 +1,11 @@
+using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using TMPro;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.TextCore.LowLevel;
 
 namespace DefenceGame.EditorTools
 {
@@ -33,6 +36,7 @@ namespace DefenceGame.EditorTools
 
             ConfigureSourceFont();
             CreateDynamicFontAsset();
+            CreateUiAtlas();
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
             Debug.Log("TMP Korean font setup complete: " + FontAssetPath);
@@ -97,6 +101,38 @@ namespace DefenceGame.EditorTools
 
             importer.includeFontData = true;
             importer.SaveAndReimport();
+        }
+
+        // 기본 UI는 처음 렌더링할 때 동적 아틀라스가 채워지는 시점에 의존하지 않는다.
+        private static void CreateUiAtlas()
+        {
+            const string path = "Assets/Resources/Fonts/Korean UI.asset";
+            if (AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(path) != null) return;
+
+            var characters = new SortedSet<char>("·×…★☆");
+            for (char c = ' '; c <= '~'; c++) characters.Add(c);
+            foreach (string file in Directory.GetFiles("Assets/Scripts/UI", "*.cs", SearchOption.TopDirectoryOnly))
+                foreach (char c in File.ReadAllText(file))
+                    if (c >= '가' && c <= '힣') characters.Add(c);
+
+            var source = AssetDatabase.LoadAssetAtPath<Font>(SourceFontPath);
+            var font = TMP_FontAsset.CreateFontAsset(source, 54, 6, GlyphRenderMode.SDFAA, 2048, 1024,
+                AtlasPopulationMode.Dynamic, false);
+            string repertoire = new string(characters.ToArray());
+            if (!font.TryAddCharacters(repertoire, out string missing))
+                throw new InvalidOperationException("UI 아틀라스에서 빠진 글자: " + missing);
+            font.atlasPopulationMode = AtlasPopulationMode.Static;
+            font.fallbackFontAssetTable = new List<TMP_FontAsset> {
+                AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontAssetPath)
+            };
+            font.name = "Korean UI";
+            font.material.name = font.name + " Material";
+            font.atlasTexture.name = font.name + " Atlas";
+            AssetDatabase.CreateAsset(font, path);
+            AssetDatabase.AddObjectToAsset(font.material, font);
+            AssetDatabase.AddObjectToAsset(font.atlasTexture, font);
+            EditorUtility.SetDirty(font.atlasTexture);
+            EditorUtility.SetDirty(font);
         }
 
         private static void CreateDynamicFontAsset()

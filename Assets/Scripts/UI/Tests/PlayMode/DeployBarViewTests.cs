@@ -173,9 +173,11 @@ namespace DefenceGame.Tests.UI
             TMP_Text label = barObject.GetComponentInChildren<TMP_Text>();
             Assert.That(label, Is.Not.Null, "소환 버튼 라벨은 TMP여야 합니다.");
             Assert.That(label.font, Is.Not.Null, "한글 TMP 폰트 에셋이 연결되어야 합니다.");
-            Assert.That(label.font.atlasPopulationMode, Is.EqualTo(AtlasPopulationMode.Dynamic));
+            Assert.That(label.font.atlasPopulationMode, Is.EqualTo(AtlasPopulationMode.Static));
+            Assert.That(label.font.fallbackFontAssetTable.Exists(font =>
+                font != null && font.atlasPopulationMode == AtlasPopulationMode.Dynamic), Is.True);
             Assert.That(
-                label.font.HasCharacters("재료성소적기지남은시간승리패배", out uint[] missing, searchFallbacks: false, tryAddCharacter: true),
+                label.font.HasCharacters("재료성소적기지남은시간승리패배", out uint[] missing, searchFallbacks: false, tryAddCharacter: false),
                 Is.True,
                 "한글 글리프 누락: " + string.Join(", ", missing ?? new uint[0]));
 

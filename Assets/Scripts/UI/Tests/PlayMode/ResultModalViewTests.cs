@@ -368,6 +368,57 @@ namespace DefenceGame.Tests.UI
             Assert.That(FindButton(view, ResultModalView.LobbyName).interactable, Is.False);
         }
 
+        [TestCase(true, ResultModalView.NextStageName)]
+        [TestCase(false, ResultModalView.SanctumName)]
+        public void VisibleResultButtonsShareTypography(bool victory, string primaryName)
+        {
+            var state = new BattleState();
+            var view = CreateView();
+            view.Bind(state, hasNextStage: true);
+            state.ApplyBaseDamage(victory ? BattleSide.Enemy : BattleSide.Ally, int.MaxValue);
+
+            var retry = FindButton(view, ResultModalView.RetryName).GetComponentInChildren<TMPro.TMP_Text>();
+            Assert.That(retry.fontSize, Is.EqualTo(24f));
+            Assert.That(retry.fontStyle, Is.EqualTo(TMPro.FontStyles.Bold));
+            foreach (var name in new[] { primaryName, ResultModalView.LobbyName })
+            {
+                var label = FindButton(view, name).GetComponentInChildren<TMPro.TMP_Text>();
+                Assert.That(label.font, Is.SameAs(retry.font), name);
+                Assert.That(label.fontSize, Is.EqualTo(retry.fontSize), name);
+                Assert.That(label.fontStyle, Is.EqualTo(retry.fontStyle), name);
+            }
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ResultLabelsHaveBakedGlyphPixels(bool victory)
+        {
+            var state = new BattleState();
+            var view = CreateView();
+            view.Bind(state);
+            view.SetReport("황금빛 국경", "증기 정찰 요새",
+                new BattleSettlement(victory ? BattleOutcome.Victory : BattleOutcome.Defeat, victory ? 3 : 0, 10, true));
+            state.ApplyBaseDamage(victory ? BattleSide.Enemy : BattleSide.Ally, int.MaxValue);
+
+            foreach (var label in view.GetComponentsInChildren<TMPro.TMP_Text>())
+            {
+                var font = label.font;
+                Assert.That(font.atlasPopulationMode, Is.EqualTo(TMPro.AtlasPopulationMode.Static), label.name);
+                var atlas = (Texture2D)label.fontSharedMaterial.mainTexture;
+                Assert.That(atlas.width, Is.EqualTo(font.atlasWidth), label.name);
+                Assert.That(atlas.height, Is.EqualTo(font.atlasHeight), label.name);
+                foreach (char c in label.text)
+                {
+                    if (char.IsWhiteSpace(c)) continue;
+                    Assert.That(font.characterLookupTable.TryGetValue(c, out var character), Is.True, c.ToString());
+                    var rect = character.glyph.glyphRect;
+                    var pixels = atlas.GetPixels(rect.x, rect.y, rect.width, rect.height);
+                    Assert.That(System.Array.Exists(pixels, pixel => pixel.a > 0.5f), Is.True,
+                        $"{label.name}에서 '{c}'를 그릴 픽셀이 없습니다.");
+                }
+            }
+        }
+
         private ResultModalView CreateView()
         {
             var viewObject = new GameObject("ResultModal", typeof(RectTransform));
