@@ -1,0 +1,106 @@
+using System;
+using UnityEngine;
+
+namespace DefenceGame.Audio
+{
+    /// <summary>
+    /// cue 하나의 재생 정보. SoundLibrary 인스펙터에서 편집한다.
+    /// 클립이 여러 개면 재생할 때마다 하나를 고른다.
+    /// </summary>
+    [Serializable]
+    public sealed class SoundEntry
+    {
+        private const float DefaultVolume = 1f;
+        private const float DefaultPitch = 1f;
+
+        [SerializeField] private string _cueId;
+        [SerializeField] private SoundChannel _channel;
+        [SerializeField] private AudioClip[] _clips = Array.Empty<AudioClip>();
+        [SerializeField, Range(0f, 1f)] private float _volume = DefaultVolume;
+        [SerializeField, Range(0.1f, 3f)] private float _pitchMin = DefaultPitch;
+        [SerializeField, Range(0.1f, 3f)] private float _pitchMax = DefaultPitch;
+
+        [Tooltip("켜면 반복 재생. BGM 채널에서 켜면 배경음악 트랙으로 재생된다(크로스페이드).")]
+        [SerializeField] private bool _loop;
+
+        [Tooltip("같은 cue 동시 재생 최대 수. 0이면 제한 없음.")]
+        [SerializeField, Min(0)] private int _maxConcurrent;
+
+        [Tooltip("같은 cue를 다시 시작하기까지 최소 간격(초). 0이면 제한 없음.")]
+        [SerializeField, Min(0f)] private float _minInterval;
+
+        public SoundEntry(
+            string cueId,
+            SoundChannel channel,
+            bool loop = false,
+            CueLimit limit = default,
+            params AudioClip[] clips)
+        {
+            _cueId = cueId;
+            _channel = channel;
+            _loop = loop;
+            _maxConcurrent = limit.MaxConcurrent;
+            _minInterval = limit.MinInterval;
+            _clips = clips ?? Array.Empty<AudioClip>();
+        }
+
+        public string CueId => _cueId;
+        public SoundChannel Channel => _channel;
+        public float Volume => _volume;
+        public bool Loop => _loop;
+        public CueLimit Limit => new CueLimit(_maxConcurrent, _minInterval);
+
+        /// <summary>BGM 채널의 반복 트랙이면 배경음악으로 다룬다.</summary>
+        public bool IsMusic => _channel == SoundChannel.Bgm && _loop;
+
+        public bool HasClips
+        {
+            get
+            {
+                if (_clips == null)
+                {
+                    return false;
+                }
+
+                foreach (AudioClip clip in _clips)
+                {
+                    if (clip != null)
+                    {
+                        return true;
+                    }
+                }
+
+                return false;
+            }
+        }
+
+        /// <summary>0~1 난수로 클립 하나를 고른다. 비어 있는 칸은 건너뛴다. 없으면 null.</summary>
+        public AudioClip PickClip(float random01)
+        {
+            if (!HasClips)
+            {
+                return null;
+            }
+
+            int start = Mathf.Min((int)(Mathf.Clamp01(random01) * _clips.Length), _clips.Length - 1);
+            for (int i = 0; i < _clips.Length; i++)
+            {
+                AudioClip clip = _clips[(start + i) % _clips.Length];
+                if (clip != null)
+                {
+                    return clip;
+                }
+            }
+
+            return null;
+        }
+
+        /// <summary>0~1 난수로 피치 범위 안의 값을 고른다.</summary>
+        public float PickPitch(float random01)
+        {
+            float min = Mathf.Min(_pitchMin, _pitchMax);
+            float max = Mathf.Max(_pitchMin, _pitchMax);
+            return Mathf.Lerp(min, max, Mathf.Clamp01(random01));
+        }
+    }
+}
