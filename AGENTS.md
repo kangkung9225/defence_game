@@ -74,5 +74,6 @@ Unity.exe -batchmode -nographics -projectPath "<프로젝트_경로>" -runTests 
 ## 5. 보고 및 PR 작성 형식
 
 - 결론 먼저, 근거는 짧게. 검증 숫자(EditMode/PlayMode)와 머지 커밋을 함께 적는다.
+- **이슈/PR 라벨 필수 부착**: 한눈에 성격을 알아볼 수 있도록 성격 라벨(`bug`, `enhancement`, `design`, `documentation`, `question`)과 파트 라벨(`ui`, `architecture`, `units`, `audio`, `qa`) 중 해당하는 것을 1개 이상 반드시 붙인다.
 - UI·렌더링·버그 수정 PR은 가능하면 실제 Unity PlayMode 스크린샷과 관련 이슈(`Refs #번호` / `Closes #번호`)를 첨부한다.
 - 남은 결정·다른 담당에게 넘길 항목은 분리해서 적고, 해당 담당자를 멘션해 요청한다.
