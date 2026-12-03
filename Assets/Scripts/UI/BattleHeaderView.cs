@@ -29,7 +29,7 @@ namespace DefenceGame.UI
         [SerializeField] private BattleMapUnits _units;
         [SerializeField] private RectTransform _allyBase, _enemyBase;
         private bool _tracking;
-        private float _previousVolume;
+        internal ISoundSettings SoundSettings { get; private set; }
         private int _lastDebugSecond = -1;
 
         private BattleState _state;
@@ -43,7 +43,8 @@ namespace DefenceGame.UI
         private int _lastAmount = -1;
 
         public void Bind(BattleState state, BattleClock clock, EscortRunner escortRunner, BattleLayout layout,
-            Camera camera, IBattlefield field, string stage, string difficulty, System.Action<float> focus, System.Action follow)
+            Camera camera, IBattlefield field, string stage, string difficulty, System.Action<float> focus, System.Action follow,
+            ISoundSettings soundSettings = null)
         {
             _state = state;
             _clock = clock;
@@ -80,9 +81,15 @@ namespace DefenceGame.UI
                 if (_tracking) Seek(camera.transform.position.x / layout.WorldLength);
                 else { follow?.Invoke(); SetTracking(true); }
             });
-            _previousVolume = AudioListener.volume > 0f ? AudioListener.volume : 1f;
-            _sound.image.sprite = AudioListener.volume > 0f ? _soundOn : _soundOff;
-            _sound.onClick.AddListener(ToggleSound);
+            if (SoundSettings != null)
+            {
+                SoundSettings.Changed -= RefreshSound;
+                _sound.onClick.RemoveListener(SoundSettings.ToggleMute);
+            }
+            SoundSettings = soundSettings ?? NullSoundSettings.Instance;
+            SoundSettings.Changed += RefreshSound;
+            _sound.onClick.AddListener(SoundSettings.ToggleMute);
+            RefreshSound();
             _qa.gameObject.SetActive(Debug.isDebugBuild || Application.isEditor);
             _qa.onClick.AddListener(() =>
             {
@@ -109,12 +116,12 @@ namespace DefenceGame.UI
             _follow.image.sprite = tracking ? _autoView : _freeView;
         }
 
-        private void ToggleSound()
+        private void RefreshSound() =>
+            _sound.image.sprite = SoundSettings.Muted || SoundSettings.MasterVolume <= 0f ? _soundOff : _soundOn;
+
+        private void OnDestroy()
         {
-            bool mute = AudioListener.volume > 0f;
-            if (mute) _previousVolume = AudioListener.volume;
-            AudioListener.volume = mute ? 0f : _previousVolume;
-            _sound.image.sprite = mute ? _soundOff : _soundOn;
+            if (SoundSettings != null) SoundSettings.Changed -= RefreshSound;
         }
 
         private void Pause()

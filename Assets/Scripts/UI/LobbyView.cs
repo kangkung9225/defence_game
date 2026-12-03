@@ -123,6 +123,8 @@ namespace DefenceGame.UI
         private RectTransform _questContent;
         private TMP_Text _statsText;
         private TMP_Text _bottomSummaryText;
+        private LobbyAudioSettings _audio;
+        private CanvasGroup _panelInput;
         private GameObject _infoPopup;
         private TMP_Text _infoPopupTitle;
         private TMP_Text _infoPopupBody;
@@ -156,12 +158,21 @@ namespace DefenceGame.UI
         public string HeroDetailDisplay => _heroDetailBody != null ? _heroDetailBody.text : string.Empty;
         public string SummaryDisplay => _bottomSummaryText != null ? _bottomSummaryText.text : string.Empty;
 
-        public void Bind(ProgressData progress)
+        public void Bind(ProgressData progress, ISoundSettings soundSettings = null)
         {
             _progress = progress;
             EnsureView();
+            _audio.Bind(soundSettings);
             SelectedHeroId = MainMenuCatalog.GetEquippedHeroId(_progress);
             Refresh();
+        }
+
+        internal bool CloseAudioSettings()
+        {
+            if (_audio == null || !_audio.gameObject.activeSelf) return false;
+            _panelInput.interactable = true;
+            _audio.Close();
+            return true;
         }
 
         public void Show(LobbyTab initialTab = LobbyTab.Frontline)
@@ -178,6 +189,7 @@ namespace DefenceGame.UI
         {
             if (_panel != null)
             {
+                CloseAudioSettings();
                 _panel.SetActive(false);
             }
         }
@@ -291,6 +303,7 @@ namespace DefenceGame.UI
 
             Transform panel = MainMenuWidgets.FindOrCreateFullPanel(transform, PanelName, BackdropColor);
             _panel = panel.gameObject;
+            _panelInput = _panel.AddComponent<CanvasGroup>();
 
             BuildTopBar(panel);
             BuildTabBar(panel);
@@ -331,10 +344,23 @@ namespace DefenceGame.UI
                 new Vector2(-310f, 0f), new Vector2(-130f, 0f), TextAlignmentOptions.Center,
                 new Color32(245, 206, 110, 255), false);
 
-            Button titleButton = MainMenuWidgets.CreateAnchoredButton(
-                bar, TitleButtonName, TitleButtonLabel, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+            Button settings = MainMenuWidgets.CreateAnchoredButton(
+                bar, "SettingsButton", "설정", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
                 new Vector2(-120f, -18f), new Vector2(-20f, 18f), 16f, ButtonColor, ButtonLabelName);
-            titleButton.onClick.AddListener(() => TitleRequested?.Invoke());
+            var popup = ModalWidgets.FindOrCreatePanel(panel, "AudioSettings");
+            popup.gameObject.AddComponent<CanvasGroup>().ignoreParentGroups = true;
+            _audio = popup.gameObject.AddComponent<LobbyAudioSettings>();
+            _audio.Build(settings, () => CloseAudioSettings(), () =>
+            {
+                CloseAudioSettings();
+                TitleRequested?.Invoke();
+            });
+            _audio.Bind(null);
+            settings.onClick.AddListener(() =>
+            {
+                _panelInput.interactable = false;
+                _audio.Open();
+            });
         }
 
         private void BuildTabBar(Transform panel)
