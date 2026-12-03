@@ -17,14 +17,26 @@
 ## 1. 담당 범위
 
 - 아키텍처 담당은 `Assets/Scripts/Core/**`, `Assets/Scripts/Data/**`(계약 필드), `Assets/Scripts/Core/Bootstrap/**`, 테스트, `docs/architecture/**`만 수정한다.
-- UI·씬·프리팹·스프라이트·사운드·콘텐츠 에셋은 각 담당 영역이므로 임의로 고치지 않는다. 필요한 연결은 이슈/PR 코멘트로 요청한다.
-- `ProjectSettings/`, `Packages/`, `*.slnx`, 폴더 `.meta` 등 공용 설정 파일은 팀 합의 없이 커밋하지 않는다(에디터가 만든 변경은 그대로 둔다).
+- UI·씬·프리팹·스프라이트·사운드·콘텐츠 에셋은 각 담당 영역이므로 임의로 고치지 않는다. 본인 담당 밖 연결이 필요하면 이벤트/인터페이스만 열어둔 뒤 이슈·PR 코멘트로 해당 담당자를 멘션해 요청한다.
+- **파트별 담당자 및 수정 경계 (PR 리뷰/멘션 기준)**:
+
+| 파트 | 담당 (GitHub) | 주요 수정 범위 |
+|---|---|---|
+| 아키텍처 · Core · Bootstrap | `@lazycat0813` | `Assets/Scripts/Core/**`, `Assets/Scripts/Data/**`, `Assets/Scripts/Core/Bootstrap/**`, `docs/architecture/**` |
+| UI/UX · 모달 · 로비 | `@jjw4376` | `Assets/Scripts/UI/**`, UI 프리팹 (`MainMenu`, 모달류) |
+| 전투 HUD · 스토리 | `@beom205` | `BattleHeaderView`, `BattlefieldScenery`, `Assets/Resources/Story/**` |
+| 유닛 · 적군 · 에셋/애니메이션 | `@somacho1` | `Assets/Scripts/Units/**`, 유닛·웨이브 에셋/프리팹 |
+| 사운드 / 오디오 | `@mumyung3` | `Assets/Scripts/Audio/**`, `Assets/Audio/**` |
+
+- `ProjectSettings/`, `Packages/`, `*.slnx`, 폴더 `.meta`, 그리고 Unity 실행 시 자동 변경되는 `Assets/Resources/Fonts/NanumGothic SDF.asset`은 팀 합의 없이 커밋하지 않는다(커밋 전 `git status` 확인 후 `git checkout --`으로 되돌린다).
 
 ## 2. Git 안전 규칙 — 다른 사람 작업을 절대 없애지 않는다
 
 이 저장소는 여러 사람이 같은 `dev`에 머지한다. 히스토리를 다시 쓰는 행위는 **금지**한다.
 
-- **금지**: `git push --force` / `--force-with-lease`, 공용 브랜치(`dev`, `main`) 리베이스, `git reset --hard`로 원격 커밋 제거, squash·rebase 머지로 남의 커밋 합치기.
+- **금지**: `dev`/`main` 직접 커밋·푸시(항상 기능 브랜치 → PR로만 반영), `git push --force` / `--force-with-lease`, 공용 브랜치(`dev`, `main`) 리베이스, `git reset --hard`로 원격 커밋 제거, squash·rebase 머지로 남의 커밋 합치기.
+- **임의 머지 금지**: 내가 만들지 않은 PR이나 리뷰·체크리스트 확인이 끝나지 않은 PR을 자동으로 또는 임의로 머지하지 않는다. PR 머지는 담당 파트 확인과 아키텍처(`@lazycat0813`) 승인 후 진행한다.
+- **로컬 통합 테스트 분리**: `dev`에 아직 머지되지 않은 여러 PR을 합쳐서 미리 플레이 테스트할 때는 원격 푸시가 차단된 별도 로컬 샌드박스 사본에서만 조립하고, 공식 저장소(`dev`)에 섞어 올리지 않는다.
 - **허용/권장**: 기능 브랜치에서 `git merge origin/dev`로 최신 `dev`를 합친다. 동기화는 `git pull --ff-only --autostash`.
 - PR 머지는 `merge_method: "merge"`만 쓴다(남의 커밋이 그대로 보존된다).
 - 내가 만들지 않은 브랜치·PR·이슈는 닫거나 삭제하지 않는다.
@@ -51,15 +63,16 @@ git rev-list --count HEAD..origin/dev   # behind (있으면 merge/pull 먼저)
 ## 4. 검증 명령
 
 ```powershell
-$env:Path = "C:\Users\mkh08\AppData\Local\Microsoft\WindowsApps;" + $env:Path
-unity test "D:\unity\defence_game" --mode EditMode --output <xml>
-unity test "D:\unity\defence_game" --mode PlayMode --output <xml>
+# Unity 6000.6.9f1 batchmode 테스트 실행 예시 (<프로젝트_경로>를 본인 로컬 경로로 지정)
+Unity.exe -batchmode -nographics -projectPath "<프로젝트_경로>" -runTests -testPlatform EditMode -testResults editmode.xml -logFile editmode.log
+Unity.exe -batchmode -nographics -projectPath "<프로젝트_경로>" -runTests -testPlatform PlayMode -testResults playmode.xml -logFile playmode.log
 ```
 
 - 결과는 `<test-run passed="N" failed="0">`로 확인한다.
-- 컴파일 에러는 `Logs/Editor.log`의 `error CS`로 확인한다.
+- 컴파일 에러는 `Logs/Editor.log` 또는 위 `-logFile`의 `error CS`로 확인한다.
 
-## 5. 보고 형식
+## 5. 보고 및 PR 작성 형식
 
 - 결론 먼저, 근거는 짧게. 검증 숫자(EditMode/PlayMode)와 머지 커밋을 함께 적는다.
-- 남은 결정·다른 담당에게 넘길 항목은 분리해서 적는다.
+- UI·렌더링·버그 수정 PR은 가능하면 실제 Unity PlayMode 스크린샷과 관련 이슈(`Refs #번호` / `Closes #번호`)를 첨부한다.
+- 남은 결정·다른 담당에게 넘길 항목은 분리해서 적고, 해당 담당자를 멘션해 요청한다.
