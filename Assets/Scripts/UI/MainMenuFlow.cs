@@ -41,7 +41,8 @@ namespace DefenceGame.UI
             BackRouter backRouter,
             ProgressData progress,
             TitleView title,
-            LobbyView lobby)
+            LobbyView lobby,
+            ISoundSettings soundSettings = null)
         {
             Unbind();
 
@@ -69,7 +70,7 @@ namespace DefenceGame.UI
 
             if (Lobby != null)
             {
-                Lobby.Bind(progress);
+                Lobby.Bind(progress, soundSettings);
                 Lobby.BattleRequested += HandleLobbyBattleRequested;
                 Lobby.BriefingRequested += HandleLobbyBriefingRequested;
                 Lobby.LoreRequested += HandleLobbyLoreRequested;
@@ -239,6 +240,8 @@ namespace DefenceGame.UI
             {
                 return false;
             }
+
+            if (Lobby != null && Lobby.CloseAudioSettings()) return true;
 
             if (Lobby != null && Lobby.IsInfoPopupShown)
             {

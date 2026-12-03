@@ -268,7 +268,8 @@ namespace DefenceGame.Tests.UI
             BindDefault();
             _sceneFlow.TryGoTo(SceneFlowStep.Lobby);
 
-            FindButton(_lobby.transform, LobbyView.PanelName + "/" + LobbyView.TopBarName + "/" + LobbyView.TitleButtonName).onClick.Invoke();
+            FindButton(_lobby.transform, "Panel/TopBar/SettingsButton").onClick.Invoke();
+            FindButton(_lobby.transform, "Panel/AudioSettings/" + LobbyView.TitleButtonName).onClick.Invoke();
 
             Assert.That(_sceneFlow.Current, Is.EqualTo(SceneFlowStep.Title));
             Assert.That(_title.IsShown, Is.True);
@@ -297,6 +298,22 @@ namespace DefenceGame.Tests.UI
 
             Assert.That(_backRouter.Depth, Is.EqualTo(0));
             Assert.That(_backRouter.HandleBack(), Is.False);
+        }
+
+        [Test]
+        public void AudioSettings_BackClosesPopupAndRestoresLobbyInput()
+        {
+            BindDefault();
+            _sceneFlow.TryGoTo(SceneFlowStep.Lobby);
+            var settings = FindButton(_lobby.transform, "Panel/TopBar/SettingsButton");
+            settings.onClick.Invoke();
+            var popup = _lobby.transform.Find("Panel/AudioSettings").gameObject;
+            Assert.That(popup.activeInHierarchy, Is.True);
+            Assert.That(settings.IsInteractable(), Is.False);
+            Assert.That(_backRouter.HandleBack(), Is.True);
+            Assert.That(popup.activeSelf, Is.False);
+            Assert.That(settings.IsInteractable(), Is.True);
+            Assert.That(_sceneFlow.Current, Is.EqualTo(SceneFlowStep.Lobby));
         }
 
         private void BindDefault()
