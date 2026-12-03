@@ -4,13 +4,11 @@ using UnityEngine;
 namespace DefenceGame.UI
 {
     /// <summary>
-    /// 프로젝트에 포함한 한글 폰트(NanumGothic)의 TMP 폰트 에셋을 찾는다.
-    /// 에셋이 없으면 TMP 기본 폰트로 넘어가므로, 에디터에서
-    /// Tools/DefenceGame/Setup TMP Korean Font를 먼저 실행한다.
+    /// UI 문구는 미리 구운 아틀라스에서 읽고, 추가 글자는 동적 한글 폰트에서 찾는다.
     /// </summary>
     public static class UiFont
     {
-        private const string ResourcePath = "Fonts/NanumGothic SDF";
+        private const string ResourcePath = "Fonts/Korean UI";
         private static TMP_FontAsset _korean;
 
         public static TMP_FontAsset Korean
@@ -19,7 +17,8 @@ namespace DefenceGame.UI
             {
                 if (_korean == null)
                 {
-                    _korean = Resources.Load<TMP_FontAsset>(ResourcePath);
+                    _korean = Resources.Load<TMP_FontAsset>(ResourcePath)
+                        ?? Resources.Load<TMP_FontAsset>("Fonts/NanumGothic SDF");
                 }
 
                 if (_korean == null)
