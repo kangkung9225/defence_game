@@ -348,7 +348,17 @@ namespace DefenceGame.UI
 
             Button settings = MainMenuWidgets.CreateAnchoredButton(
                 bar, "SettingsButton", "설정", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-120f, -18f), new Vector2(-20f, 18f), 16f, ButtonColor, ButtonLabelName);
+                new Vector2(-126f, -22f), new Vector2(-18f, 22f), 18f, Color.white, ButtonLabelName);
+            ModalWidgets.ApplySkin(settings.image, "Ivory");
+            var settingsLabel = settings.GetComponentInChildren<TMP_Text>();
+            settingsLabel.color = ModalWidgets.Ink;
+            settingsLabel.fontStyle = FontStyles.Bold;
+            settingsLabel.rectTransform.offsetMin = new Vector2(33f, 2f);
+            var gearRect = MainMenuWidgets.CreateRectBox(settings.transform, "Gear", new Vector2(0, .5f),
+                new Vector2(0, .5f), new Vector2(13, -11), new Vector2(35, 11));
+            var gear = gearRect.gameObject.AddComponent<SettingsGear>();
+            gear.color = new Color32(100, 80, 51, 255);
+            gear.raycastTarget = false;
             var popup = ModalWidgets.FindOrCreatePanel(panel, "AudioSettings");
             popup.gameObject.AddComponent<CanvasGroup>().ignoreParentGroups = true;
             _audio = popup.gameObject.AddComponent<LobbyAudioSettings>();
