@@ -1,18 +1,25 @@
 # 황금빛 국경 전투 HUD 변경 기록
 
-일도 · 2026년 11월 30일 · [Unity 테스트 씬](../../../Assets/Scenes/Ildo_test/BattleHudTest.unity)
+2026년 12월 4일 갱신 · [공용 전투 씬](../../../Assets/Scenes/Battle.unity) · [디자인 테스트 씬](../../../Assets/Scenes/Ildo_test/BattleHudTest.unity)
 
-팀 웹 프로토타입의 황금빛 국경을 출발점으로, Unity에서 소환·재소환·출력기 제작을 구현하며 바꾼 화면을 순서대로 담았다. 첫 화면과 현재 화면을 먼저 비교하고, 아래에서 각 단계의 실제 캡처를 볼 수 있다.
-
-| 일도 작업 전 · 팀 웹 프로토타입(PR #16 배포본) | 현재 · Unity 테스트 씬 |
+| 팀 웹 프로토타입 · PR #16 | Unity 공용 전투 씬 · 소환 카드와 스킬 슬롯 |
 | --- | --- |
-| ![웹 원형의 전장과 통합 하단 패널](images/web-ready.webp) | ![하단 가운데에 편성 카드만 남긴 Unity HUD](images/unity-v18-hp.webp) |
+| ![웹 원형의 전장과 통합 하단 패널](images/web-ready.webp) | ![공용 전투 씬의 자원 표시, 하단 편성 카드와 오른쪽 스킬 슬롯](images/battle-skill-slots.jpg) |
 
-[웹 원형에서 전사를 눌렀을 때의 화면](images/web-warrior-cooldown.webp)
+초기 소환 동작은 [웹 원형 캡처](images/web-warrior-cooldown.webp)에서, 하단 패널을 줄여 온 과정은 [단계별 화면 변화](#화면-변화)에서 볼 수 있다.
 
 ## 팀 전투 씬에서 사용하기
 
 Unity에서 [Battle.unity](../../../Assets/Scenes/Battle.unity)를 열고 ▶ Play를 누른다. 하단의 전사 카드를 누르면 광학 재료 20과 출력기 1개를 사용해 즉시 출전한다. 현재 팀 [전사 데이터](../../../Assets/Data/Units/Warrior.asset)의 재소환 시간은 2초다. 나머지 세 칸은 잠겨 있다. 왼쪽 위 출력기 수량 옆의 금색 **제작** 버튼을 누르면 재료 60으로 제작을 시작하고 8초 뒤 가용 수량과 용량이 하나씩 늘어난다.
+
+### 관련 PR과 커밋
+
+| 확인할 변경 | 작업 기록 |
+| --- | --- |
+| 로비에서 저장한 음량·음소거를 전투에 적용하고, 출격 화면과 설정 조작을 개선했다. | [오디오 설정 PR #68](https://github.com/kangkung9225/defence_game/pull/68) · [로비 개선 PR #69](https://github.com/kangkung9225/defence_game/pull/69) |
+| 소환 카드에서 정보 보기와 출전 입력을 구분하고, 마나 게이지 아래에 포격·현현 슬롯을 배치했다. | `cfb113a` · [카드·스킬 사용법](#소환장과-전투-스킬) |
+| 전투 종료 때 시계·웨이브를 멈추는 변경과 결과 버튼의 이동 처리를 `dev`에서 가져왔다. 이를 바탕으로 공용 씬에서 승패 연출과 정산을 연결했다. | [전투 정지 PR #59](https://github.com/kangkung9225/defence_game/pull/59) · [결과 버튼 PR #60](https://github.com/kangkung9225/defence_game/pull/60) · 통합 `134370c` · 씬 연결 `a4f0cb3` |
+| 에디터 재실행 후 결과창의 제목과 버튼 글자가 사라지는 문제를 수정했다. | `007e5c4` · [승리·패배 캡처와 결과 버튼 동작](#전투-종료와-결과창) |
 
 ### 소환장과 전투 스킬
 
@@ -107,7 +114,7 @@ Unity에서 [Battle.unity](../../../Assets/Scenes/Battle.unity)를 열고 ▶ Pl
 4. 씬을 저장하고 Play를 누른다. 카드의 **!**를 누르면 비용 차감 없이 정보창이 열린다. 창을 닫고 초상화를 누르면 전사가 한 기 출전하고, 카드 테두리가 2초 동안 차오른다.
 
 - **디자인 실험** — [BattleHudTest.unity](../../../Assets/Scenes/Ildo_test/BattleHudTest.unity)에서 두 유닛과 부대 명령을 비교할 수 있다. 이전 캡처에서 주황색 사각형으로 표시된 전사는 현재 씬에서 창을 든 전사 스프라이트로 보인다. Android 실기기 터치 확인은 후속 작업이다.
-- **검증** — Unity 프로젝트 테스트 150개 통과. 미니맵 수동 이동과 전선 복귀, 일시정지 중 시간 유지, 수레 귀환 시 보상 1회 지급을 확인했다. 공용 씬에서 전사 연속 탭 시 한 기 출전, 정보창 열기·닫기, 부족한 비용 표시, 제작 완료, 실제 기지 HP와 승패 표시를 확인했다. [출력기 부족 캡처](images/shared-battle-no-emitters.png) · [적용 계획 및 완료 기준](shared-hud-plan.md)
+- **공용 HUD 최초 적용 당시 검증** — Unity 프로젝트 테스트 150개 통과. 미니맵 수동 이동과 전선 복귀, 일시정지 중 시간 유지, 수레 귀환 시 보상 1회 지급을 확인했다. 공용 씬에서 전사 연속 탭 시 한 기 출전, 정보창 열기·닫기, 부족한 비용 표시, 제작 완료, 실제 기지 HP와 승패 표시를 확인했다. [출력기 부족 캡처](images/shared-battle-no-emitters.png) · [적용 계획 및 완료 기준](shared-hud-plan.md)
 
 ## 화면 변화
 
@@ -239,4 +246,6 @@ Unity에서 [Battle.unity](../../../Assets/Scenes/Battle.unity)를 열고 ▶ Pl
 
 ## 검증 범위
 
-Unity Play 모드에서 소환 시 즉시 출전, 카드별 독립 쿨타임, 자원 부족 시 소환 차단, 출력기 제작 및 명령 전환을 확인했다. 기지 체력 감소 화면은 테스트 값을 주입해 캡처했다. 실제 피격 연동과 휴대폰 터치 검증은 후속 작업이다.
+- **공용 전투 씬** · 12월 4일 결과창 글꼴 수정(`007e5c4`) 후 EditMode 229개와 PlayMode 140개가 모두 통과했다. [결과창 회귀 테스트](../../../Assets/Scripts/UI/Tests/PlayMode/ResultModalViewTests.cs)에서 승패 제목과 버튼 글자의 글리프도 검사한다.
+- **화면 재확인** · 에디터를 종료했다가 다시 열고 공용 씬에서 전사를 소환해 적 요새를 격파했다. [승리 캡처](images/battle-result-victory.jpg)에는 전투 시간 00:54와 다음 임무·재도전·로비로가 보인다. [패배 캡처](images/battle-result-defeat.jpg)는 테스트에서 아군 거점에 피해를 주어 촬영했다. 같은 위치의 첫 버튼이 성소 공방으로 바뀐다.
+- **디자인 테스트 씬** · 18단계 체력바 비교 캡처에는 테스트용 체력값을 사용했다. 소환·제작 입력은 Unity 에디터에서 확인했으며, Android 실기기의 터치 판정은 아직 확인할 항목이다.
