@@ -30,6 +30,7 @@ namespace DefenceGame.Audio
 
         private readonly VolumeFade _musicGain = new VolumeFade(FullGain);
         private CueResolver _resolver;
+        private SoundSettings _settings;
         private int _activeTrack;
 
         public bool IsInitialized { get; private set; }
@@ -41,8 +42,13 @@ namespace DefenceGame.Audio
         /// <summary>지금 재생 중인 배경음악 cue(실제로 찾은 id). 없으면 null.</summary>
         public string CurrentMusicCueId => IsInitialized ? _tracks[_activeTrack].CueId : null;
 
-        /// <summary>볼륨·음소거. P3에서 실제 구현으로 바꾼다. 지금은 아무것도 하지 않는다.</summary>
-        public ISoundSettings Settings => NullSoundSettings.Instance;
+        /// <summary>
+        /// 볼륨·음소거(기기 저장). Initialize 전에도 읽을 수 있다(CompositionRoot가 UI에 먼저 넘길 수 있게).
+        /// 실제 소리 크기 반영은 Initialize 이후부터.
+        /// </summary>
+        public ISoundSettings Settings => SettingsImpl;
+
+        private SoundSettings SettingsImpl => _settings ?? (_settings = new SoundSettings(new PlayerPrefsAudioSettingsStore()));
 
         /// <summary>한 번만 실행된다. 라이브러리가 없으면 경고 후 무음으로 남는다.</summary>
         public void Initialize()
@@ -77,7 +83,23 @@ namespace DefenceGame.Audio
                 _tracks[i] = new MusicTrack(source);
             }
 
+            SettingsImpl.Changed += ApplySettings;
+            ApplySettings();
             IsInitialized = true;
+        }
+
+        private void OnDestroy()
+        {
+            if (_settings != null)
+            {
+                _settings.Changed -= ApplySettings;
+            }
+        }
+
+        // 마스터 볼륨·음소거는 리스너 전체 크기로 반영한다. 채널별 볼륨이 필요해지면 믹서 노출 파라미터로 넓힌다.
+        private void ApplySettings()
+        {
+            AudioListener.volume = SettingsImpl.EffectiveVolume;
         }
 
         public void Play(string cueId)

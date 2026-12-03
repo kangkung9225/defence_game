@@ -61,6 +61,22 @@ namespace DefenceGame.Audio.Editor
             }
 
             EditorGUILayout.LabelField("현재 BGM", player.CurrentMusicCueId ?? "(없음)");
+
+            EditorGUILayout.Space();
+            EditorGUILayout.LabelField("볼륨 설정 (기기에 저장됨)", EditorStyles.boldLabel);
+            var settings = player.Settings;
+            bool muted = EditorGUILayout.Toggle("음소거", settings.Muted);
+            if (muted != settings.Muted)
+            {
+                settings.SetMuted(muted);
+            }
+
+            float volume = EditorGUILayout.Slider("마스터 볼륨", settings.MasterVolume, 0f, 1f);
+            if (!Mathf.Approximately(volume, settings.MasterVolume))
+            {
+                settings.SetMasterVolume(volume);
+            }
+
             Repaint();
         }
     }
