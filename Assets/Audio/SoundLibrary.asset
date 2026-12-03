@@ -1,0 +1,37 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca1f83e26e2a44f19a9942d035d187e0, type: 3}
+  m_Name: SoundLibrary
+  m_EditorClassIdentifier: DefenceGame.Audio::DefenceGame.Audio.SoundLibrary
+  _sfxVoices: 16
+  _musicFadeSeconds: 1
+  _entries:
+  - _cueId: bgm.battle
+    _channel: 2
+    _clips:
+    - {fileID: 8300000, guid: 00e14c78581004c0aad5181fb811087d, type: 3}
+    _volume: 0
+    _pitchMin: 0
+    _pitchMax: 0
+    _loop: 1
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: ui.click
+    _channel: 1
+    _clips:
+    - {fileID: 8300000, guid: b2bcbb597cd544e5baa47b953e458104, type: 3}
+    _volume: 0
+    _pitchMin: 0
+    _pitchMax: 0
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
