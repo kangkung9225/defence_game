@@ -237,6 +237,8 @@ namespace DefenceGame.Bootstrap
         /// <summary>전투 종료 결과를 진행 데이터에 기록하고 저장한다. 포기는 이 경로로 오지 않는다.</summary>
         private void HandleBattleFinished(BattleResult result)
         {
+            Clock?.Pause();
+            Waves?.Stop();
             Flow?.TryGoTo(SceneFlowStep.Result);
             RecordBattle(result);
         }
