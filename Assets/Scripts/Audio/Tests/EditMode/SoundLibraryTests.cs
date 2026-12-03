@@ -114,6 +114,31 @@ namespace DefenceGame.Tests.Audio
         }
 
         [Test]
+        public void InspectorAddedRow_GetsDefaultVolumeAndPitch()
+        {
+            // 인스펙터 +로 추가한 줄처럼 볼륨·피치가 0으로 들어온 상태를 만든다.
+            var entry = new SoundEntry(SoundCues.UiClick, SoundChannel.Ui, clips: new[] { _clipA });
+            JsonUtility.FromJsonOverwrite("{\"_volume\":0,\"_pitchMin\":0,\"_pitchMax\":0}", entry);
+
+            Assert.That(entry.PickPitch(0.5f), Is.EqualTo(1f), "피치 0이면 재생해도 기본 피치");
+            Assert.That(entry.ApplyDefaultsIfUninitialized(), Is.True);
+            Assert.That(entry.Volume, Is.EqualTo(1f));
+            Assert.That(entry.ApplyDefaultsIfUninitialized(), Is.False, "정상 줄은 건드리지 않는다");
+        }
+
+        [Test]
+        public void HalfFilledPitch_UsesFilledValueOnly()
+        {
+            var entry = new SoundEntry(SoundCues.BgmBattle, SoundChannel.Bgm, clips: new[] { _clipA });
+            JsonUtility.FromJsonOverwrite("{\"_pitchMin\":0.6,\"_pitchMax\":0}", entry);
+
+            Assert.That(entry.PickPitch(0f), Is.EqualTo(0.6f).Within(0.0001f), "최대가 0이어도 피치 0으로 내려가지 않는다");
+            Assert.That(entry.PickPitch(1f), Is.EqualTo(0.6f).Within(0.0001f));
+            Assert.That(entry.ApplyDefaultsIfUninitialized(), Is.True);
+            Assert.That(entry.ApplyDefaultsIfUninitialized(), Is.False);
+        }
+
+        [Test]
         public void PickPitch_DefaultsToOne()
         {
             var entry = new SoundEntry(SoundCues.UnitHit, SoundChannel.Sfx, clips: new[] { _clipA });

@@ -95,11 +95,52 @@ namespace DefenceGame.Audio
             return null;
         }
 
+        /// <summary>
+        /// 인스펙터에서 +로 추가한 줄은 필드 초기값 대신 0으로 채워진다.
+        /// 피치 0은 정상 값일 수 없으므로 그런 줄을 새 줄로 보고 기본 볼륨·피치를 넣는다.
+        /// </summary>
+        /// <returns>값을 고쳤으면 true.</returns>
+        internal bool ApplyDefaultsIfUninitialized()
+        {
+            if (_pitchMin > 0f || _pitchMax > 0f)
+            {
+                return FixPitchRange();
+            }
+
+            _volume = DefaultVolume;
+            _pitchMin = DefaultPitch;
+            _pitchMax = DefaultPitch;
+            return true;
+        }
+
+        // 한쪽만 채운 피치(예: 최소 0.6, 최대 0)는 채운 값 하나로 맞춘다. 피치 0은 소리가 멈춘다.
+        private bool FixPitchRange()
+        {
+            if (_pitchMin <= 0f)
+            {
+                _pitchMin = _pitchMax;
+                return true;
+            }
+
+            if (_pitchMax < _pitchMin)
+            {
+                _pitchMax = _pitchMin;
+                return true;
+            }
+
+            return false;
+        }
+
         /// <summary>0~1 난수로 피치 범위 안의 값을 고른다.</summary>
         public float PickPitch(float random01)
         {
-            float min = Mathf.Min(_pitchMin, _pitchMax);
-            float max = Mathf.Max(_pitchMin, _pitchMax);
+            if (_pitchMin <= 0f && _pitchMax <= 0f)
+            {
+                return DefaultPitch;
+            }
+
+            float min = _pitchMin > 0f ? _pitchMin : _pitchMax;
+            float max = _pitchMax >= min ? _pitchMax : min;
             return Mathf.Lerp(min, max, Mathf.Clamp01(random01));
         }
     }

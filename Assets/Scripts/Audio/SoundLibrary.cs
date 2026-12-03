@@ -13,6 +13,7 @@ namespace DefenceGame.Audio
         // 임시값(미확정). 인스펙터에서 바꿀 수 있다.
         private const int DefaultSfxVoices = 16;
         private const float DefaultMusicFadeSeconds = 1f;
+        private const float DefaultPausedMusicVolume = 1f;
 
         [Header("Playback")]
         [Tooltip("효과음·UI음을 동시에 낼 수 있는 최대 수(AudioSource 풀 크기).")]
@@ -20,6 +21,13 @@ namespace DefenceGame.Audio
 
         [Tooltip("배경음악이 바뀔 때 크로스페이드 시간(초). 0이면 즉시 전환.")]
         [SerializeField, Min(0f)] private float _musicFadeSeconds = DefaultMusicFadeSeconds;
+
+        [Header("Battle")]
+        [Tooltip("아군 기지 HP가 이 비율 이하로 처음 내려가면 base.ally.danger. 0이면 끔. 미확정 값.")]
+        [SerializeField, Range(0f, 1f)] private float _allyDangerHpRatio;
+
+        [Tooltip("일시정지 중 배경음악 볼륨 배율. 1이면 그대로. 미확정 값.")]
+        [SerializeField, Range(0f, 1f)] private float _pausedMusicVolume = DefaultPausedMusicVolume;
 
         [Header("Cues")]
         [SerializeField] private List<SoundEntry> _entries = new List<SoundEntry>();
@@ -29,6 +37,8 @@ namespace DefenceGame.Audio
 
         public int SfxVoices => _sfxVoices;
         public float MusicFadeSeconds => _musicFadeSeconds;
+        public float AllyDangerHpRatio => _allyDangerHpRatio;
+        public float PausedMusicVolume => _pausedMusicVolume;
 
         /// <summary>같은 id가 두 번 이상 등록된 목록. 먼저 나온 줄이 쓰인다.</summary>
         public IReadOnlyList<string> DuplicateIds
@@ -71,6 +81,15 @@ namespace DefenceGame.Audio
         private void OnValidate()
         {
             _byId = null;
+            if (_entries == null)
+            {
+                return;
+            }
+
+            foreach (SoundEntry entry in _entries)
+            {
+                entry?.ApplyDefaultsIfUninitialized();
+            }
         }
 
         private void EnsureIndex()

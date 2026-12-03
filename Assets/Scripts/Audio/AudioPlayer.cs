@@ -13,7 +13,7 @@ namespace DefenceGame.Audio
     /// 번갈아 쓰며 크로스페이드한다. 게임 이벤트는 모른다(연결은 BattleAudioBinder, P2).
     /// </para>
     /// </summary>
-    public sealed class AudioPlayer : MonoBehaviour, ISoundOut
+    public sealed class AudioPlayer : MonoBehaviour, IAudioOut
     {
         [SerializeField] private SoundLibrary _library;
 
@@ -26,10 +26,17 @@ namespace DefenceGame.Audio
         private readonly VoiceLimiter _limiter = new VoiceLimiter();
         private readonly List<OneShotVoice> _voices = new List<OneShotVoice>();
         private readonly MusicTrack[] _tracks = new MusicTrack[2];
+        private const float FullGain = 1f;
+
+        private readonly VolumeFade _musicGain = new VolumeFade(FullGain);
         private CueResolver _resolver;
         private int _activeTrack;
 
         public bool IsInitialized { get; private set; }
+        public bool IsPaused { get; private set; }
+
+        /// <summary>기지 위험 경고 기준(SoundLibrary 값). 라이브러리가 없으면 0(끔). 바인더 생성 때 넘긴다.</summary>
+        public float AllyDangerHpRatio => _library != null ? _library.AllyDangerHpRatio : 0f;
 
         /// <summary>지금 재생 중인 배경음악 cue(실제로 찾은 id). 없으면 null.</summary>
         public string CurrentMusicCueId => IsInitialized ? _tracks[_activeTrack].CueId : null;
@@ -127,6 +134,33 @@ namespace DefenceGame.Audio
             track.CueId = null;
         }
 
+        public void SetPaused(bool paused)
+        {
+            if (!IsInitialized || IsPaused == paused)
+            {
+                return;
+            }
+
+            IsPaused = paused;
+            _musicGain.FadeTo(paused ? _library.PausedMusicVolume : FullGain, _library.MusicFadeSeconds);
+            foreach (OneShotVoice voice in _voices)
+            {
+                if (voice.CueId == null || voice.Channel == SoundChannel.Ui)
+                {
+                    continue;
+                }
+
+                if (paused)
+                {
+                    voice.Source.Pause();
+                }
+                else
+                {
+                    voice.Source.UnPause();
+                }
+            }
+        }
+
         // 프레젠테이션 갱신만 한다(볼륨 페이드, 끝난 효과음 자리 반납). 게임 규칙 진행은 없다.
         private void Update()
         {
@@ -136,9 +170,10 @@ namespace DefenceGame.Audio
             }
 
             float delta = Time.unscaledDeltaTime;
+            float gain = _musicGain.Tick(delta);
             foreach (MusicTrack track in _tracks)
             {
-                track.Source.volume = track.Fade.Tick(delta);
+                track.Source.volume = track.Fade.Tick(delta) * gain;
                 if (track.CueId == null && track.Fade.IsSettled && track.Fade.Current <= 0f && track.Source.isPlaying)
                 {
                     track.Source.Stop();
@@ -147,7 +182,8 @@ namespace DefenceGame.Audio
 
             foreach (OneShotVoice voice in _voices)
             {
-                if (voice.CueId != null && !voice.Source.isPlaying)
+                bool heldByPause = IsPaused && voice.Channel != SoundChannel.Ui;
+                if (voice.CueId != null && !heldByPause && !voice.Source.isPlaying)
                 {
                     _limiter.Stop(voice.CueId);
                     voice.CueId = null;
@@ -180,6 +216,7 @@ namespace DefenceGame.Audio
             source.outputAudioMixerGroup = GroupOf(entry.Channel);
             source.Play();
             voice.CueId = cueId;
+            voice.Channel = entry.Channel;
         }
 
         private void StartMusic(string cueId, SoundEntry entry)
@@ -245,6 +282,7 @@ namespace DefenceGame.Audio
 
             public AudioSource Source { get; }
             public string CueId { get; set; }
+            public SoundChannel Channel { get; set; }
         }
 
         private sealed class MusicTrack
