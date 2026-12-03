@@ -53,6 +53,7 @@ namespace DefenceGame.Core
         public event Action<string> OnUnitTrained;
         public event Action<int> OnEmittersRecovered;
         public event Action<string> OnActionRejected;
+        public event Action OnEmitterCraftCompleted;
 
         private EconomyConfig Config => _config ??= new EconomyConfig();
 
@@ -65,6 +66,7 @@ namespace DefenceGame.Core
                     _economy = new StageEconomy(Config);
                     _economy.ActionRejected += reason => OnActionRejected?.Invoke(reason);
                     _economy.EmittersRecovered += count => OnEmittersRecovered?.Invoke(count);
+                    _economy.EmitterCraftCompleted += () => OnEmitterCraftCompleted?.Invoke();
                 }
 
                 return _economy;

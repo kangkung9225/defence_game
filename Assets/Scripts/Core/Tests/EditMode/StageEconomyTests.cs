@@ -107,6 +107,36 @@ namespace DefenceGame.Tests.EditMode
         }
 
         [Test]
+        public void EmitterCraft_Completion_RaisesDedicatedEvent()
+        {
+            StageEconomy economy = Create();
+            int completed = 0;
+            economy.EmitterCraftCompleted += () => completed++;
+
+            Assert.That(economy.TryStartEmitterCraft(), Is.True);
+
+            economy.Tick(7.9f);
+            Assert.That(completed, Is.EqualTo(0), "제작 중에는 완료 이벤트가 나오면 안 됩니다.");
+
+            economy.Tick(0.2f);
+            Assert.That(completed, Is.EqualTo(1));
+        }
+
+        [Test]
+        public void QueueEmitterRecovery_DoesNotRaiseEmitterCraftCompleted()
+        {
+            StageEconomy economy = Create();
+            int completed = 0;
+            economy.EmitterCraftCompleted += () => completed++;
+
+            economy.QueueEmitterRecovery(1);
+            economy.Tick(5.1f);
+
+            Assert.That(economy.AvailableEmitters, Is.EqualTo(10));
+            Assert.That(completed, Is.EqualTo(0), "회수 주문은 제작 완료로 집계하지 않습니다.");
+        }
+
+        [Test]
         public void QueueEmitterRecovery_ReturnsAfterFiveSeconds()
         {
             StageEconomy economy = Create();

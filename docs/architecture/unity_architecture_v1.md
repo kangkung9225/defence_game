@@ -480,6 +480,32 @@ public sealed class BackRouter {
 }
 ```
 
+### 오디오 신호 계약 (P0)
+
+소리는 **언제 울릴지는 그 코드를 가진 쪽이, 무엇을 어떻게 울릴지는 오디오가** 정한다. 다른 파트는 cue id만 보내고, 클립·볼륨·믹서·겹침 제한은 `DefenceGame.Audio`가 맡는다.
+
+```csharp
+public interface ISoundOut {                 // Core, UnityEngine 미참조
+    void Play(string cueId);                 // UI음, 전역 효과음
+    void PlayAt(string cueId, float worldX); // 전장 위치가 있는 소리
+}
+
+public interface ISoundSettings {            // UI는 이 계약만 알고 AudioListener를 직접 만지지 않는다
+    bool Muted { get; }
+    float MasterVolume { get; }              // 0~1
+    event Action Changed;
+    void SetMuted(bool muted);
+    void SetMasterVolume(float volume);
+    void ToggleMute();
+}
+```
+
+- `NullSoundOut`/`NullSoundSettings`가 기본값이다. 오디오가 없는 씬·테스트에서도 호출부는 그대로 돈다. `Play`/`PlayAt`은 반환값·예외가 없다.
+- `SoundCues`가 `영역.대상.동작` 이름을 소유한다(`ui.click`, `unit.attack`, `bgm.battle`). 병종·능력·음성은 `SoundCues.Unit(id, action)` 같은 조립 함수를 쓴다.
+- 구체 이름이 없으면 `CueResolver`가 한 단계 일반 이름으로 내려간다(`unit.archer.attack` → `unit.attack` → 무음 + 경고 1회). `UnitDefinition`에 사운드 필드를 추가하지 않는다.
+- `Assets/Scripts/Audio`(`DefenceGame.Audio`, Core만 참조)가 구현을 소유하고, `CompositionRoot`가 생성·주입한다. 전투 씬 범위가 1차이고, 타이틀/로비 씬이 생기면 `AppRoot`(DontDestroyOnLoad)로 올린다.
+- `StageEconomy.EmitterCraftCompleted`(Core)가 제작 완료를 회수 주문(`EmittersRecovered`)과 구분해 알린다.
+- 볼륨은 진행 데이터가 아니라 기기 설정이다. `ProgressData` 스키마를 건드리지 않고 `PlayerPrefs` + `IAudioSettingsStore` 구현으로 저장한다.
 
 데이터는 Core의 불변 구조체로 넘긴다. **Core가 ScriptableObject를 직접 참조하지 않는다.**
 
@@ -702,9 +728,10 @@ unity build "<project>" --target Android `
 | 마나·스킬 | 계약 + 실행 연결(`AbilitySet`) / UI·데이터 미착수 | `Core/ManaPool.cs`, `AbilitySet.cs`, `AbilityRuntime.cs` |
 | 내러티브 | 데이터 형식(JSON)+계약 완료 / 콘텐츠·연출 미착수 | `Core/StoryScene.cs`, `StorySlide.cs`, `StoryService.cs`, `Data/StoryDatabase.cs` |
 | 호위 신호 | 호위 v2 계약(포위·등불·전공 보너스) / 표시·자동 포위 판정 미착수 | `Core/EscortSignal.cs`, `EscortLantern.cs`, `EscortRunner.cs` |
+| 오디오 신호 | 계약 완료 / 구현·연결 미착수 | `Core/Audio/`, `StageEconomy.EmitterCraftCompleted` |
 | 콘텐츠 수치·에셋 | 미착수 | 기획/구현 담당 |
 
-검증(2026-12-02): EditMode **203/203**, PlayMode **44/44**, 컴파일 에러 0. (APK 빌드 확인은 최신 커밋 기준으로 다시 필요)
+검증(2026-12-02, dev d8ba406): EditMode **229/229**, PlayMode **76/76**, 컴파일 에러 0. (APK 빌드 확인은 최신 커밋 기준으로 다시 필요)
 
 ---
 
@@ -771,6 +798,8 @@ unity build "<project>" --target Android `
 - [x] 모바일 가로 고정 (`ProjectSettings` 세로 회전 비활성)
 - [x] 뒤로 가기 라우터 계약 (`BackRouter`, 입력 연결은 UI)
 - [x] 호위 v2 계약 (포위·등불·전공 보너스, 표시·판정은 후속)
+- [x] 오디오 신호 계약 (`ISoundOut`/`NullSoundOut`/`SoundCues`/`ISoundSettings`, 제작 완료 이벤트)
+- [ ] 오디오 구현·CompositionRoot 주입 (#52)
 - [ ] 저장 스키마 소유자·변경 절차 팀 확인 (#24)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)
 - [ ] 아군 4종 / 적 5종 프리팹·에셋 (구현 담당)
