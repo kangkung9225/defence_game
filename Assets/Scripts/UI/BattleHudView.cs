@@ -168,6 +168,8 @@ namespace DefenceGame.UI
                 _enemyBaseText = transform.Find("Field/FortressHealth/Health").GetComponent<TMP_Text>();
                 _timerText = transform.Find("Field/Stage/StageName").GetComponent<TMP_Text>();
                 _resultText = transform.Find("Result").GetComponent<TMP_Text>();
+                // 결과 모달이 승패를 표시하는 공용 HUD에서는 중앙 문구를 이중으로 그리지 않는다.
+                if (GetComponent<BattleHeaderView>() != null) _resultText.enabled = false;
                 return;
             }
 

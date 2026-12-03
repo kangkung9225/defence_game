@@ -23,6 +23,32 @@ namespace DefenceGame.Tests.PlayMode
             yield return null;
         }
 
+        [TestCase(true)]
+        [TestCase(false)]
+        public void BattleFinish_ShowsResultAndRoutesActionToCorrectLobby(bool victory)
+        {
+            _host = new GameObject("Battle result navigation test");
+            _host.SetActive(false);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/BattleHud.prefab");
+            var hud = Object.Instantiate(prefab, _host.transform);
+            var root = _host.AddComponent<CompositionRoot>();
+            _host.SetActive(true);
+
+            var modal = hud.GetComponentInChildren<ResultModalView>();
+            Assert.That(modal.IsShown, Is.False);
+            root.BattleState.ApplyBaseDamage(victory ? BattleSide.Enemy : BattleSide.Ally, int.MaxValue);
+            Assert.That(root.Flow.IsResult && root.Clock.IsPaused && modal.IsShown, Is.True);
+            Assert.That(modal.OutcomeDisplay, Is.EqualTo(victory ? "승리" : "패배"));
+            var action = victory ? ResultModalView.NextStageName : ResultModalView.SanctumName;
+            modal.transform.Find("Panel/" + action).GetComponent<Button>().onClick.Invoke();
+
+            var lobby = hud.GetComponentInChildren<LobbyView>();
+            Assert.That(root.Flow.Current, Is.EqualTo(SceneFlowStep.Lobby));
+            Assert.That(lobby.ActiveTab, Is.EqualTo(victory ? LobbyTab.Frontline : LobbyTab.Sanctum));
+            Assert.That(modal.gameObject.activeInHierarchy, Is.False);
+            if (victory) Assert.That(lobby.SelectedStageId, Is.EqualTo(2));
+        }
+
         [UnityTest]
         public IEnumerator HeaderPause_CancelResumeAndAbandonToFrontline()
         {

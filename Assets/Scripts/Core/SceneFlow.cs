@@ -91,6 +91,11 @@ namespace DefenceGame.Core
 
         public bool TryGoTo(SceneFlowStep next)
         {
+            return Transition(next, LobbyTab.Frontline);
+        }
+
+        private bool Transition(SceneFlowStep next, LobbyTab tab)
+        {
             if (!CanGoTo(next))
             {
                 return false;
@@ -100,7 +105,7 @@ namespace DefenceGame.Core
             Current = next;
             if (next == SceneFlowStep.Lobby)
             {
-                RequestedLobbyTab = LobbyTab.Frontline;
+                RequestedLobbyTab = tab;
             }
 
             Changed?.Invoke(previous, next);
@@ -110,13 +115,7 @@ namespace DefenceGame.Core
         /// <summary>로비의 특정 탭으로 이동한다. 예: 결과 → 성소 공방.</summary>
         public bool TryGoToLobby(LobbyTab tab)
         {
-            if (!TryGoTo(SceneFlowStep.Lobby))
-            {
-                return false;
-            }
-
-            RequestedLobbyTab = tab;
-            return true;
+            return Transition(SceneFlowStep.Lobby, tab);
         }
 
         /// <summary>
