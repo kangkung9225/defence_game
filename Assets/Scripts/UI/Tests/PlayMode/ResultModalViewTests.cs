@@ -368,6 +368,25 @@ namespace DefenceGame.Tests.UI
             Assert.That(FindButton(view, ResultModalView.LobbyName).interactable, Is.False);
         }
 
+        [TestCase(true, ResultModalView.NextStageName)]
+        [TestCase(false, ResultModalView.SanctumName)]
+        public void VisibleResultButtonsShareTypography(bool victory, string primaryName)
+        {
+            var state = new BattleState();
+            var view = CreateView();
+            view.Bind(state, hasNextStage: true);
+            state.ApplyBaseDamage(victory ? BattleSide.Enemy : BattleSide.Ally, int.MaxValue);
+
+            var retry = FindButton(view, ResultModalView.RetryName).GetComponentInChildren<TMPro.TMP_Text>();
+            foreach (var name in new[] { primaryName, ResultModalView.LobbyName })
+            {
+                var label = FindButton(view, name).GetComponentInChildren<TMPro.TMP_Text>();
+                Assert.That(label.font, Is.SameAs(retry.font), name);
+                Assert.That(label.fontSize, Is.EqualTo(retry.fontSize), name);
+                Assert.That(label.fontStyle, Is.EqualTo(retry.fontStyle), name);
+            }
+        }
+
         [TestCase(true)]
         [TestCase(false)]
         public void ResultLabelsHaveBakedGlyphPixels(bool victory)

@@ -37,9 +37,9 @@ Unity에서 [Battle.unity](../../../Assets/Scenes/Battle.unity)를 열고 ▶ Pl
 
 | 승리 | 패배 |
 | --- | --- |
-| [요새 격파 후 별점과 다음 임무](images/battle-result-victory.jpg) | [거점 함락 후 재도전과 성소 공방](images/battle-result-defeat.jpg) |
+| ![승리 후 다음 임무·재도전·로비로](images/battle-result-buttons-victory.jpg) | ![패배 후 성소 공방·재도전·로비로](images/battle-result-buttons-defeat.jpg) |
 
-결과창의 한글·숫자는 나눔고딕 글자 모양을 미리 저장한 TMP 아틀라스에서 그린다. [수정 전 승리 화면](images/battle-result-empty-font.jpg)에서는 별과 버튼 배경만 보였다. 위의 두 캡처는 에디터를 완전히 종료했다가 다시 열고 전투 씬에서 촬영했다.
+결과창의 한글·숫자는 나눔고딕 글자 모양을 미리 저장한 TMP 아틀라스에서 그린다. [수정 전 승리 화면](images/battle-result-empty-font.jpg)에서는 별과 버튼 배경만 보였다. 글꼴을 복구한 뒤에는 [승리](images/battle-result-victory.jpg)와 [패배](images/battle-result-defeat.jpg) 모두 에디터 재실행 후에도 문구가 보이는 것을 확인했다.
 
 **다음 임무**는 같은 난이도의 다음 전장을 선택한 뒤 로비에서 브리핑을 연다. 마지막 전장은 이 버튼을 숨긴다. **성소 공방**은 패배 후 공방 탭을 연다. **재도전**은 현재 전투 씬을 다시 시작하고 **로비로**는 전선 출격 탭을 연다. 전투 도중 포기하면 결과창을 건너뛰고 로비로 돌아간다.
 
@@ -244,7 +244,21 @@ Unity에서 [Battle.unity](../../../Assets/Scenes/Battle.unity)를 열고 ▶ Pl
 
 [양쪽 체력 감소와 궁수의 출력기 부족](images/unity-v18-damage.webp)
 
+### 19 · 공용 전투 씬으로 이전
+
+테스트 씬의 편성 카드를 공용 전투 씬에 연결하고, [전장 왼쪽 위에 자원과 제작 버튼](images/battle-supply-strip.jpg)을 모았다. 소환 가능한 유닛은 씬에 등록된 편성을 따른다.
+
+### 20 · 소환장과 전투 스킬
+
+느낌표를 누르면 [병력 소환장](images/battle-summon-order.jpg)이 열리고, 초상화를 누르면 유닛이 즉시 출전한다. [오른쪽 스킬 슬롯](images/battle-skill-slots.jpg)에 마나와 스킬 사용 상태를 모았다.
+
+### 21 · 승패 결과와 버튼 글자
+
+[글자가 빠졌던 결과창](images/battle-result-empty-font.jpg)의 한글을 복구했다. 이후 첫 버튼에만 적용되던 글자 크기 24를 옆 버튼과 같은 20으로 맞췄다. 금색 배경은 승리 시 **다음 임무**, 패배 시 **성소 공방**을 알려 준다. [두 결과 화면 비교](#전투-종료와-결과창)
+
 ## 검증 범위
+
+- **결과 버튼** · 버튼 글자 통일 후 EditMode 229개와 PlayMode 142개가 통과했다. 위 비교 캡처는 공용 씬에서 테스트 피해로 각 승패를 발생시켜 촬영했다. 표시된 세 버튼 모두 같은 한글 폰트, 크기 20, 굵게 설정이었으며 캡처에서도 각 문구를 확인했다.
 
 - **공용 전투 씬** · 12월 4일 결과창 글꼴 수정(`007e5c4`) 후 EditMode 229개와 PlayMode 140개가 모두 통과했다. [결과창 회귀 테스트](../../../Assets/Scripts/UI/Tests/PlayMode/ResultModalViewTests.cs)에서 승패 제목과 버튼 글자의 글리프도 검사한다.
 - **화면 재확인** · 에디터를 종료했다가 다시 열고 공용 씬에서 전사를 소환해 적 요새를 격파했다. [승리 캡처](images/battle-result-victory.jpg)에는 전투 시간 00:54와 다음 임무·재도전·로비로가 보인다. [패배 캡처](images/battle-result-defeat.jpg)는 테스트에서 아군 거점에 피해를 주어 촬영했다. 같은 위치의 첫 버튼이 성소 공방으로 바뀐다.

@@ -266,7 +266,7 @@ namespace DefenceGame.UI
             ModalWidgets.AddCard(panel);
             var title = ModalWidgets.FindOrCreateText(panel, TitleName, TitleText, TitleFontSize, TitleSize, TitlePosition);
             title.fontStyle = FontStyles.Bold;
-            _resumeButton = ModalWidgets.FindOrCreateButton(panel, ResumeName, ResumeLabel, ResumeSize, ResumePosition, "Honey");
+            _resumeButton = ModalWidgets.FindOrCreateButton(panel, ResumeName, ResumeLabel, ResumeSize, ResumePosition, "Honey", fontSize: 24f);
             _retryButton = ModalWidgets.FindOrCreateButton(panel, RetryName, RetryLabel, ButtonSize, RetryPosition);
             _quitButton = ModalWidgets.FindOrCreateButton(panel, QuitName, QuitLabel, ButtonSize, QuitPosition, ink: ModalWidgets.Rust);
 
