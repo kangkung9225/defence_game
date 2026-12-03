@@ -181,7 +181,8 @@ namespace DefenceGame.UI
 
         private void HandleLobbyBriefingRequested(int stageId)
         {
-            BriefingRequested?.Invoke(stageId);
+            if (BriefingRequested != null) BriefingRequested(stageId);
+            else Lobby.ShowStageBriefing();
         }
 
         private void HandleLobbyLoreRequested()

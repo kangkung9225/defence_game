@@ -18,7 +18,7 @@ namespace DefenceGame.UI
 
         private static readonly Color BackdropColor = new Color32(9, 22, 21, 152);
 
-        private static void ApplySkin(Image image, string skin)
+        internal static void ApplySkin(Image image, string skin)
         {
             image.sprite = Resources.Load<Sprite>("BattleMenus/" + skin);
             image.type = Image.Type.Sliced;
