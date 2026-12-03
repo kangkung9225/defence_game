@@ -111,6 +111,8 @@ namespace DefenceGame.UI
         private ProgressData _progress;
         private GameObject _panel;
         private TMP_Text _pointsText;
+        private FrontlinePanorama _panorama;
+        private TMP_Text _stageNumber;
         private TMP_Text _stageTitleText;
         private TMP_Text _stageGoalText;
         private TMP_Text _difficultyDescText;
@@ -391,45 +393,43 @@ namespace DefenceGame.UI
             _tabPanels[LobbyTab.Frontline] = panel.gameObject;
 
             RectTransform banner = MainMenuWidgets.CreateRectBox(
-                panel, "HeroBanner", new Vector2(0f, 0.58f), new Vector2(1f, 0.98f),
+                panel, "HeroBanner", new Vector2(0f, 0.32f), new Vector2(1f, 0.98f),
                 Vector2.zero, Vector2.zero, CardColor);
 
-            _stageTitleText = MainMenuWidgets.CreateAnchoredText(
-                banner, StageTitleName, 32f, new Vector2(0f, 0.55f), new Vector2(0.7f, 0.92f),
-                new Vector2(24f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft);
+            RectTransform artwork = MainMenuWidgets.CreateRectBox(banner, "Panorama", Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero);
+            _panorama = artwork.gameObject.AddComponent<FrontlinePanorama>();
+            _panorama.raycastTarget = false;
 
+            _stageNumber = MainMenuWidgets.CreateAnchoredText(
+                banner, "StageNumber", 17f, new Vector2(0f, .72f), new Vector2(.8f, .90f),
+                new Vector2(32, 0), Vector2.zero, TextAlignmentOptions.MidlineLeft, new Color32(255, 224, 153, 255));
+            _stageNumber.characterSpacing = 5;
+            _stageTitleText = MainMenuWidgets.CreateAnchoredText(
+                banner, StageTitleName, 42f, new Vector2(0f, .47f), new Vector2(.85f, .74f),
+                new Vector2(30, 0), Vector2.zero, TextAlignmentOptions.MidlineLeft);
+            _stageTitleText.fontStyle = FontStyles.Bold;
             _stageGoalText = MainMenuWidgets.CreateAnchoredText(
-                banner, StageGoalName, 18f, new Vector2(0f, 0.25f), new Vector2(0.75f, 0.55f),
-                new Vector2(24f, 0f), Vector2.zero, TextAlignmentOptions.TopLeft, MutedTextColor, true);
+                banner, StageGoalName, 18f, new Vector2(0f, .30f), new Vector2(.86f, .47f),
+                new Vector2(32, 0), Vector2.zero, TextAlignmentOptions.MidlineLeft);
 
             Button deploy = MainMenuWidgets.CreateAnchoredButton(
-                banner, DeployButtonName, DeployButtonLabel, new Vector2(0f, 0.06f), new Vector2(0f, 0.24f),
-                new Vector2(24f, 0f), new Vector2(180f, 0f), 18f, GoldButtonColor, ButtonLabelName);
+                banner, DeployButtonName, DeployButtonLabel, new Vector2(0f, .07f), new Vector2(0f, .07f),
+                new Vector2(30, 0), new Vector2(192, 44), 20f, Color.white, ButtonLabelName);
+            ModalWidgets.ApplySkin(deploy.image, "Honey");
+            var deployLabel = deploy.GetComponentInChildren<TMP_Text>();
+            deployLabel.color = new Color32(51, 40, 23, 255);
+            deployLabel.fontStyle = FontStyles.Bold;
             deploy.onClick.AddListener(() => BattleRequested?.Invoke(SelectedStageId, SelectedDifficultyId));
 
             Button briefing = MainMenuWidgets.CreateAnchoredButton(
-                banner, BriefingButtonName, BriefingButtonLabel, new Vector2(0f, 0.06f), new Vector2(0f, 0.24f),
-                new Vector2(194f, 0f), new Vector2(340f, 0f), 16f, ButtonColor, ButtonLabelName);
+                banner, BriefingButtonName, BriefingButtonLabel, new Vector2(0f, .07f), new Vector2(0f, .07f),
+                new Vector2(204, 0), new Vector2(342, 44), 16f, ButtonColor, ButtonLabelName);
             briefing.onClick.AddListener(() => BriefingRequested?.Invoke(SelectedStageId));
-
-            // 5 Investigation Clue badges
-            RectTransform cluesRow = MainMenuWidgets.CreateRectBox(
-                panel, "CluesRow", new Vector2(0f, 0.45f), new Vector2(1f, 0.56f),
-                Vector2.zero, Vector2.zero, SubCardColor);
-            for (int i = 0; i < MainMenuCatalog.Stages.Length; i++)
-            {
-                StageInfo st = MainMenuCatalog.Stages[i];
-                float step = 1f / MainMenuCatalog.Stages.Length;
-                TMP_Text badge = MainMenuWidgets.CreateAnchoredText(
-                    cluesRow, "Clue_" + st.Id, 14f,
-                    new Vector2(i * step, 0.05f), new Vector2((i + 1) * step, 0.95f),
-                    new Vector2(6f, 0f), new Vector2(-6f, 0f), TextAlignmentOptions.Center, MutedTextColor, false);
-                _clueBadges[st.Id] = badge;
-            }
 
             // Difficulty row
             RectTransform diffRow = MainMenuWidgets.CreateRectBox(
-                panel, DifficultyRowName, new Vector2(0f, 0.33f), new Vector2(1f, 0.43f),
+                panel, DifficultyRowName, new Vector2(0f, .19f), new Vector2(1f, .30f),
                 Vector2.zero, Vector2.zero, CardColor);
             for (int i = 0; i < MainMenuCatalog.Difficulties.Length; i++)
             {
@@ -446,11 +446,11 @@ namespace DefenceGame.UI
 
             _difficultyDescText = MainMenuWidgets.CreateAnchoredText(
                 diffRow, DifficultyDescName, 16f, new Vector2(0f, 0f), new Vector2(1f, 1f),
-                new Vector2(370f, 0f), new Vector2(-16f, 0f), TextAlignmentOptions.MidlineLeft, MutedTextColor, false);
+                new Vector2(370f, 0f), new Vector2(-16f, 0f), TextAlignmentOptions.MidlineRight, MutedTextColor, false);
 
             // 5 Stage Map Cards
             RectTransform stageList = MainMenuWidgets.CreateRectBox(
-                panel, StageListName, new Vector2(0f, 0.02f), new Vector2(1f, 0.31f),
+                panel, StageListName, new Vector2(0f, 0.02f), new Vector2(1f, .17f),
                 Vector2.zero, Vector2.zero);
             for (int i = 0; i < MainMenuCatalog.Stages.Length; i++)
             {
@@ -574,8 +574,23 @@ namespace DefenceGame.UI
                 content, RecordsPanelName, Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             _tabPanels[LobbyTab.Records] = panel.gameObject;
 
+            // 5 Investigation Clue badges
+            RectTransform cluesRow = MainMenuWidgets.CreateRectBox(
+                panel, "CluesRow", new Vector2(0f, 0.765f), new Vector2(1f, 0.845f),
+                Vector2.zero, Vector2.zero, SubCardColor);
+            for (int i = 0; i < MainMenuCatalog.Stages.Length; i++)
+            {
+                StageInfo st = MainMenuCatalog.Stages[i];
+                float step = 1f / MainMenuCatalog.Stages.Length;
+                TMP_Text badge = MainMenuWidgets.CreateAnchoredText(
+                    cluesRow, "Clue_" + st.Id, 14f,
+                    new Vector2(i * step, 0.05f), new Vector2((i + 1) * step, 0.95f),
+                    new Vector2(6f, 0f), new Vector2(-6f, 0f), TextAlignmentOptions.Center, MutedTextColor, false);
+                _clueBadges[st.Id] = badge;
+            }
+
             RectTransform journalBanner = MainMenuWidgets.CreateRectBox(
-                panel, "JournalBanner", new Vector2(0f, 0.78f), new Vector2(1f, 0.98f),
+                panel, "JournalBanner", new Vector2(0f, 0.85f), new Vector2(1f, 0.98f),
                 Vector2.zero, Vector2.zero, ActiveColor);
 
             TMP_Text jTitle = MainMenuWidgets.CreateAnchoredText(
@@ -671,16 +686,26 @@ namespace DefenceGame.UI
             _infoPopup.SetActive(false);
         }
 
+        internal void ShowStageBriefing()
+        {
+            StageInfo stage = MainMenuCatalog.FindStage(SelectedStageId);
+            DifficultyInfo difficulty = MainMenuCatalog.FindDifficulty(SelectedDifficultyId);
+            ShowInfoPopup(stage.Name + " · 작전 브리핑",
+                $"{stage.Goal}\n\n적 거점　{stage.EnemyBase}\n\n{difficulty.DisplayName} 난이도\n{difficulty.Summary}");
+        }
+
         private void RefreshFrontline()
         {
             StageInfo stage = MainMenuCatalog.FindStage(SelectedStageId);
             DifficultyInfo diff = MainMenuCatalog.FindDifficulty(SelectedDifficultyId);
-            _stageTitleText.text = $"STAGE 0{stage.Id} / 05 · {stage.Name}";
-            _stageGoalText.text = $"{stage.Goal}\n적 거점: {stage.EnemyBase}";
+            _stageNumber.text = $"STAGE  {stage.Id:00} / {MainMenuCatalog.Stages.Length:00}";
+            _stageTitleText.text = stage.Name;
+            _stageGoalText.text = stage.Goal;
+            _panorama.texture = Resources.Load<Texture2D>($"BattleMenus/Frontline/Stage{stage.Id:00}");
 
             int clearedCount = MainMenuCatalog.CountClearedStages(_progress, diff.Id);
             int totalStars = MainMenuCatalog.CountTotalStars(_progress);
-            _difficultyDescText.text = $"{diff.Summary} | 별 {totalStars}/45 · {clearedCount}/5 클리어";
+            _difficultyDescText.text = $"별 {totalStars}/45   ·   {clearedCount}/{MainMenuCatalog.Stages.Length} 클리어";
 
             foreach (KeyValuePair<string, Button> pair in _difficultyButtons)
             {
@@ -694,8 +719,8 @@ namespace DefenceGame.UI
             {
                 StageInfo s = MainMenuCatalog.FindStage(pair.Key);
                 StageClear clear = _progress?.FindStage(SelectedDifficultyId, pair.Key);
-                string status = clear != null && clear.Cleared ? $"클리어 ★{clear.BestStars}" : "미완료";
-                SetButtonLabel(pair.Value, $"STAGE 0{s.Id} · {status}\n{s.Name}");
+                string stars = clear != null && clear.Cleared ? $"  ★{clear.BestStars}" : string.Empty;
+                SetButtonLabel(pair.Value, $"{s.Id:00}   {s.Name}{stars}");
                 if (pair.Value.TryGetComponent(out Image img))
                 {
                     img.color = pair.Key == SelectedStageId ? ActiveColor : CardColor;
