@@ -87,7 +87,7 @@ namespace DefenceGame.UI
             fill.localScale = new Vector3(max > 0 ? Mathf.Clamp01((float)current / max) : 0f, 1f, 1f);
         }
 
-        public void ShowInfo(Sprite sprite, string unitName, string role, int material, int emitters)
+        public void ShowInfo(Sprite sprite, string unitName, string role, UnitSpec spec)
         {
             var panel = _info.transform.Find("Panel");
             var portrait = panel.Find("Portrait").GetComponent<Image>();
@@ -95,7 +95,12 @@ namespace DefenceGame.UI
             portrait.enabled = sprite != null;
             panel.Find("Name").GetComponent<Text>().text = unitName;
             panel.Find("Role").GetComponent<Text>().text = role;
-            panel.Find("Cost").GetComponent<Text>().text = $"광학 재료  {material}     출력기  {emitters}";
+            panel.Find("Material").GetComponent<Text>().text = spec.MaterialCost.ToString();
+            panel.Find("Emitters").GetComponent<Text>().text = spec.EmitterCost.ToString();
+            panel.Find("Health").GetComponent<Text>().text = spec.Hp.ToString();
+            panel.Find("Attack").GetComponent<Text>().text = spec.Attack.ToString();
+            panel.Find("Cooldown").GetComponent<Text>().text = $"{spec.CooldownSeconds:0.#}초";
+            panel.Find("PortraitSeal").gameObject.SetActive(sprite == null);
             _info.SetActive(true);
         }
 

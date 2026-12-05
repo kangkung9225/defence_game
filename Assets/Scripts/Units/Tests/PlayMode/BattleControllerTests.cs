@@ -1,5 +1,6 @@
 using System;
 using System.Collections;
+using DefenceGame.Bootstrap;
 using DefenceGame.Core;
 using DefenceGame.Data;
 using DefenceGame.Units;
@@ -175,6 +176,25 @@ namespace DefenceGame.Tests.PlayMode
             Assert.That(reportedX, Is.EqualTo(expectedX).Within(0.5f));
 
             fixture.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
+        public IEnumerator CompositionRoot_OnBattleFinished_PausesClock()
+        {
+            var rootObject = new GameObject("CompositionRootTest");
+            var root = rootObject.AddComponent<CompositionRoot>();
+
+            yield return null;
+
+            Assert.That(root.Clock.IsPaused, Is.False);
+
+            root.BattleState.ApplyBaseDamage(BattleSide.Enemy, root.BattleState.MaxEnemyBaseHp);
+
+            Assert.That(root.BattleState.IsFinished, Is.True);
+            Assert.That(root.Clock.IsPaused, Is.True);
+
+            UnityEngine.Object.Destroy(rootObject);
             yield return null;
         }
     }

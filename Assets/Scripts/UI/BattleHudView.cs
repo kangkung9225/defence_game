@@ -46,7 +46,8 @@ namespace DefenceGame.UI
         public string TimerDisplay => _timerText != null ? _timerText.text : string.Empty;
         public string ResultDisplay => _resultText != null ? _resultText.text : string.Empty;
 
-        public void Initialize(StageEconomy economy, BattleState battleState, ManaPool mana = null)
+        public void Initialize(StageEconomy economy, BattleState battleState, ManaPool mana = null,
+            AbilitySet abilities = null, BattleClock clock = null, string heroId = MainMenuCatalog.DefaultHeroId)
         {
             if (_battleState != null) _battleState.Finished -= HandleFinished;
             _lastMaterial = _lastAllyHp = _lastEnemyHp = _lastRemainingSeconds = int.MinValue;
@@ -57,7 +58,12 @@ namespace DefenceGame.UI
             _lastMana = -1;
             EnsureView();
             _manaMeter.SetActive(mana != null);
-            if (_shared != null) _shared.BindSupply(economy, battleState);
+            if (_shared != null)
+            {
+                _shared.BindSupply(economy, battleState);
+                foreach (var slot in GetComponentsInChildren<BattleSkillSlot>(true))
+                    slot.Bind(abilities, battleState, clock, heroId);
+            }
 
             if (_battleState != null)
             {
@@ -162,6 +168,8 @@ namespace DefenceGame.UI
                 _enemyBaseText = transform.Find("Field/FortressHealth/Health").GetComponent<TMP_Text>();
                 _timerText = transform.Find("Field/Stage/StageName").GetComponent<TMP_Text>();
                 _resultText = transform.Find("Result").GetComponent<TMP_Text>();
+                // 결과 모달이 승패를 표시하는 공용 HUD에서는 중앙 문구를 이중으로 그리지 않는다.
+                if (GetComponent<BattleHeaderView>() != null) _resultText.enabled = false;
                 return;
             }
 

@@ -24,6 +24,7 @@ namespace DefenceGame.Bootstrap
         [SerializeField] private ModDefinition[] _draftPool;
 
         private BattleClockBehaviour _clockBehaviour;
+        private BattlePauseNavigation _navigation;
 
         public StageEconomyBehaviour EconomyBehaviour => _economyBehaviour;
         public StageEconomy Economy => _economyBehaviour != null ? _economyBehaviour.Economy : null;
@@ -193,7 +194,7 @@ namespace DefenceGame.Bootstrap
                 Hud = gameObject.AddComponent<BattleHudView>();
             }
 
-            Hud.Initialize(Economy, BattleState, Mana);
+            Hud.Initialize(Economy, BattleState, Mana, Abilities, Clock, MainMenuCatalog.GetEquippedHeroId(Progress));
 
             DeployBar = GetComponentInChildren<DeployBarView>();
             if (DeployBar == null)
@@ -224,7 +225,7 @@ namespace DefenceGame.Bootstrap
                     _stageDefinition != null ? _stageDefinition.DisplayName : "전투",
                     difficulty != null ? difficulty.DisplayName : "일반",
                     ratio => CameraController?.SetMapFocus(ratio), () => CameraController?.FollowFront(), new ListenerSoundSettings());
-                BattlePauseNavigation.Attach(header, BattleState, Clock, Flow, Progress,
+                _navigation = BattlePauseNavigation.Attach(header, BattleState, Clock, Flow, Progress,
                     _stageDefinition != null ? _stageDefinition.StageId : "1",
                     difficulty != null ? difficulty.Id : "normal");
             }
@@ -270,6 +271,8 @@ namespace DefenceGame.Bootstrap
         /// <summary>전투 종료 결과를 진행 데이터에 기록하고 저장한다. 포기는 이 경로로 오지 않는다.</summary>
         private void HandleBattleFinished(BattleResult result)
         {
+            Clock?.Pause();
+            Waves?.Stop();
             Flow?.TryGoTo(SceneFlowStep.Result);
             RecordBattle(result);
         }
@@ -292,7 +295,7 @@ namespace DefenceGame.Bootstrap
             bool escortRescued = Escort != null && Escort.State == EscortState.Rescued;
             float pointBonus = EscortRunner != null ? EscortRunner.PointBonusRatio : 0f;
 
-            Recorder.Record(new BattleReport(
+            var settlement = Recorder.Record(new BattleReport(
                 stageId,
                 difficultyId,
                 result,
@@ -302,6 +305,13 @@ namespace DefenceGame.Bootstrap
                 escortRescued,
                 _stageDefinition.BasePoints,
                 pointBonus));
+
+            if (result.Outcome != BattleOutcome.Abandoned && _navigation != null)
+            {
+                var stage = MainMenuCatalog.FindStage(stageId);
+                _navigation.Result.SetReport(_stageDefinition.DisplayName,
+                    stage.Id == stageId ? stage.EnemyBase : "적 거점", settlement);
+            }
         }
 
         /// <summary>

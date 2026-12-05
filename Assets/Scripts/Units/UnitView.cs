@@ -33,5 +33,19 @@ namespace DefenceGame.Units
                 _animator = GetComponentInChildren<Animator>();
             }
         }
+
+        /// <summary>아군은 오른쪽, 적군은 왼쪽을 바라보도록 스프라이트 좌우를 맞춘다.</summary>
+        public void ApplyFacing(BattleSide side)
+        {
+            if (_spriteRenderer == null)
+            {
+                _spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+            }
+
+            if (_spriteRenderer != null)
+            {
+                _spriteRenderer.flipX = side == BattleSide.Enemy;
+            }
+        }
     }
 }

@@ -292,8 +292,131 @@ namespace DefenceGame.Tests.UI
 
             next.ApplyBaseDamage(BattleSide.Enemy, BattleState.DefaultEnemyBaseHp);
 
+            Assert.That(FindButton(view, ResultModalView.NextStageName).interactable, Is.True);
+            Assert.That(FindButton(view, ResultModalView.SanctumName).interactable, Is.True);
             Assert.That(FindButton(view, ResultModalView.RetryName).interactable, Is.True);
             Assert.That(FindButton(view, ResultModalView.LobbyName).interactable, Is.True);
+        }
+
+        [Test]
+        public void Victory_ShowsNextStageAndHidesSanctum_AndRaisesNextStageRequestedOnce()
+        {
+            ResultModalView view = CreateShownView();
+            int nextStageClicks = 0;
+            view.NextStageRequested += () => nextStageClicks++;
+
+            Button nextStage = FindButton(view, ResultModalView.NextStageName);
+            Button sanctum = FindButton(view, ResultModalView.SanctumName);
+
+            Assert.That(nextStage.gameObject.activeSelf, Is.True);
+            Assert.That(ButtonLabel(view, ResultModalView.NextStageName), Is.EqualTo(ResultModalView.NextStageLabel));
+            Assert.That(sanctum.gameObject.activeSelf, Is.False);
+
+            nextStage.onClick.Invoke();
+            nextStage.onClick.Invoke();
+            FindButton(view, ResultModalView.RetryName).onClick.Invoke();
+
+            Assert.That(nextStageClicks, Is.EqualTo(1));
+            Assert.That(nextStage.interactable, Is.False);
+            Assert.That(FindButton(view, ResultModalView.RetryName).interactable, Is.False);
+            Assert.That(FindButton(view, ResultModalView.LobbyName).interactable, Is.False);
+        }
+
+        [Test]
+        public void Victory_WithoutNextStage_HidesBothNextStageAndSanctum()
+        {
+            ResultModalView view = CreateView();
+            var state = new BattleState();
+            view.Bind(state, hasNextStage: false);
+
+            state.ApplyBaseDamage(BattleSide.Enemy, BattleState.DefaultEnemyBaseHp);
+
+            Assert.That(FindButton(view, ResultModalView.NextStageName).gameObject.activeSelf, Is.False);
+            Assert.That(FindButton(view, ResultModalView.SanctumName).gameObject.activeSelf, Is.False);
+            Assert.That(FindButton(view, ResultModalView.RetryName).gameObject.activeSelf, Is.True);
+            Assert.That(FindButton(view, ResultModalView.LobbyName).gameObject.activeSelf, Is.True);
+        }
+
+        [Test]
+        public void Defeat_ShowsSanctumAndHidesNextStage_AndRaisesSanctumRequestedOnce()
+        {
+            ResultModalView view = CreateView();
+            var state = new BattleState();
+            view.Bind(state, hasNextStage: true);
+            int sanctumClicks = 0;
+            int lobbyClicks = 0;
+            view.SanctumRequested += () => sanctumClicks++;
+            view.LobbyRequested += () => lobbyClicks++;
+
+            state.ApplyBaseDamage(BattleSide.Ally, BattleState.DefaultAllyBaseHp);
+
+            Button nextStage = FindButton(view, ResultModalView.NextStageName);
+            Button sanctum = FindButton(view, ResultModalView.SanctumName);
+
+            Assert.That(nextStage.gameObject.activeSelf, Is.False);
+            Assert.That(sanctum.gameObject.activeSelf, Is.True);
+            Assert.That(ButtonLabel(view, ResultModalView.SanctumName), Is.EqualTo(ResultModalView.SanctumLabel));
+
+            sanctum.onClick.Invoke();
+            sanctum.onClick.Invoke();
+            FindButton(view, ResultModalView.LobbyName).onClick.Invoke();
+
+            Assert.That(sanctumClicks, Is.EqualTo(1));
+            Assert.That(lobbyClicks, Is.EqualTo(0));
+            Assert.That(sanctum.interactable, Is.False);
+            Assert.That(FindButton(view, ResultModalView.RetryName).interactable, Is.False);
+            Assert.That(FindButton(view, ResultModalView.LobbyName).interactable, Is.False);
+        }
+
+        [TestCase(true, ResultModalView.NextStageName)]
+        [TestCase(false, ResultModalView.SanctumName)]
+        public void VisibleResultButtonsShareTypography(bool victory, string primaryName)
+        {
+            var state = new BattleState();
+            var view = CreateView();
+            view.Bind(state, hasNextStage: true);
+            state.ApplyBaseDamage(victory ? BattleSide.Enemy : BattleSide.Ally, int.MaxValue);
+
+            var retry = FindButton(view, ResultModalView.RetryName).GetComponentInChildren<TMPro.TMP_Text>();
+            Assert.That(retry.fontSize, Is.EqualTo(24f));
+            Assert.That(retry.fontStyle, Is.EqualTo(TMPro.FontStyles.Bold));
+            foreach (var name in new[] { primaryName, ResultModalView.LobbyName })
+            {
+                var label = FindButton(view, name).GetComponentInChildren<TMPro.TMP_Text>();
+                Assert.That(label.font, Is.SameAs(retry.font), name);
+                Assert.That(label.fontSize, Is.EqualTo(retry.fontSize), name);
+                Assert.That(label.fontStyle, Is.EqualTo(retry.fontStyle), name);
+            }
+        }
+
+        [TestCase(true)]
+        [TestCase(false)]
+        public void ResultLabelsHaveBakedGlyphPixels(bool victory)
+        {
+            var state = new BattleState();
+            var view = CreateView();
+            view.Bind(state);
+            view.SetReport("황금빛 국경", "증기 정찰 요새",
+                new BattleSettlement(victory ? BattleOutcome.Victory : BattleOutcome.Defeat, victory ? 3 : 0, 10, true));
+            state.ApplyBaseDamage(victory ? BattleSide.Enemy : BattleSide.Ally, int.MaxValue);
+
+            foreach (var label in view.GetComponentsInChildren<TMPro.TMP_Text>())
+            {
+                var font = label.font;
+                Assert.That(font.atlasPopulationMode, Is.EqualTo(TMPro.AtlasPopulationMode.Static), label.name);
+                var atlas = (Texture2D)label.fontSharedMaterial.mainTexture;
+                Assert.That(atlas.width, Is.EqualTo(font.atlasWidth), label.name);
+                Assert.That(atlas.height, Is.EqualTo(font.atlasHeight), label.name);
+                foreach (char c in label.text)
+                {
+                    if (char.IsWhiteSpace(c)) continue;
+                    Assert.That(font.characterLookupTable.TryGetValue(c, out var character), Is.True, c.ToString());
+                    var rect = character.glyph.glyphRect;
+                    var pixels = atlas.GetPixels(rect.x, rect.y, rect.width, rect.height);
+                    Assert.That(System.Array.Exists(pixels, pixel => pixel.a > 0.5f), Is.True,
+                        $"{label.name}에서 '{c}'를 그릴 픽셀이 없습니다.");
+                }
+            }
         }
 
         private ResultModalView CreateView()

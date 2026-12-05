@@ -25,7 +25,9 @@ namespace DefenceGame.UI
         private string _difficultyId;
         private bool _loading;
 
-        public static void Attach(BattleHeaderView header, BattleState state, BattleClock clock,
+        public ResultModalView Result { get; private set; }
+
+        public static BattlePauseNavigation Attach(BattleHeaderView header, BattleState state, BattleClock clock,
             SceneFlow flow, ProgressData progress, string stageId, string difficultyId)
         {
             var layer = MainMenuWidgets.CreateRectBox(header.transform, "BattleMenus",
@@ -44,6 +46,14 @@ namespace DefenceGame.UI
             nav._pause = nav.AddView<PauseModalView>("PauseMenu");
             nav._pauseGroup = nav._pause.gameObject.AddComponent<CanvasGroup>();
             nav._confirm = nav.AddView<QuitConfirmView>("QuitConfirm");
+            nav.Result = nav.AddView<ResultModalView>("BattleResult");
+            bool hasNext = int.TryParse(stageId, out int current) &&
+                System.Array.Exists(MainMenuCatalog.Stages, stage => stage.Id == current + 1);
+            nav.Result.Bind(state, hasNext);
+            nav.Result.RetryRequested += nav.ReloadBattle;
+            nav.Result.LobbyRequested += nav.OpenFrontline;
+            nav.Result.SanctumRequested += nav.OpenSanctum;
+            nav.Result.NextStageRequested += nav.OpenNextMission;
             nav._pause.Bind(state, clock, nav._back);
             nav._confirm.Bind(nav._back);
             nav._pauseFlow = new BattlePauseFlow(nav._pause, nav._confirm, state, flow);
@@ -55,6 +65,7 @@ namespace DefenceGame.UI
             nav._pause.QuitRequested += nav.HidePauseForConfirmation;
             nav._confirm.Cancelled += nav.RestorePause;
             flow.Changed += nav.HandleFlowChanged;
+            return nav;
         }
 
         private T AddView<T>(string name) where T : Component
@@ -88,7 +99,9 @@ namespace DefenceGame.UI
         private void OnFinished(BattleResult result)
         {
             _confirm.Hide();
-            RestoreHudInput();
+            _hudInput.interactable = false;
+            EventSystem.current?.SetSelectedGameObject(null);
+            transform.SetAsLastSibling();
         }
 
         private void HidePauseForConfirmation()
@@ -113,9 +126,24 @@ namespace DefenceGame.UI
                 _back.HandleBack();
         }
 
+        private void OpenFrontline() => _flow.TryGoToLobby(LobbyTab.Frontline);
+
+        private void OpenSanctum() => _flow.TryGoToLobby(LobbyTab.Sanctum);
+
+        private void OpenNextMission()
+        {
+            if (!int.TryParse(_stageId, out int current) || !_flow.TryGoToLobby(LobbyTab.Frontline)) return;
+            _menu.Lobby.SelectDifficulty(_difficultyId);
+            _menu.Lobby.SelectStage(current + 1);
+            _menu.Lobby.ShowStageBriefing();
+        }
+
         private void HandleFlowChanged(SceneFlowStep previous, SceneFlowStep next)
         {
-            if (previous != SceneFlowStep.Battle || next != SceneFlowStep.Lobby) return;
+            if (next != SceneFlowStep.Lobby ||
+                (previous != SceneFlowStep.Battle && previous != SceneFlowStep.Result)) return;
+
+            Result.gameObject.SetActive(false);
 
             // 전투 HUD의 버튼은 로비에서 키보드 포커스도 받지 않는다.
             foreach (Transform child in _header.transform)
@@ -149,6 +177,13 @@ namespace DefenceGame.UI
             if (_flow != null) _flow.Changed -= HandleFlowChanged;
             if (_menu != null) _menu.BattleStartRequested -= HandleSortie;
             if (_state != null) _state.Finished -= OnFinished;
+            if (Result != null)
+            {
+                Result.RetryRequested -= ReloadBattle;
+                Result.LobbyRequested -= OpenFrontline;
+                Result.SanctumRequested -= OpenSanctum;
+                Result.NextStageRequested -= OpenNextMission;
+            }
             if (_pause != null)
             {
                 _pause.Opened -= BlockHudInput;
