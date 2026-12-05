@@ -1,4 +1,5 @@
 using DefenceGame.Core;
+using DefenceGame.Core.Economy;
 using NUnit.Framework;
 using UnityEngine;
 
@@ -49,6 +50,17 @@ namespace DefenceGame.Tests.EditMode
             Assert.That(_manager.ActiveTrainingCount, Is.EqualTo(1));
             Assert.That(_manager.TryStartTraining("warrior", 20, 1, 3.6f), Is.False, "쿨다운 중복 소환은 막아야 합니다.");
             Assert.That(_manager.CurrentMaterial, Is.EqualTo(130f).Within(0.0001f));
+        }
+
+        [Test]
+        public void DuplicateTraining_ReportsUnitCoolingDownReason()
+        {
+            Assert.That(_manager.TryStartTraining("warrior", 20, 1, 3.6f), Is.True);
+            ActionRejectReason reason = ActionRejectReason.Unknown;
+            _manager.OnActionRejectedWithReason += value => reason = value;
+
+            Assert.That(_manager.TryStartTraining("warrior", 20, 1, 3.6f), Is.False);
+            Assert.That(reason, Is.EqualTo(ActionRejectReason.UnitCoolingDown));
         }
 
         [Test]

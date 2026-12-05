@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using DefenceGame.Core.Economy;
 using NUnit.Framework;
 
@@ -89,6 +90,44 @@ namespace DefenceGame.Tests.EditMode
             bool second = economy.TryDeploy(Archer, 0, 2, 5.5f);
 
             Assert.That(second, Is.False);
+        }
+
+        [Test]
+        public void Rejections_ReportReasonAlongsideMessage()
+        {
+            StageEconomy economy = Create();
+            var reasons = new List<ActionRejectReason>();
+            int messages = 0;
+            economy.ActionRejectedWithReason += reasons.Add;
+            economy.ActionRejected += _ => messages++;
+
+            economy.TryDeploy("", 0, 0, 1f);
+            economy.TryDeploy(Warrior, 0, 0, -1f);
+            economy.TryDeploy(Warrior, 9999, 0, 1f);
+            economy.TryDeploy(Warrior, 0, 999, 1f);
+            economy.TryDeploy(Warrior, 0, 0, 1f);
+            economy.TryDeploy(Warrior, 0, 0, 1f);
+
+            Assert.That(reasons, Is.EqualTo(new[]
+            {
+                ActionRejectReason.InvalidUnit,
+                ActionRejectReason.InvalidCooldown,
+                ActionRejectReason.InsufficientMaterial,
+                ActionRejectReason.InsufficientEmitters,
+                ActionRejectReason.UnitCoolingDown
+            }));
+            Assert.That(messages, Is.EqualTo(5), "기존 문자열 이벤트도 그대로 발생해야 합니다.");
+        }
+
+        [Test]
+        public void EmitterCraft_WithoutMaterial_ReportsCraftReason()
+        {
+            var economy = new StageEconomy(new EconomyConfig { InitialMaterial = 0f, MaterialPerSecond = 0f });
+            ActionRejectReason reason = ActionRejectReason.Unknown;
+            economy.ActionRejectedWithReason += value => reason = value;
+
+            Assert.That(economy.TryStartEmitterCraft(), Is.False);
+            Assert.That(reason, Is.EqualTo(ActionRejectReason.InsufficientCraftMaterial));
         }
 
         [Test]
