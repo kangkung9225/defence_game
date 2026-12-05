@@ -243,6 +243,7 @@ namespace DefenceGame.Tests.PlayMode
             var cast = root.Abilities.Add(new AbilitySpec("blast", 70, 4f));
             int casts = 0;
             cast.Used += _ => casts++;
+            // Let the slot refresh in LateUpdate before asserting, including in batch mode.
             yield return null;
             yield return null;
             Assert.That(lockIcon.activeSelf, Is.False);
@@ -276,11 +277,11 @@ namespace DefenceGame.Tests.PlayMode
             cast.Tick(2f);
             root.Mana.Add(100f);
             yield return null;
-            yield return new WaitForEndOfFrame();
+            yield return null;
             Assert.That(glow.enabled, Is.False);
             root.Clock.Resume();
             yield return null;
-            yield return new WaitForEndOfFrame();
+            yield return null;
             Assert.That(glow.enabled, Is.True);
             root.BattleState.ApplyBaseDamage(BattleSide.Enemy, root.BattleState.MaxEnemyBaseHp);
             button.onClick.Invoke();
@@ -309,7 +310,7 @@ namespace DefenceGame.Tests.PlayMode
 
             var ability = set.Add(new AbilitySpec("manifest", 55, 12f));
             yield return null;
-            yield return new WaitForEndOfFrame();
+            yield return null;
             Assert.That(face.enabled && !seal.activeSelf && cost.gameObject.activeSelf, Is.True);
             Assert.That(button.IsInteractable(), Is.False);
             var shortage = cost.color;
@@ -327,7 +328,7 @@ namespace DefenceGame.Tests.PlayMode
             Assert.That(ring.fillAmount, Is.Zero);
             ability.Tick(6f);
             yield return null;
-            yield return new WaitForEndOfFrame();
+            yield return null;
             Assert.That(ring.fillAmount, Is.EqualTo(.5f).Within(.001f));
             Assert.That(face.enabled && !seal.activeSelf, Is.True);
             slot.Bind(set, battle, null, "");
