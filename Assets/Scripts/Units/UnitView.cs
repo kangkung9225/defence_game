@@ -1,4 +1,5 @@
 using DefenceGame.Core;
+using DefenceGame.Data;
 using UnityEngine;
 
 namespace DefenceGame.Units
@@ -12,6 +13,8 @@ namespace DefenceGame.Units
     {
         [SerializeField] private SpriteRenderer _spriteRenderer;
         [SerializeField] private Animator _animator;
+
+        private Vector3 _baseScale;
 
         public UnitSpec Spec { get; private set; }
         public bool IsBound => !string.IsNullOrEmpty(Spec.Id);
@@ -31,6 +34,39 @@ namespace DefenceGame.Units
             if (_animator == null)
             {
                 _animator = GetComponentInChildren<Animator>();
+            }
+
+            ApplyArt(spec.Id);
+        }
+
+        /// <summary>웹 v21 아트가 있으면 병종별 스프라이트로 바꾼다. 없으면 프리팹 기본 스프라이트를 유지한다.</summary>
+        public void ApplyArt(string unitId)
+        {
+            if (_spriteRenderer == null)
+            {
+                _spriteRenderer = GetComponentInChildren<SpriteRenderer>();
+            }
+
+            if (_spriteRenderer == null)
+            {
+                return;
+            }
+
+            Sprite art = GameArt.BattleUnit(unitId);
+            if (art != null)
+            {
+                _spriteRenderer.sprite = art;
+            }
+
+            if (_baseScale == Vector3.zero)
+            {
+                _baseScale = transform.localScale;
+            }
+
+            float scale = GameArt.BattleScale(unitId);
+            if (scale > 0f)
+            {
+                transform.localScale = _baseScale * scale;
             }
         }
 

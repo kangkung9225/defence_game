@@ -75,6 +75,8 @@ namespace DefenceGame.Bootstrap
 
         private void Awake()
         {
+            ApplyLaunchSelection();
+
             if (_economyBehaviour == null)
             {
                 _economyBehaviour = GetComponent<StageEconomyBehaviour>();
@@ -299,7 +301,7 @@ namespace DefenceGame.Bootstrap
         /// <summary>전투 시계와 같은 시간축으로 마나·스킬·호위를 진행한다.</summary>
         private void Update()
         {
-            if (Clock == null || BattleState.IsFinished)
+            if (Clock == null || BattleState == null || BattleState.IsFinished)
             {
                 return;
             }
@@ -401,6 +403,27 @@ namespace DefenceGame.Bootstrap
             }
 
             DraftDirector.Initialize(Drafts, Clock, _stageDefinition.DraftTimesSeconds);
+        }
+
+        /// <summary>로비에서 고른 스테이지·난이도가 있으면 씬에 직렬화된 기본값보다 우선한다.</summary>
+        private void ApplyLaunchSelection()
+        {
+            if (!BattleLaunch.HasSelection)
+            {
+                return;
+            }
+
+            StageDefinition selectedStage = BattleLaunch.LoadStage();
+            if (selectedStage != null)
+            {
+                _stageDefinition = selectedStage;
+            }
+
+            DifficultyDefinition selectedDifficulty = BattleLaunch.LoadDifficulty();
+            if (selectedDifficulty != null)
+            {
+                _difficulty = selectedDifficulty;
+            }
         }
 
         private DifficultyDefinition ResolveDifficulty()

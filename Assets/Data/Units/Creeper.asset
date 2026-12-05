@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbae4f0d4c1ab76409e283a650c4626f, type: 3}
+  m_Name: Creeper
+  m_EditorClassIdentifier: DefenceGame.Data::DefenceGame.Data.UnitDefinition
+  _unitId: creeper
+  _prefab: {fileID: 9045885607913314202, guid: 503fb434dfdb347479e0dd0fc1b55e9f, type: 3}
+  _role: 0
+  _isBoss: 0
+  _hp: 105
+  _attack: 20
+  _range: 1.2
+  _attackInterval: 1.05
+  _moveSpeed: 1.9
+  _damageReduction: 0
+  _splashRadius: 0
+  _knockback: 0
+  _projectileSpeed: 0
+  _hpRegenPerSecond: 4
+  _barrierHp: 0
+  _barrierDurationSeconds: 0
+  _materialCost: 0
+  _emitterCost: 0
+  _trainingSeconds: 0
+  _manaReward: 7
+  _pointReward: 14
