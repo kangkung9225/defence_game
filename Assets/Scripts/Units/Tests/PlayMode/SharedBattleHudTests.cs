@@ -173,13 +173,13 @@ namespace DefenceGame.Tests.PlayMode
             int casts = 0;
             cast.Used += _ => casts++;
             yield return null;
-            yield return new WaitForEndOfFrame();
+            yield return null;
             Assert.That(lockIcon.activeSelf, Is.False);
             Assert.That(cost.text, Is.EqualTo("70"));
             Assert.That(button.IsInteractable(), Is.False);
             root.Mana.Add(100f);
             yield return null;
-            yield return new WaitForEndOfFrame();
+            yield return null;
             Assert.That(button.IsInteractable(), Is.True);
             var readyColor = cost.color;
             root.Clock.Pause();
@@ -195,7 +195,7 @@ namespace DefenceGame.Tests.PlayMode
             cast.Tick(2f);
             root.Clock.Pause();
             yield return null;
-            yield return new WaitForEndOfFrame();
+            yield return null;
             Assert.That(recharge.fillAmount, Is.EqualTo(0.5f).Within(0.01f));
             cast.Tick(2f);
             root.Mana.Add(100f);
