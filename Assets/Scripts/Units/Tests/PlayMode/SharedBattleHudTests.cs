@@ -236,8 +236,11 @@ namespace DefenceGame.Tests.PlayMode
             var root = _host.AddComponent<CompositionRoot>();
             _host.SetActive(true);
             root.Clock.Pause();
-            var meter = root.Hud.transform.Find("Field/SkillsFrame/ManaMeter");
+            var meter = root.Hud.transform.Find("Field/SupplyFrame/ManaMeter");
             var fill = (RectTransform)meter.Find("Track/Fill");
+            var glow = meter.Find("Track/FullGlow").GetComponent<Image>();
+            var fillColor = fill.GetComponent<Image>().color;
+            Assert.That(glow.enabled, Is.False);
             Assert.That(meter.gameObject.activeInHierarchy, Is.True);
             Assert.That(root.Hud.ManaDisplay, Is.EqualTo("25/100"));
 
@@ -253,6 +256,24 @@ namespace DefenceGame.Tests.PlayMode
             yield return null;
             Assert.That(root.Hud.ManaDisplay, Is.EqualTo("100/100"));
             Assert.That(fill.anchorMax.x, Is.EqualTo(1f));
+            Assert.That(glow.enabled, Is.True);
+            Assert.That(meter.Find("Value").GetComponent<TMPro.TMP_Text>().fontSize, Is.EqualTo(15f));
+            Assert.That(meter.Find("Capacity").GetComponent<TMPro.TMP_Text>().fontSize, Is.EqualTo(11f));
+            Assert.That(fill.rect.height, Is.EqualTo(9f).Within(0.001f));
+            Assert.That(glow.rectTransform.rect.height, Is.EqualTo(fill.rect.height + 2f).Within(0.001f));
+            yield return new WaitForSecondsRealtime(0.6f);
+            Assert.That(glow.enabled, Is.True);
+            Assert.That(glow.canvasRenderer.GetAlpha(), Is.EqualTo(0.62f).Within(0.02f));
+            Assert.That(fill.GetComponent<Image>().color, Is.Not.EqualTo(fillColor));
+            Assert.That(root.Mana.TrySpend(1), Is.True);
+            yield return null;
+            Assert.That(fill.GetComponent<Image>().color, Is.EqualTo(fillColor));
+            root.Mana.Add(1);
+            yield return null;
+            Assert.That(glow.enabled, Is.True);
+            Assert.That(root.Mana.TrySpend(1), Is.True);
+            yield return null;
+            Assert.That(glow.enabled, Is.False);
         }
 
         [UnityTest]
