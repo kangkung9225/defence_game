@@ -46,6 +46,28 @@ namespace DefenceGame.Data
                 : null;
         }
 
+        /// <summary>병종별 화면 크기 배율. 웹 v21 전장의 비율(보스는 크게, 유충은 작게)에 맞춘다.</summary>
+        public static float BattleScale(string unitId)
+        {
+            switch (unitId)
+            {
+                case "larva": return 0.72f;
+                case "clockwork": return 0.86f;
+                case "rifle": return 0.95f;
+                case "archer": return 0.95f;
+                case "priest": return 0.95f;
+                case "spitter": return 0.95f;
+                case "cannon": return 1.1f;
+                case "shield": return 1f;
+                case "creeper": return 1f;
+                case "warrior": return 1f;
+                case "enforcer": return 1.28f;
+                case "vera": return 1.5f;
+                case "bruno": return 1.85f;
+                default: return 1f;
+            }
+        }
+
         public static Sprite Load(string path)
         {
             if (string.IsNullOrEmpty(path))

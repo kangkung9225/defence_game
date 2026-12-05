@@ -14,6 +14,8 @@ namespace DefenceGame.Units
         [SerializeField] private SpriteRenderer _spriteRenderer;
         [SerializeField] private Animator _animator;
 
+        private Vector3 _baseScale;
+
         public UnitSpec Spec { get; private set; }
         public bool IsBound => !string.IsNullOrEmpty(Spec.Id);
         public SpriteRenderer SpriteRenderer => _spriteRenderer;
@@ -54,6 +56,17 @@ namespace DefenceGame.Units
             if (art != null)
             {
                 _spriteRenderer.sprite = art;
+            }
+
+            if (_baseScale == Vector3.zero)
+            {
+                _baseScale = transform.localScale;
+            }
+
+            float scale = GameArt.BattleScale(unitId);
+            if (scale > 0f)
+            {
+                transform.localScale = _baseScale * scale;
             }
         }
 
