@@ -1,10 +1,12 @@
 #if UNITY_EDITOR
 using System.Collections;
+using System.Collections.Generic;
 using DefenceGame.Bootstrap;
 using DefenceGame.Core;
 using DefenceGame.Data;
 using DefenceGame.UI;
 using UnityEngine.UI;
+using UnityEngine.EventSystems;
 using NUnit.Framework;
 using UnityEditor;
 using UnityEngine;
@@ -171,6 +173,42 @@ namespace DefenceGame.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator SkillTouchTargetsIncludeRimPaddingAndLeaveAGap()
+        {
+            _host = new GameObject("Skill touch targets");
+            _host.SetActive(false);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/BattleHud.prefab");
+            var hud = Object.Instantiate(prefab, _host.transform);
+            _host.AddComponent<CompositionRoot>();
+            _host.SetActive(true);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+
+            var skills = (RectTransform)hud.transform.Find("Field/SkillsFrame/Skills");
+            var blast = skills.Find("Blast");
+            var manifest = skills.Find("Manifest");
+            var results = new List<RaycastResult>();
+            var raycaster = hud.GetComponent<GraphicRaycaster>();
+            Button FirstButtonAt(float x)
+            {
+                var point = skills.TransformPoint(new Vector2(skills.rect.xMin + x, skills.rect.center.y));
+                var pointer = new PointerEventData(EventSystem.current)
+                {
+                    position = RectTransformUtility.WorldToScreenPoint(raycaster.eventCamera, point)
+                };
+                results.Clear();
+                raycaster.Raycast(pointer, results);
+                return results.Count == 0 ? null : results[0].gameObject.GetComponentInParent<Button>();
+            }
+
+            Assert.That(FirstButtonAt(2), Is.SameAs(blast.GetComponent<Button>()));
+            Assert.That(FirstButtonAt(102), Is.SameAs(blast.GetComponent<Button>()));
+            Assert.That(FirstButtonAt(108), Is.Null);
+            Assert.That(FirstButtonAt(114), Is.SameAs(manifest.GetComponent<Button>()));
+            Assert.That(FirstButtonAt(214), Is.SameAs(manifest.GetComponent<Button>()));
+        }
+
+        [UnityTest]
         public IEnumerator SkillSlotsReflectRegistrationManaCooldownAndBattleState()
         {
             _host = new GameObject("Skill slots");
@@ -184,8 +222,21 @@ namespace DefenceGame.Tests.PlayMode
             var lockIcon = slot.Find("WorkshopLock").gameObject;
             var cost = slot.Find("Gate").GetComponent<Text>();
             var recharge = slot.Find("Recharge").GetComponent<Image>();
+            var glow = slot.Find("ReadyGlow").GetComponent<Image>();
+            var art = slot.Find("Core/Mark").GetComponent<Image>();
+            Assert.That(art.sprite.name, Is.EqualTo("icon-sanctuary-volley"));
+            var manifestLock = (RectTransform)slot.parent.Find("Manifest/WorkshopLock");
+            Assert.That(((RectTransform)lockIcon.transform).sizeDelta, Is.EqualTo(new Vector2(16, 20)));
+            var manifest = manifestLock.parent;
+            Assert.That(manifest.Find("Rim").GetComponent<Image>().color, Is.EqualTo(slot.Find("Rim").GetComponent<Image>().color));
+            foreach (string layer in new[] { "Rim", "Core" })
+                Assert.That(((RectTransform)manifest.Find(layer)).sizeDelta, Is.EqualTo(((RectTransform)slot.Find(layer)).sizeDelta));
+            Assert.That(manifestLock.sizeDelta, Is.EqualTo(((RectTransform)lockIcon.transform).sizeDelta));
+            Assert.That(prefab.transform.Find("Field/SkillsFrame/Skills/Blast/Core/Mark").GetComponent<Image>().enabled, Is.False);
             yield return null;
             Assert.That(lockIcon.activeSelf, Is.True);
+            Assert.That(art.enabled || cost.gameObject.activeSelf, Is.False);
+            Assert.That(glow.enabled, Is.False);
             Assert.That(button.IsInteractable(), Is.False);
 
             root.Mana.RegenMultiplier = 0f;
@@ -195,13 +246,17 @@ namespace DefenceGame.Tests.PlayMode
             yield return null;
             yield return new WaitForEndOfFrame();
             Assert.That(lockIcon.activeSelf, Is.False);
+            Assert.That(art.enabled, Is.True);
             Assert.That(cost.text, Is.EqualTo("70"));
             Assert.That(button.IsInteractable(), Is.False);
-            root.Mana.Add(100f);
+            Assert.That(glow.enabled, Is.False);
+            root.Mana.Add(45f); // Exactly the cost; the mana pool is still below its cap.
             yield return null;
             yield return new WaitForEndOfFrame();
             Assert.That(button.IsInteractable(), Is.True);
+            Assert.That(glow.enabled, Is.True);
             var readyColor = cost.color;
+            root.Mana.Add(30f);
             root.Clock.Pause();
             button.onClick.Invoke();
             Assert.That(casts, Is.Zero);
@@ -212,6 +267,7 @@ namespace DefenceGame.Tests.PlayMode
             Assert.That(root.Mana.Current, Is.EqualTo(30f).Within(0.01f));
             Assert.That(cost.color, Is.Not.EqualTo(readyColor));
             Assert.That(recharge.fillAmount, Is.EqualTo(1f));
+            Assert.That(glow.enabled, Is.False);
             cast.Tick(2f);
             root.Clock.Pause();
             yield return null;
@@ -219,11 +275,64 @@ namespace DefenceGame.Tests.PlayMode
             Assert.That(recharge.fillAmount, Is.EqualTo(0.5f).Within(0.01f));
             cast.Tick(2f);
             root.Mana.Add(100f);
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            Assert.That(glow.enabled, Is.False);
             root.Clock.Resume();
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            Assert.That(glow.enabled, Is.True);
             root.BattleState.ApplyBaseDamage(BattleSide.Enemy, root.BattleState.MaxEnemyBaseHp);
             button.onClick.Invoke();
             Assert.That(casts, Is.EqualTo(1));
+            Assert.That(glow.enabled, Is.False);
             Assert.That(hud.transform.Find("Field/SkillsFrame/Skills/Manifest/WorkshopLock").gameObject.activeSelf, Is.True);
+        }
+
+        [UnityTest]
+        public IEnumerator ManifestHidesIdentityUntilRegisteredAndRechargesAroundTheFace()
+        {
+            var hud = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/BattleHud.prefab");
+            _host = Object.Instantiate(hud.transform.Find("Field/SkillsFrame/Skills/Manifest").gameObject);
+            var slot = _host.GetComponent<BattleSkillSlot>();
+            var face = _host.transform.Find("Core/Mark").GetComponent<Image>();
+            var ring = _host.transform.Find("Recharge").GetComponent<Image>();
+            var seal = _host.transform.Find("WorkshopLock").gameObject;
+            var cost = _host.transform.Find("Gate").GetComponent<Text>();
+            var button = _host.GetComponent<Button>();
+            var mana = new ManaPool(initial: 10f);
+            var set = new AbilitySet(mana);
+            var battle = new BattleState();
+            slot.Bind(set, battle, null, "iris");
+            Assert.That(seal.activeSelf && !face.enabled && !cost.gameObject.activeSelf, Is.True);
+            Assert.That(button.IsInteractable(), Is.False);
+
+            var ability = set.Add(new AbilitySpec("manifest", 55, 12f));
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            Assert.That(face.enabled && !seal.activeSelf && cost.gameObject.activeSelf, Is.True);
+            Assert.That(button.IsInteractable(), Is.False);
+            var shortage = cost.color;
+            mana.Add(90f);
+            foreach (string hero in new[] { "iris", "raul", "vera", "bruno" })
+            {
+                slot.Bind(set, battle, null, hero);
+                Assert.That(face.sprite, Is.EqualTo(Resources.Load<Sprite>($"BattleHeroes/{hero}")));
+                Assert.That(face.rectTransform.rect.height, Is.GreaterThan(face.transform.parent.GetComponent<RectTransform>().rect.height * 2f));
+                Assert.That(button.IsInteractable(), Is.True);
+            }
+            Assert.That(cost.color, Is.Not.EqualTo(shortage));
+            button.onClick.Invoke();
+            Assert.That(mana.Current, Is.EqualTo(45f));
+            Assert.That(ring.fillAmount, Is.Zero);
+            ability.Tick(6f);
+            yield return null;
+            yield return new WaitForEndOfFrame();
+            Assert.That(ring.fillAmount, Is.EqualTo(.5f).Within(.001f));
+            Assert.That(face.enabled && !seal.activeSelf, Is.True);
+            slot.Bind(set, battle, null, "");
+            Assert.That(seal.activeSelf && !face.enabled && !button.IsInteractable(), Is.True);
+            Assert.That(cost.gameObject.activeSelf, Is.False);
         }
 
         [UnityTest]
