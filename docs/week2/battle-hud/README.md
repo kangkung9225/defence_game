@@ -1,6 +1,6 @@
 # 황금빛 국경 전투 HUD 변경 기록
 
-2026년 12월 5일 갱신 · [공용 전투 씬](../../../Assets/Scenes/Battle.unity) · [디자인 테스트 씬](../../../Assets/Scenes/Ildo_test/BattleHudTest.unity)
+2026년 12월 6일 갱신 · [공용 전투 씬](../../../Assets/Scenes/Battle.unity) · [디자인 테스트 씬](../../../Assets/Scenes/Ildo_test/BattleHudTest.unity)
 
 | 팀 웹 프로토타입 · PR #16 | Unity 공용 전투 씬 · 소환 카드와 스킬 슬롯 |
 | --- | --- |
@@ -11,6 +11,21 @@
 ## 팀 전투 씬에서 사용하기
 
 Unity에서 [Battle.unity](../../../Assets/Scenes/Battle.unity)를 열고 ▶ Play를 누른다. 하단의 전사 카드를 누르면 광학 재료 20과 출력기 1개를 사용해 즉시 출전한다. 현재 팀 [전사 데이터](../../../Assets/Data/Units/Warrior.asset)의 재소환 시간은 2초다. 나머지 세 칸은 잠겨 있다. 왼쪽 위 출력기 수량 옆의 금색 **제작** 버튼을 누르면 재료 60으로 제작을 시작하고 8초 뒤 가용 수량과 용량이 하나씩 늘어난다.
+
+### 1전장 HUD 흐름 검수
+
+[이슈 #30](https://github.com/kangkung9225/defence_game/issues/30)에서 요청한 [UML 3번 시퀀스와 4-2 출력기 순환](../../architecture/prototype_uml.md)을 공용 전투 씬과 대조했다. 기준은 `dev`의 `dab4617`과 기본 전사·황금빛 국경 설정이다.
+
+| 확인할 행동 | 전투에서 확인할 결과 |
+| --- | --- |
+| 전사 카드를 한 번 누른다 | 재료 20과 출력기 1개를 즉시 쓰고 전사가 출전한다. 2초 뒤 카드를 다시 누를 수 있다. 첫 전사가 살아 있는 동안 그 전사에게 쓴 출력기 1개는 계속 사용 중이다. |
+| 전사가 쓰러진 뒤 좌측 상단 수량을 본다 | 회수 대기 중에는 가용 수량이 줄어든 채 유지된다. 기본 회수 시간 5초가 지나면 가용 수량이 1개 늘고 총용량은 그대로다. 현재 1전장은 적 웨이브가 비어 있어 테스트에서 전사에게 치명 피해를 준다. |
+| 귀환 신호를 기다렸다가 수레를 호출한다 | 처음 12초 동안 버튼이 비활성이다. 호출하면 재료 15를 차감하고 호위 진행률을 표시한다. 길이 열린 상태로 20초 호위하면 재료 75, 마나 35, 아군 기지 체력 220을 한 번 지급한다. 마나와 체력은 최대치까지만 오른다. |
+| 편성한 영웅의 현현 슬롯을 확인한다 | 전투가 저장된 편성 영웅 ID를 읽어 HUD에 넘긴다. 기본 전투를 시작할 때는 `manifest` 등록과 발동 효과 연결이 빠져 있어 슬롯이 잠겨 있다. 검증용 스킬을 등록한 상태에서는 영웅 얼굴, 마나 차감, 재충전 표시를 확인할 수 있다. |
+
+**테스트 재현.** Unity Test Runner의 PlayMode에서 `GoldenBorderHudFlowTests`를 실행하면 실제 `Battle.unity`의 카드·출력기와 수레·보상 표시를 검사한다. 수레 테스트는 보상을 확인할 수 있도록 마나를 소비하고 기지에 피해를 준다. 영웅 등록 후의 표시는 `SharedBattleHudTests.ManifestHidesIdentityUntilRegisteredAndRechargesAroundTheFace`에서 검사한다. [전투 씬 흐름 테스트](../../../Assets/Scripts/Units/Tests/PlayMode/GoldenBorderHudFlowTests.cs) · [스킬 슬롯 테스트](../../../Assets/Scripts/Units/Tests/PlayMode/SharedBattleHudTests.cs)
+
+**남은 연결.** 현재 로비는 구매·영웅 편성 요청을 이벤트로 전달한다. 공방 해금 저장부터 편성 영웅의 전투 스킬 등록·실제 효과 발동까지는 후속 통합 검수가 필요하다. 출력기 회수 가속과 수레 보급 효율 업그레이드도 위 기본값 검수 범위 밖이다.
 
 ### 관련 PR과 커밋
 
