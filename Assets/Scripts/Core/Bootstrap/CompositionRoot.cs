@@ -299,7 +299,7 @@ namespace DefenceGame.Bootstrap
         /// <summary>전투 시계와 같은 시간축으로 마나·스킬·호위를 진행한다.</summary>
         private void Update()
         {
-            if (Clock == null || BattleState.IsFinished)
+            if (Clock == null || BattleState == null || BattleState.IsFinished)
             {
                 return;
             }
