@@ -1,0 +1,34 @@
+Prototype A — GPT-6.2 / Python NumPy SciPy SoundFile. Eight existing test assets reused; ten new effects synthesized from oscillators and filtered noise. No external samples used for new effects. Source instructions: project sound brief. New effect recipes are in make.py. Listening and engine loop validation not performed.
+
+Previous asset production record:
+Model: GPT-6.2; method: original procedural synthesis using Python, NumPy, SciPy, SoundFile/libvorbis. No external samples or music generation model.
+BGM: 128 BPM, 64 bars, 120 seconds, D minor, bell melody, soft harmonic pads, synthesized brass and percussion; circular mixing for loop.
+Ally hit: low impact, glass partials and filtered noise; three pitch/noise variations.
+Enemy hit: low impact, metallic partials and steam noise; three variations.
+Draft choose: single decaying bell.
+Prompt: project sound brief and user test selection. No external model prompt used.
+Limitations: synthesized timbres, not recorded instruments; in-engine loop and listening not verified.
+
+ability.use.wav: 0.950s, peak -2.50 dBFS
+base.ally.danger.wav: 1.600s, peak -2.50 dBFS
+base.ally.hit_01.wav: 0.440s, peak -1.51 dBFS
+base.ally.hit_02.wav: 0.440s, peak -1.51 dBFS
+base.ally.hit_03.wav: 0.440s, peak -1.51 dBFS
+base.enemy.hit_01.wav: 0.440s, peak -1.51 dBFS
+base.enemy.hit_02.wav: 0.440s, peak -1.51 dBFS
+base.enemy.hit_03.wav: 0.440s, peak -1.51 dBFS
+draft.choose.wav: 0.450s, peak -1.51 dBFS
+draft.open.wav: 0.800s, peak -2.50 dBFS
+economy.emitter.done.wav: 0.850s, peak -2.50 dBFS
+escort.depart.wav: 1.000s, peak -2.50 dBFS
+escort.lantern.wav: 0.900s, peak -2.50 dBFS
+escort.lost.wav: 1.500s, peak -2.50 dBFS
+escort.ready.wav: 0.800s, peak -2.50 dBFS
+escort.rescued.wav: 1.600s, peak -2.50 dBFS
+ui.reject.wav: 0.200s, peak -2.50 dBFS
+/mnt/data/audioA/bgm.battle.ogg
+samplerate: 44100 Hz
+channels: 2
+duration: 02:0.000 min
+format: OGG (OGG Container format) [OGG]
+subtype: Vorbis [VORBIS]
