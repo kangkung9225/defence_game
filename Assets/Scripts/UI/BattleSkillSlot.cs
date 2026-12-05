@@ -67,7 +67,7 @@ namespace DefenceGame.UI
         }
 
         private bool CanCast => _ability != null && _battle != null && !_battle.IsFinished &&
-            (_clock == null || !_clock.IsPaused) && _ability.IsReady && _set.Mana.Current >= _ability.Spec.ManaCost;
+            (_clock == null || !_clock.IsPaused) && _ability.CanUse(_set.Mana);
 
         private void Cast()
         {

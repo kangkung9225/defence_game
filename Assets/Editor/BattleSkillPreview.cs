@@ -21,15 +21,14 @@ internal static class BattleSkillPreview
         if (!EditorApplication.isPlaying || battle == null) return;
 
         var abilities = battle.Abilities;
-        // Preview values for testing the HUD in Play Mode.
-        AddIfMissing(abilities, new AbilitySpec("blast", 35, 4f));
+        battle.PreviewSanctuaryBlast();
         AddIfMissing(abilities, new AbilitySpec("manifest", 55, 12f));
         abilities.Mana.Add(abilities.Mana.Max);
     }
 
     private static CompositionRoot GetBattle()
     {
-        var root = Object.FindFirstObjectByType<CompositionRoot>();
+        var root = Object.FindAnyObjectByType<CompositionRoot>();
         return root != null && root.Abilities != null && root.BattleState != null && !root.BattleState.IsFinished
             ? root : null;
     }

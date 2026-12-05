@@ -22,6 +22,15 @@ namespace DefenceGame.Bootstrap
         [SerializeField] private DifficultyDefinition _difficulty;
         [SerializeField] private ModDefinition[] _draftPool;
 
+        [SerializeField] private SanctuaryBlastDefinition _blastDefinition;
+        private SanctuaryBlast _blast;
+        private SanctuaryBlastView _blastView;
+
+#if UNITY_EDITOR
+        // Scene integration tests supply a temporary store before Awake runs.
+        public static IProgressStore EditorProgressStoreOverride { private get; set; }
+#endif
+
         private BattleClockBehaviour _clockBehaviour;
         private BattlePauseNavigation _navigation;
 
@@ -73,6 +82,21 @@ namespace DefenceGame.Bootstrap
             }
         }
 
+#if UNITY_EDITOR
+        public void PreviewSanctuaryBlast() => RegisterSanctuaryBlast();
+#endif
+
+        private void RegisterSanctuaryBlast()
+        {
+            if (_blast != null || _blastDefinition == null) return;
+            _blast = new SanctuaryBlast(Battlefield, Layout, _blastDefinition, Abilities,
+                BattleState, Clock, Progress.GetUpgradeLevel("blastLv"));
+            _blastView = gameObject.AddComponent<SanctuaryBlastView>();
+            _blastView.Initialize(Layout, _blastDefinition.Radius, _blastDefinition.BeamMaterial);
+            _blast.Aiming += _blastView.Aim;
+            _blast.Impact += _blastView.Strike;
+        }
+
         private void Awake()
         {
             if (_economyBehaviour == null)
@@ -99,12 +123,18 @@ namespace DefenceGame.Bootstrap
             Layout = BattleLayout.Default;
             BattleState = CreateBattleState();
             Battlefield = new Battlefield();
+#if UNITY_EDITOR
+            ProgressStore = EditorProgressStoreOverride ?? new JsonProgressStore();
+#else
             ProgressStore = new JsonProgressStore();
+#endif
             Progress = ProgressStore.Load();
             Story = new StoryService(Progress);
             Recorder = new ProgressRecorder(Progress, ProgressStore);
             Mana = new ManaPool();
             Abilities = new AbilitySet(Mana);
+            if (MainMenuCatalog.IsSkillUnlocked(Progress, MainMenuCatalog.SkillBlastId))
+                RegisterSanctuaryBlast();
 
             Flow = new SceneFlow();
             // 전투 씬은 로비/브리핑 없이 직접 로드될 수 있으므로 흐름을 Battle로 맞춘다.
@@ -224,7 +254,7 @@ namespace DefenceGame.Bootstrap
                     ratio => CameraController?.SetMapFocus(ratio), () => CameraController?.FollowFront(), new ListenerSoundSettings());
                 _navigation = BattlePauseNavigation.Attach(header, BattleState, Clock, Flow, Progress,
                     _stageDefinition != null ? _stageDefinition.StageId : "1",
-                    difficulty != null ? difficulty.Id : "normal");
+                    difficulty != null ? difficulty.Id : "normal", ProgressStore);
             }
         }
 
@@ -253,6 +283,7 @@ namespace DefenceGame.Bootstrap
 
         private void RecordBattle(BattleResult result)
         {
+            _blastView?.Clear();
             if (Recorder == null || BattleState == null || _stageDefinition == null)
             {
                 return;
@@ -314,6 +345,8 @@ namespace DefenceGame.Bootstrap
             float deltaTime = Clock.DeltaTime;
             ApplyDraftModifiers();
             Abilities?.Tick(deltaTime);
+            _blastView?.Tick(deltaTime);
+            _blast?.Tick(deltaTime);
 
             if (EscortRunner != null && BattleState != null)
             {

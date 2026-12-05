@@ -113,6 +113,13 @@ namespace DefenceGame.Units
             X = Math.Abs(distance) <= step ? destination : X + Math.Sign(distance) * step;
         }
 
+        public void KnockBackTowards(float baseX, float distance)
+        {
+            if (IsDead || distance <= 0f) return;
+            float offset = baseX - X;
+            X += Math.Sign(offset) * Math.Min(Math.Abs(offset), distance);
+        }
+
         public void ApplyDamage(int amount)
         {
             if (amount <= 0 || IsDead)
