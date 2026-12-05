@@ -10,6 +10,7 @@ namespace DefenceGame.UI
         [SerializeField] private Text _stage;
         [SerializeField] private Button _speed;
         [SerializeField] private TMP_Text _speedLabel;
+        [SerializeField] private Text _speedArrows;
         [SerializeField] private Button _pause;
         [SerializeField] private GameObject _pauseOverlay;
         [SerializeField] private Button _resume;
@@ -154,8 +155,9 @@ namespace DefenceGame.UI
         private void RefreshSpeedLabel()
         {
             bool fast = _clock.TimeScale > 1f;
+            _speedArrows.text = fast ? "▶▶" : "▶";
             _speedLabel.text = fast ? "2배속" : "1배속";
-            _speedLabel.color = fast ? new Color32(255, 215, 133, 255) : new Color32(255, 245, 220, 255);
+            _speedArrows.color = _speedLabel.color = fast ? new Color32(255, 215, 133, 255) : new Color32(255, 245, 220, 255);
         }
 
         private void LateUpdate()

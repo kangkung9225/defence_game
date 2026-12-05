@@ -68,13 +68,33 @@ namespace DefenceGame.Tests.PlayMode
 
             var speed = System.Array.Find(hud.GetComponentsInChildren<Button>(), b => b.name == "Speed");
             var label = speed.GetComponentInChildren<TMPro.TMP_Text>();
+            Assert.That(speed.transform.Find("SpeedArrows").GetComponent<Text>().text, Is.EqualTo("▶"));
             Assert.That(label.text, Is.EqualTo("1배속"));
             speed.onClick.Invoke();
             Assert.That(root.Clock.TimeScale, Is.EqualTo(2f));
+            Assert.That(speed.transform.Find("SpeedArrows").GetComponent<Text>().text, Is.EqualTo("▶▶"));
             Assert.That(label.text, Is.EqualTo("2배속"));
             speed.onClick.Invoke();
             Assert.That(root.Clock.TimeScale, Is.EqualTo(1f));
+            Assert.That(speed.transform.Find("SpeedArrows").GetComponent<Text>().text, Is.EqualTo("▶"));
             Assert.That(label.text, Is.EqualTo("1배속"));
+
+            var orders = hud.transform.Find("Field/Order");
+            var advance = orders.Find("Advance").GetComponent<Button>();
+            var defend = orders.Find("Defend").GetComponent<Button>();
+            var advanceSelected = advance.transform.Find("Selected").gameObject;
+            var defendSelected = defend.transform.Find("Selected").gameObject;
+            Assert.That(advanceSelected.activeSelf && !defendSelected.activeSelf, Is.True);
+            advance.onClick.Invoke();
+            Assert.That(root.BattleState.IsDefending, Is.False);
+            defend.onClick.Invoke();
+            Assert.That(root.BattleState.IsDefending, Is.True);
+            Assert.That(defendSelected.activeSelf && !advanceSelected.activeSelf, Is.True);
+            defend.onClick.Invoke();
+            Assert.That(root.BattleState.IsDefending, Is.True);
+            advance.onClick.Invoke();
+            Assert.That(root.BattleState.IsDefending, Is.False);
+            Assert.That(advanceSelected.activeSelf && !defendSelected.activeSelf, Is.True);
 
             headerPause.onClick.Invoke();
             Assert.That(pause.IsShown && root.Clock.IsPaused, Is.True);
