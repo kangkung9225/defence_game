@@ -35,6 +35,7 @@ namespace DefenceGame.Data
         private const float DefaultBaseIntervalSeconds = 6f;
         private const float DefaultBossAtSeconds = 95f;
 
+        [SerializeField] private UnitDefinition[] _enemyDefinitions = Array.Empty<UnitDefinition>();
         [SerializeField] private List<WaveEntry> _scriptedWaves = new List<WaveEntry>();
         [SerializeField, Min(1f)] private float _baseSpawnIntervalSeconds = DefaultBaseIntervalSeconds;
         [SerializeField] private List<string> _eliteUnitIds = new List<string>();
@@ -42,6 +43,7 @@ namespace DefenceGame.Data
         [SerializeField] private string _bossUnitId;
         [SerializeField, Min(0f)] private float _bossAtSeconds = DefaultBossAtSeconds;
 
+        public IReadOnlyList<UnitDefinition> EnemyDefinitions => _enemyDefinitions;
         public IReadOnlyList<WaveEntry> ScriptedWaves => _scriptedWaves;
         public float BaseSpawnIntervalSeconds => _baseSpawnIntervalSeconds;
         public IReadOnlyList<string> EliteUnitIds => _eliteUnitIds;

@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fbae4f0d4c1ab76409e283a650c4626f, type: 3}
+  m_Name: Clockwork
+  m_EditorClassIdentifier: DefenceGame.Data::DefenceGame.Data.UnitDefinition
+  _unitId: clockwork
+  _prefab: {fileID: 9045885607913314202, guid: 3bba8e683aaa408bab4a22ff0642302c, type: 3}
+  _hp: 36
+  _attack: 9
+  _range: 1
+  _attackInterval: 1
+  _moveSpeed: 2.05
+  _materialCost: 0
+  _emitterCost: 0
+  _trainingSeconds: 0

@@ -154,6 +154,13 @@ namespace DefenceGame.Bootstrap
             DifficultyDefinition difficulty = ResolveDifficulty();
             Enemies.ConfigureModifiers(difficulty != null ? difficulty.ToEnemyModifiers() : StatModifiers.Identity);
 
+            var waveTable = _stageDefinition != null ? _stageDefinition.WaveTable : null;
+            if (waveTable != null)
+            {
+                foreach (var definition in waveTable.EnemyDefinitions)
+                    Enemies.RegisterDefinition(definition);
+            }
+
             if (_enemyDefinitions != null)
             {
                 foreach (UnitDefinition definition in _enemyDefinitions)
@@ -165,7 +172,7 @@ namespace DefenceGame.Bootstrap
                 }
             }
 
-            if (_stageDefinition != null && _stageDefinition.WaveTable != null)
+            if (waveTable != null)
             {
                 Waves = GetComponent<WaveDirector>();
                 if (Waves == null)
@@ -173,7 +180,7 @@ namespace DefenceGame.Bootstrap
                     Waves = gameObject.AddComponent<WaveDirector>();
                 }
 
-                Waves.Initialize(_stageDefinition.WaveTable.ToSchedule(), Enemies, Clock);
+                Waves.Initialize(waveTable.ToSchedule(), Enemies, Clock);
             }
 
             CreateDrafts();
