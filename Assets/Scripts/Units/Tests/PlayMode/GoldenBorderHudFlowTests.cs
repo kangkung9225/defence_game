@@ -76,6 +76,28 @@ namespace DefenceGame.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator PreviewMenuUnlocksBothSlotsAndRefillsWithoutResettingCooldowns()
+        {
+            const string menu = "Tools/전투 HUD/스킬 열기 및 마나 충전";
+            var slots = _root.Hud.transform.Find("Field/SkillsFrame/Skills");
+            var blast = slots.Find("Blast").GetComponent<Button>();
+            var manifest = slots.Find("Manifest").GetComponent<Button>();
+            Assert.That(_root.Abilities.Count, Is.Zero);
+            Assert.That(EditorApplication.ExecuteMenuItem(menu), Is.True);
+            yield return null;
+            Assert.That(blast.IsInteractable() && manifest.IsInteractable(), Is.True);
+            blast.onClick.Invoke();
+            manifest.onClick.Invoke();
+            Assert.That(_root.Mana.Current, Is.EqualTo(10));
+            Assert.That(EditorApplication.ExecuteMenuItem(menu), Is.True);
+            yield return null;
+            Assert.That(_root.Abilities.Count, Is.EqualTo(2));
+            Assert.That(_root.Mana.Current, Is.EqualTo(100));
+            Assert.That(blast.IsInteractable(), Is.False);
+            Assert.That(manifest.IsInteractable(), Is.False);
+        }
+
+        [UnityTest]
         public IEnumerator CallingCartSpendsMaterialAndReturningCartRewardsHudOnce()
         {
             var button = _root.Hud.transform.Find("Field/EscortStatus").GetComponent<Button>();
