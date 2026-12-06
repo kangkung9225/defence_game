@@ -562,7 +562,7 @@ public readonly struct UnitSpec {
 |---|---|---|
 | `UnitDefinition` | id, 이름, HP, 공격력, 사거리, 공격주기, 이동속도, 재료/출력기 비용, 훈련시간, 프리팹, 역할, 보스 여부, 피해감소·스플래시·넉백·투사체속도, 초당재생, 방벽(HP/시간), 처치 마나·전공 보상 | Stage 01: 전사 CD 3.6초, 궁수 5.5초 |
 | `StageDefinition` | 시작 재료 150, 초당 +5, 시작 출력기 9, 제작 60/8초, 회수 5초, 아군/적 기지 HP, 제한시간, 웨이브·드래프트·호위 설정 | 난이도 배율은 `DifficultyDefinition` |
-| `WaveTable` | (시간초, 유닛id, 수량) 목록 | 10/22/37/52/76/95/115/140, 이후 36초 반복 |
+| `WaveTable` | 소환할 적 정의와 (시간초, 유닛 ID, 수량) 목록 | 전투 시작 시 웨이브의 적 정의를 먼저 등록한다. 같은 ID의 씬 전용 정의가 있으면 그 정의를 사용한다. |
 | `BattleRulesConfig` | 과잉 사격 허용치, 범위 감쇠, 보스 브레이크 배율 | 후속 |
 
 **숫자를 코드에 쓰지 않는다.** 예외: 0, 1, 인덱스.
@@ -725,7 +725,7 @@ unity build "<project>" --target Android `
 | 웨이브 실행기 | 완료(데이터 미작성) | `Core/WaveRunner.cs`, `Units/WaveDirector.cs` |
 | 적 소환 어댑터 | 완료 | `Units/EnemySpawner.cs` |
 | 드래프트 규칙 | 완료 (배율·열림/선택 이벤트·카드 이름/설명 계약, UI 미착수) | `Core/DraftService.cs`, `DraftOption.cs`, `Units/DraftDirector.cs` |
-| 마나·스킬 | 계약 + 실행 연결(`AbilitySet`) / UI·데이터 미착수 | `Core/ManaPool.cs`, `AbilitySet.cs`, `AbilityRuntime.cs` |
+| 마나·스킬 | 공방 포격 해금·마나 HUD·실전 타격 연결 / 편성 영웅 4종의 컷인과 실전 효과 연결 | `Core/ManaPool.cs`, `AbilitySet.cs`, `AbilityRuntime.cs` |
 | 내러티브 | 데이터 형식(JSON)+계약 완료 / 콘텐츠·연출 미착수 | `Core/StoryScene.cs`, `StorySlide.cs`, `StoryService.cs`, `Data/StoryDatabase.cs` |
 | 호위 신호 | 호위 v2 계약(포위·등불·전공 보너스) / 표시·자동 포위 판정 미착수 | `Core/EscortSignal.cs`, `EscortLantern.cs`, `EscortRunner.cs` |
 | 오디오 신호 | 계약 완료 / 구현·연결 미착수 | `Core/Audio/`, `StageEconomy.EmitterCraftCompleted` |
@@ -750,7 +750,7 @@ unity build "<project>" --target Android `
 ### 5·6번 실행 메모
 
 - **호위**: `CompositionRoot`가 `EscortRunner`를 만들어 매 프레임 `EscortSignal.Tick(dt, elapsed, escorted)`를 호출한다. `escorted`는 현재 "아군이 한 명 이상 생존"으로 근사하며, 위치 기반 근접 판정은 호위 표시(#23/콘텐츠)와 함께 붙인다. 구출 보상(재료·마나·기지 HP)은 `EscortRunner`가 **1회만** 적용한다.
-- **마나/스킬**: `ManaPool`과 `AbilitySet`을 `CompositionRoot`가 소유하고 같은 전투 시계로 틱한다. 스킬 목록은 아직 비어 있으며(콘텐츠 미작성), `TryUse(id/index)` 계약과 테스트만 준비했다. HUD 마나 표시는 UI 담당.
+- **마나/스킬**: `ManaPool`과 `AbilitySet`을 `CompositionRoot`가 소유하고 같은 전투 시계로 틱한다. 공용 전투 씬은 저장된 `skill_blast` 레벨이 1 이상이면 `blast`를 등록한다. HUD와 `TryUse`는 같은 발동 조건을 사용하며, 적이 없거나 전투가 멈추면 비용을 쓰지 않는다. 포격은 전투 시계로 0.55초 후 고정된 조준 지점에 피해와 넉백을 적용한다. `HeroManifest`는 저장된 편성(기본 이리스)과 강화 수치를 읽어 마나 55의 `manifest`를 등록한다. 라울은 아군, 나머지는 적이 있어야 발동한다. 이리스는 발동 시 마나와 태세에 따라 아군 페널티를 확정한다. 전투 시간 0.34초 뒤 같은 틱에서 발사 연출과 현재 전장의 유닛에 대한 피해·넉백을 처리한다. 컷인과 베라의 지연 포격은 전투 시계를 따르며 유닛의 방벽·방호·정지는 해당 유닛의 전투 틱에서 만료된다.
 - **TMP 한글 폰트**: `Assets/Resources/Fonts/NanumGothic-Regular.ttf`(OFL) + 동적 `NanumGothic SDF.asset`을 저장소에 포함했다. 에셋 재생성은 `Tools/DefenceGame/Setup TMP Korean Font` 또는 `unity run <project> -- -executeMethod DefenceGame.EditorTools.TmpKoreanFontSetup.Setup`.
 - **주의**: `UiFont`가 한글 폰트 에셋을 찾지 못하면 TMP 기본 폰트로 넘어가 한글이 깨진다. `Assets/TextMesh Pro/Resources/TMP Settings.asset`과 `Assets/Resources/Fonts/NanumGothic SDF.asset`을 지우지 말 것.
 
