@@ -484,7 +484,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 8e4cd6bb7e44462b982e9c2afaea0101, type: 2}
   _enemyDefinitions:
   - {fileID: 11400000, guid: b8d84c69f8c737a41b0c7db7f8398d60, type: 2}
-  - {fileID: 11400000, guid: d364edf302394927a75bf84f4c818498, type: 2}
+  - {fileID: 11400000, guid: 485da56f295b480f9e0d9981b65b8656, type: 2}
   - {fileID: 11400000, guid: 1423a121a08844118e4abc110f1d902b, type: 2}
   - {fileID: 11400000, guid: 668099e2077a46d7a6c31cecc81e7b87, type: 2}
   - {fileID: 11400000, guid: d92849faac5d42ceb387599de9130d3b, type: 2}
@@ -493,6 +493,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 7ea099f682ac45c0b95a6d150813d336, type: 2}
   - {fileID: 11400000, guid: 3891842b6bf7483a9c680d607ee1e09a, type: 2}
   - {fileID: 11400000, guid: 360038b4c6694dda97019769c3560e8e, type: 2}
+  _blastDefinition: {fileID: 11400000, guid: a2eb6510a497413f804f35bf8062a939, type: 2}
   _stageDefinition: {fileID: 11400000, guid: 880df35d3470548c9a23e1d51d7769ef, type: 2}
   _difficulty: {fileID: 0}
   _draftPool: []

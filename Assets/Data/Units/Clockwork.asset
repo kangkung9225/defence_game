@@ -13,23 +13,12 @@ MonoBehaviour:
   m_Name: Clockwork
   m_EditorClassIdentifier: DefenceGame.Data::DefenceGame.Data.UnitDefinition
   _unitId: clockwork
-  _prefab: {fileID: 9045885607913314202, guid: 503fb434dfdb347479e0dd0fc1b55e9f, type: 3}
-  _role: 0
-  _isBoss: 0
+  _prefab: {fileID: 9045885607913314202, guid: 3bba8e683aaa408bab4a22ff0642302c, type: 3}
   _hp: 36
   _attack: 9
   _range: 1
   _attackInterval: 1
   _moveSpeed: 2.05
-  _damageReduction: 0
-  _splashRadius: 0
-  _knockback: 0
-  _projectileSpeed: 0
-  _hpRegenPerSecond: 0
-  _barrierHp: 0
-  _barrierDurationSeconds: 0
   _materialCost: 0
   _emitterCost: 0
   _trainingSeconds: 0
-  _manaReward: 2
-  _pointReward: 5

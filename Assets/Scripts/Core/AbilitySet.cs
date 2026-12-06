@@ -31,14 +31,16 @@ namespace DefenceGame.Core
         public IReadOnlyList<AbilityRuntime> Abilities => _abilities;
         public int Count => _abilities.Count;
 
-        public AbilityRuntime Add(AbilitySpec spec)
+        public AbilityRuntime Add(AbilitySpec spec) => Add(spec, null);
+
+        public AbilityRuntime Add(AbilitySpec spec, Func<bool> canActivate)
         {
             if (_indexById.ContainsKey(spec.Id))
             {
                 throw new ArgumentException("Duplicate ability id: " + spec.Id, nameof(spec));
             }
 
-            var runtime = new AbilityRuntime(spec);
+            var runtime = new AbilityRuntime(spec, canActivate);
             _indexById[spec.Id] = _abilities.Count;
             _abilities.Add(runtime);
             return runtime;

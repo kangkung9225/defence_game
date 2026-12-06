@@ -12,41 +12,17 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 34b67cf1bc74812478fb278c6589be65, type: 3}
   m_Name: GoldenBorderWaves
   m_EditorClassIdentifier: DefenceGame.Data::DefenceGame.Data.WaveTable
+  _enemyDefinitions:
+  - {fileID: 11400000, guid: 485da56f295b480f9e0d9981b65b8656, type: 2}
   _scriptedWaves:
-  - _atSeconds: 3
+  - _atSeconds: 2
     _unitId: clockwork
-    _count: 2
-  - _atSeconds: 11
-    _unitId: clockwork
-    _count: 2
-  - _atSeconds: 11
-    _unitId: shield
     _count: 1
-  - _atSeconds: 23
+  - _atSeconds: 2.3
     _unitId: clockwork
-    _count: 2
-  - _atSeconds: 23
-    _unitId: rifle
-    _count: 1
-  - _atSeconds: 36
-    _unitId: clockwork
-    _count: 3
-  - _atSeconds: 36
-    _unitId: shield
-    _count: 1
-  - _atSeconds: 52
-    _unitId: clockwork
-    _count: 2
-  - _atSeconds: 52
-    _unitId: shield
-    _count: 1
-  - _atSeconds: 52
-    _unitId: rifle
     _count: 1
   _baseSpawnIntervalSeconds: 6.4
-  _eliteUnitIds:
-  - shield
-  - rifle
+  _eliteUnitIds: []
   _periodicUnitId: clockwork
-  _bossUnitId: 
+  _bossUnitId:
   _bossAtSeconds: 95

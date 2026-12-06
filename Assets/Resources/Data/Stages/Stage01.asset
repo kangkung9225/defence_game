@@ -24,7 +24,7 @@ MonoBehaviour:
   _emitterCraftCost: 60
   _emitterCraftSeconds: 8
   _emitterRecoverySeconds: 5
-  _waveTable: {fileID: 11400000, guid: a9f10c481556f7d4d8c0ce9c5420ef05, type: 2}
+  _waveTable: {fileID: 11400000, guid: 268401da57274d7096a10ba2ec5d0e8a, type: 2}
   _defaultDifficulty: {fileID: 11400000, guid: 9459ba3b07744bc596b34b12091c8b7b, type: 2}
   _draftTimesSeconds: []
   _hasEscort: 1
