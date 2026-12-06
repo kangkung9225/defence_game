@@ -732,7 +732,7 @@ unity build "<project>" --target Android `
 | 오디오 신호 | 계약 완료 / 구현·연결 미착수 | `Core/Audio/`, `StageEconomy.EmitterCraftCompleted` |
 | 콘텐츠 수치·에셋 | 미착수 | 기획/구현 담당 |
 
-검증(2026-12-03, dev ddad677): EditMode **229/229**, PlayMode **129/129**, 컴파일 에러 0. (APK 빌드 확인은 최신 커밋 기준으로 다시 필요)
+검증(2026-12-06, dev 1120a15): EditMode **232/232**, PlayMode **153/153**, 컴파일 에러 0. (APK 빌드 확인은 최신 커밋 기준으로 다시 필요)
 
 ---
 
