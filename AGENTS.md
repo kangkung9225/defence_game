@@ -37,7 +37,12 @@
 
 - **금지**: `git push --force` / `--force-with-lease`, 공용 브랜치(`dev`, `main`) 리베이스, `git reset --hard`로 원격 커밋 제거, squash·rebase 머지로 남의 커밋 합치기.
 - **AI 에이전트 임의 머지 금지**: AI 에이전트는 **사람(사용자)의 명시적 지시 없이** PR을 머지하지 않는다.
-- **PR 머지 원칙 및 리뷰 대기 타임박스 (사람 판단 기준)**: PR 머지는 팀원 누구나 할 수 있다(권한 잠금 없음). 남의 PR에 리뷰 수정 요청이나 미확인 체크리스트가 남아 있으면 해당 확인이 끝난 뒤 머지하되, **리뷰 요청 후 12시간(또는 당일 마감) 내 별도 수정 요청이 없고 EditMode/PlayMode 테스트가 전부 통과(`failed="0"`)했다면 사람(팀원/팀장)이 일정 지연을 막기 위해 머지를 판단·진행할 수 있다.** (트렁크 기반 개발 속도를 위해 PR은 기능 1개 단위로 작게 쪼개 자주 합친다.)
+- **PR 머지 원칙 및 리뷰 대기 타임박스 (사람 판단 기준)**: PR 머지는 팀원 누구나 할 수 있다(권한 잠금 없음). 남의 PR에 리뷰 수정 요청이나 미확인 체크리스트가 남아 있으면 해당 확인이 끝난 뒤 머지한다.
+  - **핵심 영역 승인 및 예외**: Core / Data / Bootstrap / 씬 / 오디오 에셋 PR은 파트 담당 1명 승인을 필수로 한다. 리뷰 요청 후 **12시간 내 담당자 응답이 없으면** Owner(`@kangkung9225`) 또는 아키텍트(`@lazycat0813`)의 **대리 승인 1명**으로 머지를 허용한다. 단, **AI 에이전트 작성 PR에는 이 예외를 적용하지 않는다**(사람의 명시적 지시 필수).
+  - **UI·문서 PR**: 리뷰 요청 후 12시간이 지나고 미해결 수정 요청이 없으면 작성자 자체 머지를 허용한다.
+  - **테스트**: 머지 전 EditMode/PlayMode가 전부 통과(`failed="0"`)해야 한다. 실패가 있으면 타임박스와 무관하게 머지 불가.
+  - **6시간 재기산**: 수정 push가 아니라 **재리뷰 요청 시점**부터 기산한다. 미해결 수정 요청이 있으면 머지 불가.
+  - 트렁크 기반 개발 속도를 위해 PR은 기능 1개 단위로 작게 쪼개 자주 합친다.
 - **로컬 통합 테스트 분리**: `dev`에 아직 머지되지 않은 여러 PR을 합쳐서 미리 플레이 테스트할 때는 원격 푸시가 차단된 별도 로컬 샌드박스 사본에서만 조립하고, 공식 저장소(`dev`)에 섞어 올리지 않는다.
 - **허용/권장**: 기능 브랜치에서 `git merge origin/dev`로 최신 `dev`를 합친다. 동기화는 `git pull --ff-only --autostash`.
 - PR 머지는 `merge_method: "merge"`만 쓴다(남의 커밋이 그대로 보존된다).
@@ -65,9 +70,13 @@ git rev-list --count HEAD..origin/dev   # behind (있으면 merge/pull 먼저)
 ## 4. 검증 명령
 
 ```powershell
-# Unity 6000.6.9f1 batchmode 테스트 실행 예시 (<프로젝트_경로>를 본인 로컬 경로로 지정)
-Unity.exe -batchmode -nographics -projectPath "<프로젝트_경로>" -runTests -testPlatform EditMode -testResults editmode.xml -logFile editmode.log
-Unity.exe -batchmode -nographics -projectPath "<프로젝트_경로>" -runTests -testPlatform PlayMode -testResults playmode.xml -logFile playmode.log
+# 기본: 설치된 Unity CLI (이 저장소 환경)
+unity test "<프로젝트_경로>" --mode EditMode --output editmode.xml
+unity test "<프로젝트_경로>" --mode PlayMode --output playmode.xml
+
+# Unity CLI가 없을 때만: 실제 Editor 전체 경로로 실행
+& "<Unity_Editor_경로>\Unity.exe" -batchmode -nographics -projectPath "<프로젝트_경로>" -runTests -testPlatform EditMode -testResults editmode.xml -logFile editmode.log
+& "<Unity_Editor_경로>\Unity.exe" -batchmode -nographics -projectPath "<프로젝트_경로>" -runTests -testPlatform PlayMode -testResults playmode.xml -logFile playmode.log
 ```
 
 - 결과는 `<test-run passed="N" failed="0">`로 확인한다.
