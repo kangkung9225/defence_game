@@ -216,16 +216,16 @@ namespace DefenceGame.UI
                 "첫 굴절판", "방어 중 아군 피해 0 · 진격 아군 최소 굴절 피해 (+10% 피해/Lv)", 0, 220),
             new HeroInfo(
                 "raul", "라울", "광휘 교단 · 성소 수호기사", "아군 구조",
-                "마나 55 · CD 12초 · 전방 아군 4기 후방 구조 + 전체 회복 및 보호막",
-                "귀환 릴", "구조된 아군에게 4.5초간 피해 흡수 광학 방벽 부여 (+15% 방벽/Lv)", 480, 220),
+                "마나 55 · CD 12초 · 체력 비율이 낮은 아군 4기 후방 구조 + 전체 회복 및 보호막",
+                "귀환 릴", "4.5초 피해 흡수 방벽 (+15% 방벽 · +8% 회복/Lv)", 480, 220),
             new HeroInfo(
                 "vera", "베라", "증기 제국 · 포병 지휘관", "정지 신호 · 황동 포격",
                 "마나 55 · CD 13초 · 전선 중앙 정지 신호 및 집중 황동 포격",
-                "박자의 회중시계", "포격 범위 확장 및 기절/감속 유지 (+12% 화력/Lv)", 780, 240),
+                "박자의 회중시계", "선두 적 정지 후 황동탄 5발 (+0.35초 정지 · +10% 피해/Lv)", 780, 240),
             new HeroInfo(
                 "bruno", "브루노 9호", "증기 제국 · 철교 경비기", "철교 돌파",
                 "마나 55 · CD 13초 · 전선 앞 철교 충각 돌진 + 충격파 넉백",
-                "종착역의 황동 자물쇠", "충격파 넉백 거리 및 기지 피해 증가 (+12% 돌파/Lv)", 1150, 260)
+                "종착역의 황동 자물쇠", "4.5초간 아군 피해 경감 (+3%p 방호 · +10% 충격파 피해/Lv)", 1150, 260)
         };
 
         public static readonly SanctumItemInfo[] SanctumItems =
@@ -246,7 +246,7 @@ namespace DefenceGame.UI
             new SanctumItemInfo("cardCd", SanctumCategory.Upgrade, "병종 훈련 가속", "-3% 소환 대기 / Lv (최대 -15%)", 180, 5),
             new SanctumItemInfo("cartBonus", SanctumCategory.Upgrade, "수레 보급 효율", "+18% 수레 귀환 보상 / Lv (최대 +90%)", 150, 5),
             new SanctumItemInfo("blastLv", SanctumCategory.Upgrade, "성소 포격 강화", "+10% 피해 · -0.4초 CD / Lv", 140, 5),
-            new SanctumItemInfo("heroLv", SanctumCategory.Upgrade, "영웅 현현 강화", "+10% 스킬 위력 · -0.5초 CD / Lv", 160, 5)
+            new SanctumItemInfo("heroLv", SanctumCategory.Upgrade, "영웅 현현 강화", "+8% 스킬 위력 · -0.4초 CD / Lv", 160, 5)
         };
 
         public static readonly QuestInfo[] Quests =

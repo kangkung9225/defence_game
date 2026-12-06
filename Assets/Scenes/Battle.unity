@@ -480,6 +480,7 @@ MonoBehaviour:
   _definitions:
   - {fileID: 11400000, guid: 6ba5bbd70979e89419f9772e9e9cb0ea, type: 2}
   _enemyDefinitions: []
+  _blastDefinition: {fileID: 11400000, guid: a2eb6510a497413f804f35bf8062a939, type: 2}
   _stageDefinition: {fileID: 11400000, guid: 880df35d3470548c9a23e1d51d7769ef, type: 2}
   _difficulty: {fileID: 0}
   _draftPool: []

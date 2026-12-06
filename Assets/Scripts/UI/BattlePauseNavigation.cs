@@ -20,6 +20,7 @@ namespace DefenceGame.UI
         private SceneFlow _flow;
         private BattleState _state;
         private ProgressData _progress;
+        private IProgressStore _store;
         private MainMenuFlow _menu;
         private string _stageId;
         private string _difficultyId;
@@ -28,7 +29,7 @@ namespace DefenceGame.UI
         public ResultModalView Result { get; private set; }
 
         public static BattlePauseNavigation Attach(BattleHeaderView header, BattleState state, BattleClock clock,
-            SceneFlow flow, ProgressData progress, string stageId, string difficultyId)
+            SceneFlow flow, ProgressData progress, string stageId, string difficultyId, IProgressStore store = null)
         {
             var layer = MainMenuWidgets.CreateRectBox(header.transform, "BattleMenus",
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -41,6 +42,7 @@ namespace DefenceGame.UI
             nav._flow = flow;
             nav._state = state;
             nav._progress = progress;
+            nav._store = store;
             nav._stageId = stageId;
             nav._difficultyId = difficultyId;
             nav._pause = nav.AddView<PauseModalView>("PauseMenu");
@@ -154,6 +156,62 @@ namespace DefenceGame.UI
             _menu = gameObject.AddComponent<MainMenuFlow>();
             _menu.Bind(_flow, _back, _progress, title, lobby, _header.SoundSettings);
             _menu.BattleStartRequested += HandleSortie;
+            _menu.ShopPurchaseRequested += HandlePurchase;
+            _menu.HeroEquipRequested += EquipHero;
+        }
+
+        private void HandlePurchase(string itemId)
+        {
+            var offer = MainMenuCatalog.FindSanctumItem(itemId);
+            if (!offer.HasValue || _store == null) return;
+            var item = offer.Value;
+            if (item.Category == SanctumCategory.Hero)
+            {
+                if (MainMenuCatalog.IsHeroUnlocked(_progress, item.UnitOrHeroId)) return;
+            }
+            else if (itemId != MainMenuCatalog.SkillBlastId) return;
+            try
+            {
+                if (!SanctumPurchase.TryUnlock(_progress, _store, itemId, item.BaseCost)) return;
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning("공방 구매 저장 실패: " + ex.Message);
+                _menu.Lobby.ShowInfoPopup("구매 저장 실패", "전공을 돌려드렸습니다. 다시 시도해 주세요.");
+                return;
+            }
+            _menu.Lobby.Refresh();
+        }
+
+        private void EquipHero(string heroId)
+        {
+            if (_store == null || _progress.SchemaVersion > ProgressData.CurrentSchemaVersion ||
+                MainMenuCatalog.FindHero(heroId).Id != heroId || !MainMenuCatalog.IsHeroUnlocked(_progress, heroId) ||
+                MainMenuCatalog.GetEquippedHeroId(_progress) == heroId) return;
+
+            // Old saves may contain several equip flags. Restore the exact set if saving fails.
+            var old = new System.Collections.Generic.List<UpgradeLevel>();
+            foreach (var hero in MainMenuCatalog.Heroes)
+            {
+                var entry = _progress.FindUpgrade(MainMenuCatalog.HeroEquipPrefix + hero.Id);
+                if (entry != null)
+                {
+                    old.Add(entry);
+                    _progress.Upgrades.Remove(entry);
+                }
+            }
+            string key = MainMenuCatalog.HeroEquipPrefix + heroId;
+            _progress.SetUpgradeLevel(key, 1);
+            try { _store.Save(_progress); }
+            catch (System.Exception ex)
+            {
+                _progress.Upgrades.Remove(_progress.FindUpgrade(key));
+                _progress.Upgrades.AddRange(old);
+                Debug.LogWarning("영웅 편성 저장 실패: " + ex.Message);
+                _menu.Lobby.ShowInfoPopup("편성 저장 실패", "다시 시도해 주세요.");
+                return;
+            }
+            _menu.Lobby.Refresh();
         }
 
         private void HandleSortie(int stageId, string difficultyId)
@@ -168,14 +226,28 @@ namespace DefenceGame.UI
         {
             if (_loading) return;
             _loading = true;
-            SceneManager.LoadSceneAsync(gameObject.scene.buildIndex);
+            var scene = gameObject.scene;
+#if UNITY_EDITOR
+            if (scene.buildIndex < 0 && !string.IsNullOrEmpty(scene.path))
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                    scene.path, new LoadSceneParameters(LoadSceneMode.Single));
+                return;
+            }
+#endif
+            SceneManager.LoadSceneAsync(scene.buildIndex);
         }
 
         private void OnDestroy()
         {
             if (_header != null) _header.PauseRequested -= OpenPause;
             if (_flow != null) _flow.Changed -= HandleFlowChanged;
-            if (_menu != null) _menu.BattleStartRequested -= HandleSortie;
+            if (_menu != null)
+            {
+                _menu.BattleStartRequested -= HandleSortie;
+                _menu.ShopPurchaseRequested -= HandlePurchase;
+                _menu.HeroEquipRequested -= EquipHero;
+            }
             if (_state != null) _state.Finished -= OnFinished;
             if (Result != null)
             {
