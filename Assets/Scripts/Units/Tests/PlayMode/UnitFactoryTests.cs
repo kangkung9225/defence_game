@@ -58,5 +58,31 @@ namespace DefenceGame.Tests.PlayMode
             UnityEngine.Object.DestroyImmediate(host);
             UnityEngine.Object.DestroyImmediate(definition);
         }
+
+        [UnityTest]
+        public IEnumerator Spawn_EnemySide_FlipsSpriteHorizontally()
+        {
+            var prefab = new GameObject("UnitPrefab");
+            prefab.AddComponent<SpriteRenderer>();
+            prefab.AddComponent<UnitView>();
+
+            var host = new GameObject("FactoryHost");
+            var factory = host.AddComponent<UnitFactory>();
+            var field = new Battlefield();
+            var enemyBase = new BaseTarget(new BattleState(), BattleSide.Enemy, 20f);
+            UnitSpec spec = SampleSpec();
+
+            UnitAgent ally = factory.Spawn(spec, prefab, Vector3.zero, BattleSide.Ally, 0, 20f, enemyBase, field);
+            UnitAgent enemy = factory.Spawn(spec, prefab, new Vector3(10f, 0f, 0f), BattleSide.Enemy, 0, 0f, enemyBase, field);
+
+            yield return null;
+
+            Assert.That(ally.View.SpriteRenderer.flipX, Is.False);
+            Assert.That(enemy.View.SpriteRenderer.flipX, Is.True);
+
+            UnityEngine.Object.Destroy(host);
+            UnityEngine.Object.Destroy(prefab);
+            yield return null;
+        }
     }
 }

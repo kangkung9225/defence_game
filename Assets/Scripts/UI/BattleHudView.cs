@@ -25,7 +25,10 @@ namespace DefenceGame.UI
         private BattleState _battleState;
         private ManaPool _mana;
         private TMP_Text _manaText;
-        private RectTransform _manaFill;
+        private TMP_Text _manaCapacity;
+        private Image _manaFill;
+        private Color _manaFillColor;
+        private Image _manaFullGlow;
         private GameObject _manaMeter;
         private int _lastMana = -1;
         private TMP_Text _materialText;
@@ -39,14 +42,16 @@ namespace DefenceGame.UI
         private int _lastEnemyHp = -1;
         private int _lastRemainingSeconds = -1;
 
-        public string ManaDisplay => _manaText != null ? _manaText.text : string.Empty;
+        public string ManaDisplay => (_manaText != null ? _manaText.text : string.Empty)
+            + (_manaCapacity != null ? _manaCapacity.text : string.Empty);
         public string MaterialDisplay => _materialText != null ? _materialText.text : string.Empty;
         public string BaseHpDisplay => _baseHpText != null ? _baseHpText.text : string.Empty;
         public string EnemyBaseDisplay => _enemyBaseText != null ? _enemyBaseText.text : string.Empty;
         public string TimerDisplay => _timerText != null ? _timerText.text : string.Empty;
         public string ResultDisplay => _resultText != null ? _resultText.text : string.Empty;
 
-        public void Initialize(StageEconomy economy, BattleState battleState, ManaPool mana = null)
+        public void Initialize(StageEconomy economy, BattleState battleState, ManaPool mana = null,
+            AbilitySet abilities = null, BattleClock clock = null, string heroId = MainMenuCatalog.DefaultHeroId)
         {
             if (_battleState != null) _battleState.Finished -= HandleFinished;
             _lastMaterial = _lastAllyHp = _lastEnemyHp = _lastRemainingSeconds = int.MinValue;
@@ -57,7 +62,14 @@ namespace DefenceGame.UI
             _lastMana = -1;
             EnsureView();
             _manaMeter.SetActive(mana != null);
-            if (_shared != null) _shared.BindSupply(economy, battleState);
+            if (_manaCapacity != null && mana != null) _manaCapacity.text = $"/{mana.Max}";
+            if (mana == null) BattleHudGlow.SetLit(_manaFullGlow, false);
+            if (_shared != null)
+            {
+                _shared.BindSupply(economy, battleState);
+                foreach (var slot in GetComponentsInChildren<BattleSkillSlot>(true))
+                    slot.Bind(abilities, battleState, clock, heroId);
+            }
 
             if (_battleState != null)
             {
@@ -91,14 +103,18 @@ namespace DefenceGame.UI
 
             if (_mana != null)
             {
+                bool full = _mana.Current >= _mana.Max;
+                BattleHudGlow.SetLit(_manaFullGlow, full);
                 int current = Mathf.FloorToInt(_mana.Current);
                 if (current != _lastMana)
                 {
                     _lastMana = current;
-                    _manaText.text = _shared != null ? $"{current}/{_mana.Max}" : $"마나 {current}/{_mana.Max}";
+                    if (_manaFill != null) _manaFill.color = full ? Color.white : _manaFillColor;
+                    if (_manaCapacity != null) _manaText.text = current.ToString();
+                    else _manaText.text = _shared != null ? $"{current}/{_mana.Max}" : $"마나 {current}/{_mana.Max}";
                 }
-                if (_manaFill != null && _manaFill.anchorMax.x != _mana.Ratio)
-                    _manaFill.anchorMax = new Vector2(_mana.Ratio, 1f);
+                if (_manaFill != null && _manaFill.rectTransform.anchorMax.x != _mana.Ratio)
+                    _manaFill.rectTransform.anchorMax = new Vector2(_mana.Ratio, 1f);
             }
 
             int material = Mathf.FloorToInt(_economy.Material);
@@ -153,15 +169,20 @@ namespace DefenceGame.UI
             _shared = GetComponent<SharedBattleHud>();
             if (_shared != null)
             {
-                var meter = transform.Find("Field/SkillsFrame/ManaMeter");
+                var meter = transform.Find("Field/SupplyFrame/ManaMeter");
                 _manaMeter = meter.gameObject;
                 _manaText = meter.Find("Value").GetComponent<TMP_Text>();
-                _manaFill = (RectTransform)meter.Find("Track/Fill");
+                _manaCapacity = meter.Find("Capacity")?.GetComponent<TMP_Text>();
+                _manaFill = meter.Find("Track/Fill").GetComponent<Image>();
+                _manaFillColor = _manaFill.color;
+                _manaFullGlow = meter.Find("Track/FullGlow")?.GetComponent<Image>();
                 _materialText = transform.Find("Field/SupplyFrame/Supply/Material").GetComponent<TMP_Text>();
                 _baseHpText = transform.Find("Field/SanctuaryHealth/Health").GetComponent<TMP_Text>();
                 _enemyBaseText = transform.Find("Field/FortressHealth/Health").GetComponent<TMP_Text>();
                 _timerText = transform.Find("Field/Stage/StageName").GetComponent<TMP_Text>();
                 _resultText = transform.Find("Result").GetComponent<TMP_Text>();
+                // 결과 모달이 승패를 표시하는 공용 HUD에서는 중앙 문구를 이중으로 그리지 않는다.
+                if (GetComponent<BattleHeaderView>() != null) _resultText.enabled = false;
                 return;
             }
 

@@ -20,13 +20,16 @@ namespace DefenceGame.UI
         private SceneFlow _flow;
         private BattleState _state;
         private ProgressData _progress;
+        private IProgressStore _store;
         private MainMenuFlow _menu;
         private string _stageId;
         private string _difficultyId;
         private bool _loading;
 
-        public static void Attach(BattleHeaderView header, BattleState state, BattleClock clock,
-            SceneFlow flow, ProgressData progress, string stageId, string difficultyId)
+        public ResultModalView Result { get; private set; }
+
+        public static BattlePauseNavigation Attach(BattleHeaderView header, BattleState state, BattleClock clock,
+            SceneFlow flow, ProgressData progress, string stageId, string difficultyId, IProgressStore store = null)
         {
             var layer = MainMenuWidgets.CreateRectBox(header.transform, "BattleMenus",
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
@@ -39,11 +42,20 @@ namespace DefenceGame.UI
             nav._flow = flow;
             nav._state = state;
             nav._progress = progress;
+            nav._store = store;
             nav._stageId = stageId;
             nav._difficultyId = difficultyId;
             nav._pause = nav.AddView<PauseModalView>("PauseMenu");
             nav._pauseGroup = nav._pause.gameObject.AddComponent<CanvasGroup>();
             nav._confirm = nav.AddView<QuitConfirmView>("QuitConfirm");
+            nav.Result = nav.AddView<ResultModalView>("BattleResult");
+            bool hasNext = int.TryParse(stageId, out int current) &&
+                System.Array.Exists(MainMenuCatalog.Stages, stage => stage.Id == current + 1);
+            nav.Result.Bind(state, hasNext);
+            nav.Result.RetryRequested += nav.ReloadBattle;
+            nav.Result.LobbyRequested += nav.OpenFrontline;
+            nav.Result.SanctumRequested += nav.OpenSanctum;
+            nav.Result.NextStageRequested += nav.OpenNextMission;
             nav._pause.Bind(state, clock, nav._back);
             nav._confirm.Bind(nav._back);
             nav._pauseFlow = new BattlePauseFlow(nav._pause, nav._confirm, state, flow);
@@ -55,6 +67,7 @@ namespace DefenceGame.UI
             nav._pause.QuitRequested += nav.HidePauseForConfirmation;
             nav._confirm.Cancelled += nav.RestorePause;
             flow.Changed += nav.HandleFlowChanged;
+            return nav;
         }
 
         private T AddView<T>(string name) where T : Component
@@ -88,7 +101,9 @@ namespace DefenceGame.UI
         private void OnFinished(BattleResult result)
         {
             _confirm.Hide();
-            RestoreHudInput();
+            _hudInput.interactable = false;
+            EventSystem.current?.SetSelectedGameObject(null);
+            transform.SetAsLastSibling();
         }
 
         private void HidePauseForConfirmation()
@@ -113,9 +128,24 @@ namespace DefenceGame.UI
                 _back.HandleBack();
         }
 
+        private void OpenFrontline() => _flow.TryGoToLobby(LobbyTab.Frontline);
+
+        private void OpenSanctum() => _flow.TryGoToLobby(LobbyTab.Sanctum);
+
+        private void OpenNextMission()
+        {
+            if (!int.TryParse(_stageId, out int current) || !_flow.TryGoToLobby(LobbyTab.Frontline)) return;
+            _menu.Lobby.SelectDifficulty(_difficultyId);
+            _menu.Lobby.SelectStage(current + 1);
+            _menu.Lobby.ShowStageBriefing();
+        }
+
         private void HandleFlowChanged(SceneFlowStep previous, SceneFlowStep next)
         {
-            if (previous != SceneFlowStep.Battle || next != SceneFlowStep.Lobby) return;
+            if (next != SceneFlowStep.Lobby ||
+                (previous != SceneFlowStep.Battle && previous != SceneFlowStep.Result)) return;
+
+            Result.gameObject.SetActive(false);
 
             // 전투 HUD의 버튼은 로비에서 키보드 포커스도 받지 않는다.
             foreach (Transform child in _header.transform)
@@ -126,6 +156,62 @@ namespace DefenceGame.UI
             _menu = gameObject.AddComponent<MainMenuFlow>();
             _menu.Bind(_flow, _back, _progress, title, lobby, _header.SoundSettings);
             _menu.BattleStartRequested += HandleSortie;
+            _menu.ShopPurchaseRequested += HandlePurchase;
+            _menu.HeroEquipRequested += EquipHero;
+        }
+
+        private void HandlePurchase(string itemId)
+        {
+            var offer = MainMenuCatalog.FindSanctumItem(itemId);
+            if (!offer.HasValue || _store == null) return;
+            var item = offer.Value;
+            if (item.Category == SanctumCategory.Hero)
+            {
+                if (MainMenuCatalog.IsHeroUnlocked(_progress, item.UnitOrHeroId)) return;
+            }
+            else if (itemId != MainMenuCatalog.SkillBlastId) return;
+            try
+            {
+                if (!SanctumPurchase.TryUnlock(_progress, _store, itemId, item.BaseCost)) return;
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning("공방 구매 저장 실패: " + ex.Message);
+                _menu.Lobby.ShowInfoPopup("구매 저장 실패", "전공을 돌려드렸습니다. 다시 시도해 주세요.");
+                return;
+            }
+            _menu.Lobby.Refresh();
+        }
+
+        private void EquipHero(string heroId)
+        {
+            if (_store == null || _progress.SchemaVersion > ProgressData.CurrentSchemaVersion ||
+                MainMenuCatalog.FindHero(heroId).Id != heroId || !MainMenuCatalog.IsHeroUnlocked(_progress, heroId) ||
+                MainMenuCatalog.GetEquippedHeroId(_progress) == heroId) return;
+
+            // Old saves may contain several equip flags. Restore the exact set if saving fails.
+            var old = new System.Collections.Generic.List<UpgradeLevel>();
+            foreach (var hero in MainMenuCatalog.Heroes)
+            {
+                var entry = _progress.FindUpgrade(MainMenuCatalog.HeroEquipPrefix + hero.Id);
+                if (entry != null)
+                {
+                    old.Add(entry);
+                    _progress.Upgrades.Remove(entry);
+                }
+            }
+            string key = MainMenuCatalog.HeroEquipPrefix + heroId;
+            _progress.SetUpgradeLevel(key, 1);
+            try { _store.Save(_progress); }
+            catch (System.Exception ex)
+            {
+                _progress.Upgrades.Remove(_progress.FindUpgrade(key));
+                _progress.Upgrades.AddRange(old);
+                Debug.LogWarning("영웅 편성 저장 실패: " + ex.Message);
+                _menu.Lobby.ShowInfoPopup("편성 저장 실패", "다시 시도해 주세요.");
+                return;
+            }
+            _menu.Lobby.Refresh();
         }
 
         private void HandleSortie(int stageId, string difficultyId)
@@ -140,15 +226,36 @@ namespace DefenceGame.UI
         {
             if (_loading) return;
             _loading = true;
-            SceneManager.LoadSceneAsync(gameObject.scene.buildIndex);
+            var scene = gameObject.scene;
+#if UNITY_EDITOR
+            if (scene.buildIndex < 0 && !string.IsNullOrEmpty(scene.path))
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                    scene.path, new LoadSceneParameters(LoadSceneMode.Single));
+                return;
+            }
+#endif
+            SceneManager.LoadSceneAsync(scene.buildIndex);
         }
 
         private void OnDestroy()
         {
             if (_header != null) _header.PauseRequested -= OpenPause;
             if (_flow != null) _flow.Changed -= HandleFlowChanged;
-            if (_menu != null) _menu.BattleStartRequested -= HandleSortie;
+            if (_menu != null)
+            {
+                _menu.BattleStartRequested -= HandleSortie;
+                _menu.ShopPurchaseRequested -= HandlePurchase;
+                _menu.HeroEquipRequested -= EquipHero;
+            }
             if (_state != null) _state.Finished -= OnFinished;
+            if (Result != null)
+            {
+                Result.RetryRequested -= ReloadBattle;
+                Result.LobbyRequested -= OpenFrontline;
+                Result.SanctumRequested -= OpenSanctum;
+                Result.NextStageRequested -= OpenNextMission;
+            }
             if (_pause != null)
             {
                 _pause.Opened -= BlockHudInput;

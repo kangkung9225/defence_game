@@ -69,6 +69,8 @@ namespace DefenceGame.Core
             SetCurrent(Current + amount);
         }
 
+        public bool CanSpend(int cost) => cost >= 0 && Current + 0.0001f >= cost;
+
         public bool TrySpend(int cost)
         {
             if (cost < 0)
@@ -76,7 +78,7 @@ namespace DefenceGame.Core
                 throw new ArgumentOutOfRangeException(nameof(cost));
             }
 
-            if (Current + 0.0001f < cost)
+            if (!CanSpend(cost))
             {
                 return false;
             }

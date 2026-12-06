@@ -85,7 +85,8 @@ namespace DefenceGame.UI
         }
 
         public static Button FindOrCreateButton(Transform parent, string name, string label, Vector2 size, Vector2 position,
-            string skin = "Ivory", Color? ink = null, FontStyles labelStyle = FontStyles.Bold)
+            string skin = "Ivory", Color? ink = null, FontStyles labelStyle = FontStyles.Bold,
+            float fontSize = ButtonFontSize)
         {
             Transform existing = parent.Find(name);
             if (existing != null && existing.TryGetComponent(out Button found))
@@ -100,7 +101,7 @@ namespace DefenceGame.UI
             ApplySkin(face, skin);
 
             var caption = FindOrCreateText(buttonObject.transform, ButtonLabelName, label,
-                skin == "Honey" ? 24f : ButtonFontSize, size, new Vector2(0, 2));
+                fontSize, size, new Vector2(0, 2));
             caption.color = ink ?? Ink;
             caption.fontStyle = labelStyle;
             return buttonObject.GetComponent<Button>();
