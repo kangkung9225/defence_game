@@ -96,7 +96,7 @@ namespace DefenceGame.Tests.PlayMode
             var slots = _root.Hud.transform.Find("Field/SkillsFrame/Skills");
             var blast = slots.Find("Blast").GetComponent<Button>();
             var manifest = slots.Find("Manifest").GetComponent<Button>();
-            Assert.That(_root.Abilities.Count, Is.Zero);
+            Assert.That(_root.Abilities.Abilities.Select(a => a.Spec.Id), Is.EquivalentTo(new[] { "manifest" }));
             Assert.That(EditorApplication.ExecuteMenuItem(menu), Is.True);
             yield return null;
             Assert.That(blast.IsInteractable(), Is.False);
@@ -119,9 +119,184 @@ namespace DefenceGame.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator EquippedIrisOpensCutInAndPiercesTheWholeLane()
+        {
+            _root.Mana.RegenMultiplier = 0;
+            _root.Mana.Add(100);
+            Assert.That(_root.Abilities.TryUse("manifest"), Is.False);
+            Assert.That(_root.Mana.Current, Is.EqualTo(100));
+            yield return new WaitForSeconds(2.4f);
+            var ally = AddTestUnit(BattleSide.Ally, 5);
+            var far = AddTestUnit(BattleSide.Enemy, 22);
+            var first = _root.Enemies.GetComponentsInChildren<UnitAgent>().Select(a => a.Runtime).ToArray();
+            var button = _root.Hud.transform.Find("Field/SkillsFrame/Skills/Manifest").GetComponent<Button>();
+            Time.captureDeltaTime = 0.05f;
+            button.onClick.Invoke();
+            Assert.That(_root.Mana.Current, Is.EqualTo(45));
+            Assert.That(far.Hp, Is.EqualTo(500));
+            Assert.That(first.Length, Is.EqualTo(2));
+            var layer = _root.Hud.transform.Find("HeroCutIn");
+            var cutIn = layer.Find("Illustration").GetComponent<Image>();
+            var backdrop = layer.GetComponent<Image>();
+            Assert.That(layer.GetSiblingIndex(), Is.GreaterThan(_root.Hud.transform.Find("Field").GetSiblingIndex()));
+            Assert.That(layer.GetSiblingIndex(), Is.LessThan(_root.Hud.transform.Find("BattleMenus").GetSiblingIndex()));
+            Assert.That(backdrop.raycastTarget, Is.False);
+            Assert.That(backdrop.color.a, Is.InRange(0.4f, 0.6f));
+            Assert.That(cutIn.gameObject.activeSelf, Is.True);
+            Assert.That(cutIn.sprite.name, Is.EqualTo("iris-piercing-cutin"));
+            Assert.That(cutIn.raycastTarget, Is.False);
+            Assert.That(layer.GetComponent<CanvasGroup>().blocksRaycasts, Is.False);
+            Assert.That(cutIn.GetComponentsInChildren<Graphic>(), Is.EquivalentTo(new Graphic[] { cutIn }));
+            var rect = cutIn.rectTransform;
+            Assert.That(rect.anchoredPosition.x, Is.LessThan(0));
+            _root.Clock.Pause();
+            yield return new WaitForSeconds(0.4f);
+            Assert.That(far.Hp, Is.EqualTo(500));
+            Assert.That(rect.anchoredPosition.x, Is.LessThan(0));
+            _root.Clock.Resume();
+            yield return new WaitForSeconds(0.2f);
+            Assert.That(rect.anchoredPosition.x, Is.EqualTo(0).Within(1));
+            Assert.That(far.Hp, Is.EqualTo(500));
+            float aimHeight = rect.anchoredPosition.y;
+            var beam = layer.Find("PiercingBeam").GetComponent<IrisBeamGraphic>();
+            Assert.That(beam.raycastTarget, Is.False);
+            for (int i = 0; i < 8 && !beam.isActiveAndEnabled; i++)
+            {
+                Assert.That(far.Hp, Is.EqualTo(500));
+                yield return null;
+            }
+            Assert.That(beam.isActiveAndEnabled, Is.True);
+            Canvas.ForceUpdateCanvases();
+            Assert.That(beam.canvasRenderer.GetMesh().vertexCount, Is.GreaterThan(0));
+            Assert.That(rect.anchoredPosition.y, Is.EqualTo(aimHeight).Within(1f), "조준과 발사 높이가 같다.");
+            AssertBeamAtLens(cutIn, beam);
+            Vector2 actualImpact = RectTransformUtility.WorldToScreenPoint(null, beam.rectTransform.TransformPoint(beam.Impact));
+            Vector2 expectedImpact = Camera.main.WorldToScreenPoint(new Vector3(_root.Layout.EnemyBaseX, 0.55f));
+            Assert.That(Vector2.Distance(actualImpact, expectedImpact), Is.LessThan(1f));
+            Assert.That(rect.anchoredPosition.x, Is.LessThan(0), "발사 프레임에 반동이 시작된다.");
+            Assert.That(far.Hp, Is.EqualTo(365));
+            Assert.That(far.X, Is.GreaterThan(22));
+            Assert.That(ally.Hp, Is.EqualTo(472));
+            Assert.That(first.All(enemy => enemy.IsDead), Is.True);
+            _root.CameraController.SetMapFocus(0.9f);
+            yield return null;
+            Canvas.ForceUpdateCanvases();
+            AssertBeamAtLens(cutIn, beam);
+            yield return new WaitForSeconds(1f);
+            Assert.That(layer.gameObject.activeSelf, Is.False);
+            _root.BattleState.ToggleOrder();
+            _root.Abilities.Tick(12f);
+            _root.Mana.Add(100);
+            Assert.That(_root.Abilities.TryUse("manifest"), Is.True);
+            yield return new WaitForSeconds(0.45f);
+            Assert.That(far.Hp, Is.EqualTo(230));
+            Assert.That(ally.Hp, Is.EqualTo(472));
+        }
+
+        private static void AssertBeamAtLens(Image cutIn, IrisBeamGraphic beam)
+        {
+            Assert.That(beam.Origin.y, Is.EqualTo(beam.Impact.y).Within(0.01f), "전장을 수평으로 관통한다.");
+            var rect = cutIn.GetPixelAdjustedRect();
+            float scale = Mathf.Min(rect.width / 1024f, rect.height / 682f);
+            Vector2 lens = rect.min + new Vector2(970f, 589f) * scale;
+            Vector2 expected = RectTransformUtility.WorldToScreenPoint(null, cutIn.transform.TransformPoint(lens));
+            Vector2 actual = RectTransformUtility.WorldToScreenPoint(null, beam.rectTransform.TransformPoint(beam.Origin));
+            Assert.That(Vector2.Distance(actual, expected), Is.LessThan(1f), "광선 시작점과 렌즈 중심의 화면 픽셀 오차");
+        }
+
+        private UnitRuntime AddTestUnit(BattleSide side, float x)
+        {
+            var spec = new UnitSpec("target", 500, 1, 1f, 1f, 0, 0, 0, 0);
+            var unit = new UnitRuntime(spec, side, 0, x);
+            _root.Battlefield.Register(unit);
+            return unit;
+        }
+
+        [UnityTest]
+        public IEnumerator RecruitAndEquipRaulThenRescueWoundedAlliesOnSortie()
+        {
+            _root.Progress.Points = 480;
+            Assert.That(_root.TryAbandonBattle(), Is.True);
+            var lobby = _root.Hud.GetComponentInChildren<LobbyView>();
+            lobby.SelectTab(LobbyTab.Sanctum);
+            var offer = lobby.GetComponentsInChildren<Button>().Single(b => b.name == LobbyView.SanctumBuyPrefix + "hero_raul");
+            offer.onClick.Invoke();
+            Assert.That(_store.Load().Points, Is.Zero);
+            lobby.SelectTab(LobbyTab.Squad);
+            lobby.SelectHero("raul");
+            var equip = lobby.GetComponentsInChildren<Button>().Single(b => b.name == LobbyView.HeroEquipButtonName);
+            Assert.That(equip.IsInteractable(), Is.True);
+            equip.onClick.Invoke();
+            Assert.That(MainMenuCatalog.GetEquippedHeroId(_store.Load()), Is.EqualTo("raul"));
+            lobby.SelectTab(LobbyTab.Frontline);
+            lobby.GetComponentsInChildren<Button>().Single(b => b.name == LobbyView.DeployButtonName).onClick.Invoke();
+            float deadline = Time.realtimeSinceStartup + 15f;
+            while (_root != null && Time.realtimeSinceStartup < deadline) yield return null;
+            Assert.That(_root == null, Is.True);
+            _scene = SceneManager.GetSceneByPath(BattleScene);
+            _root = _scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<CompositionRoot>()).Single();
+
+            _root.Mana.Add(100);
+            Assert.That(_root.Abilities.TryUse("manifest"), Is.False);
+            var allies = Enumerable.Range(0, 5).Select(i => AddTestUnit(BattleSide.Ally, 15)).ToArray();
+            for (int i = 0; i < allies.Length; i++) allies[i].ApplyDamage(20 * i + 20);
+            Assert.That(_root.Abilities.TryUse("manifest"), Is.True);
+            Assert.That(allies[0].X, Is.EqualTo(15));
+            Assert.That(allies[0].Hp, Is.EqualTo(500));
+            Assert.That(allies.Skip(1).All(a => a.Shield == 65 && a.X < 15), Is.True);
+            Assert.That(allies[4].Hp, Is.EqualTo(475));
+            allies[4].ApplyDamage(20);
+            Assert.That(allies[4].Hp, Is.EqualTo(475));
+            allies[4].Tick(4.6f, null, 15f, null);
+            Assert.That(allies[4].Shield, Is.Zero);
+        }
+
+        [Test]
+        public void VeraStopsTheLeadAndDropsFiveShellsOnTheMarkedArea()
+        {
+            var settings = Resources.Load<HeroManifestDefinition>("HeroManifest");
+            var skills = new AbilitySet(new ManaPool(initial: 100));
+            var manifest = new HeroManifest("vera", settings, skills, _root.Battlefield, _root.BattleState,
+                _root.Clock, _root.Layout, 0, 0);
+            var enemy = AddTestUnit(BattleSide.Enemy, 15);
+            var distant = AddTestUnit(BattleSide.Enemy, 26);
+            int shells = 0;
+            manifest.ShellImpact += _ => shells++;
+            Assert.That(skills.TryUse("manifest"), Is.True);
+            enemy.Tick(0.5f, null, 2, null);
+            Assert.That(enemy.State, Is.EqualTo(UnitState.Idle));
+            manifest.Tick(0.31f);
+            Assert.That(shells, Is.Zero);
+            manifest.Tick(0.02f);
+            Assert.That(shells, Is.EqualTo(1));
+            Assert.That(enemy.Hp, Is.EqualTo(442));
+            manifest.Tick(1.1f);
+            Assert.That(shells, Is.EqualTo(5));
+            Assert.That(distant.Hp, Is.EqualTo(500));
+        }
+
+        [Test]
+        public void BrunoPushesEnemiesAndFortifiesAlliesForFourAndAHalfSeconds()
+        {
+            var skills = new AbilitySet(new ManaPool(initial: 100));
+            _ = new HeroManifest("bruno", Resources.Load<HeroManifestDefinition>("HeroManifest"),
+                skills, _root.Battlefield, _root.BattleState, _root.Clock, _root.Layout, 0, 0);
+            var enemy = AddTestUnit(BattleSide.Enemy, 20);
+            var ally = AddTestUnit(BattleSide.Ally, 7);
+            Assert.That(skills.TryUse("manifest"), Is.True);
+            Assert.That(enemy.Hp, Is.EqualTo(415));
+            Assert.That(enemy.X, Is.EqualTo(28.5f));
+            ally.ApplyDamage(100);
+            Assert.That(ally.Hp, Is.EqualTo(430));
+            ally.Tick(4.6f, null, 7, null);
+            ally.ApplyDamage(100);
+            Assert.That(ally.Hp, Is.EqualTo(330));
+        }
+
+        [UnityTest]
         public IEnumerator VictoryBuysBlastAndNextSortieHitsEnemiesOnce()
         {
-            Assert.That(_root.Abilities.Count, Is.Zero);
+            Assert.That(_root.Abilities.Abilities.Select(a => a.Spec.Id), Is.EquivalentTo(new[] { "manifest" }));
             // Start with an empty save and earn the purchase price in normal combat.
             for (int frame = 0; frame < 2500 && !_root.BattleState.IsFinished; frame++)
             {

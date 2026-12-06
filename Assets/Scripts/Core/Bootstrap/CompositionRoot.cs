@@ -23,6 +23,8 @@ namespace DefenceGame.Bootstrap
         [SerializeField] private ModDefinition[] _draftPool;
 
         [SerializeField] private SanctuaryBlastDefinition _blastDefinition;
+        private HeroManifest _manifest;
+        private HeroManifestView _manifestView;
         private SanctuaryBlast _blast;
         private SanctuaryBlastView _blastView;
 
@@ -245,6 +247,24 @@ namespace DefenceGame.Bootstrap
                 CameraController.Initialize(mainCamera, Layout, Battlefield, Clock);
             }
 
+            if (_stageDefinition != null)
+            {
+                string hero = MainMenuCatalog.GetEquippedHeroId(Progress);
+                var settings = Resources.Load<HeroManifestDefinition>("HeroManifest");
+                _manifest = new HeroManifest(hero, settings, Abilities, Battlefield, BattleState, Clock,
+                    Layout, Progress.GetUpgradeLevel("heroLv"), MainMenuCatalog.GetHeroRelicLevel(Progress, hero));
+                var field = Hud.transform.Find("Field");
+                if (field != null)
+                {
+                    _manifestView = gameObject.AddComponent<HeroManifestView>();
+                    _manifestView.Initialize(field, MainMenuCatalog.FindHero(hero), Layout, settings.effectMaterial, settings.irisCutInSprite, mainCamera);
+                    _manifest.Cast += _manifestView.Show;
+                    _manifest.PiercingShot += _manifestView.ShowPiercingBeam;
+                    _manifest.ShellImpact += _manifestView.ShowShell;
+                    _manifest.Rescued += _manifestView.ShowRescue;
+                }
+            }
+
             var header = Hud.GetComponent<BattleHeaderView>();
             if (header != null)
             {
@@ -284,6 +304,7 @@ namespace DefenceGame.Bootstrap
         private void RecordBattle(BattleResult result)
         {
             _blastView?.Clear();
+            _manifestView?.Clear();
             if (Recorder == null || BattleState == null || _stageDefinition == null)
             {
                 return;
@@ -347,6 +368,8 @@ namespace DefenceGame.Bootstrap
             Abilities?.Tick(deltaTime);
             _blastView?.Tick(deltaTime);
             _blast?.Tick(deltaTime);
+            _manifestView?.Tick(deltaTime);
+            _manifest?.Tick(deltaTime);
 
             if (EscortRunner != null && BattleState != null)
             {

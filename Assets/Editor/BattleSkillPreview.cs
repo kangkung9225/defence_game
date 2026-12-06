@@ -1,6 +1,4 @@
-using System.Linq;
 using DefenceGame.Bootstrap;
-using DefenceGame.Core;
 using UnityEditor;
 using UnityEngine;
 
@@ -22,7 +20,6 @@ internal static class BattleSkillPreview
 
         var abilities = battle.Abilities;
         battle.PreviewSanctuaryBlast();
-        AddIfMissing(abilities, new AbilitySpec("manifest", 55, 12f));
         abilities.Mana.Add(abilities.Mana.Max);
     }
 
@@ -33,9 +30,4 @@ internal static class BattleSkillPreview
             ? root : null;
     }
 
-    private static void AddIfMissing(AbilitySet abilities, AbilitySpec spec)
-    {
-        if (!abilities.Abilities.Any(ability => ability.Spec.Id == spec.Id))
-            abilities.Add(spec);
-    }
 }

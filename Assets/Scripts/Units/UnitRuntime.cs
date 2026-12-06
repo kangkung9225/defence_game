@@ -13,6 +13,9 @@ namespace DefenceGame.Units
         private readonly IAttackBehavior _behavior;
         private float _attackCooldown;
 
+        private float _shieldTime, _fortifyTime, _fortification, _stoppedTime;
+        public int Shield { get; private set; }
+
         public UnitRuntime(
             UnitSpec spec,
             BattleSide side,
@@ -58,6 +61,18 @@ namespace DefenceGame.Units
             if (deltaTime <= 0f || IsDead)
             {
                 return;
+            }
+
+            _shieldTime -= deltaTime;
+            if (_shieldTime <= 0) Shield = 0;
+            _fortifyTime -= deltaTime;
+            if (_stoppedTime > 0)
+            {
+                float held = Math.Min(deltaTime, _stoppedTime);
+                _stoppedTime -= held;
+                deltaTime -= held;
+                State = UnitState.Idle;
+                if (deltaTime <= 0) return;
             }
 
             if (_attackCooldown > 0f)
@@ -120,6 +135,25 @@ namespace DefenceGame.Units
             X += Math.Sign(offset) * Math.Min(Math.Abs(offset), distance);
         }
 
+        public void Heal(int amount)
+        {
+            if (IsAlive && amount > 0) Hp = Math.Min(MaxHp, Hp + amount);
+        }
+
+        public void Protect(int shield, float seconds)
+        {
+            Shield = Math.Max(Shield, shield);
+            _shieldTime = Math.Max(_shieldTime, seconds);
+        }
+
+        public void Fortify(float reduction, float seconds)
+        {
+            _fortification = reduction;
+            _fortifyTime = seconds;
+        }
+
+        public void StopFor(float seconds) => _stoppedTime = Math.Max(_stoppedTime, seconds);
+
         public void ApplyDamage(int amount)
         {
             if (amount <= 0 || IsDead)
@@ -127,7 +161,10 @@ namespace DefenceGame.Units
                 return;
             }
 
-            Hp = Math.Max(0, Hp - amount);
+            if (_fortifyTime > 0) amount = (int)Math.Round(amount * (1f - _fortification));
+            int absorbed = Math.Min(Shield, amount);
+            Shield -= absorbed;
+            Hp = Math.Max(0, Hp - (amount - absorbed));
             if (Hp == 0)
             {
                 State = UnitState.Dead;

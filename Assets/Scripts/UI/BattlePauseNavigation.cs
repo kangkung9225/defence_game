@@ -157,20 +157,58 @@ namespace DefenceGame.UI
             _menu.Bind(_flow, _back, _progress, title, lobby, _header.SoundSettings);
             _menu.BattleStartRequested += HandleSortie;
             _menu.ShopPurchaseRequested += HandlePurchase;
+            _menu.HeroEquipRequested += EquipHero;
         }
 
         private void HandlePurchase(string itemId)
         {
-            if (itemId != MainMenuCatalog.SkillBlastId || _store == null) return;
-            var item = MainMenuCatalog.FindSanctumItem(itemId).Value;
+            var offer = MainMenuCatalog.FindSanctumItem(itemId);
+            if (!offer.HasValue || _store == null) return;
+            var item = offer.Value;
+            if (item.Category == SanctumCategory.Hero)
+            {
+                if (MainMenuCatalog.IsHeroUnlocked(_progress, item.UnitOrHeroId)) return;
+            }
+            else if (itemId != MainMenuCatalog.SkillBlastId) return;
             try
             {
                 if (!SanctumPurchase.TryUnlock(_progress, _store, itemId, item.BaseCost)) return;
             }
             catch (System.Exception ex)
             {
-                Debug.LogWarning("포격 구매 저장 실패: " + ex.Message);
+                Debug.LogWarning("공방 구매 저장 실패: " + ex.Message);
                 _menu.Lobby.ShowInfoPopup("구매 저장 실패", "전공을 돌려드렸습니다. 다시 시도해 주세요.");
+                return;
+            }
+            _menu.Lobby.Refresh();
+        }
+
+        private void EquipHero(string heroId)
+        {
+            if (_store == null || _progress.SchemaVersion > ProgressData.CurrentSchemaVersion ||
+                MainMenuCatalog.FindHero(heroId).Id != heroId || !MainMenuCatalog.IsHeroUnlocked(_progress, heroId) ||
+                MainMenuCatalog.GetEquippedHeroId(_progress) == heroId) return;
+
+            // Old saves may contain several equip flags. Restore the exact set if saving fails.
+            var old = new System.Collections.Generic.List<UpgradeLevel>();
+            foreach (var hero in MainMenuCatalog.Heroes)
+            {
+                var entry = _progress.FindUpgrade(MainMenuCatalog.HeroEquipPrefix + hero.Id);
+                if (entry != null)
+                {
+                    old.Add(entry);
+                    _progress.Upgrades.Remove(entry);
+                }
+            }
+            string key = MainMenuCatalog.HeroEquipPrefix + heroId;
+            _progress.SetUpgradeLevel(key, 1);
+            try { _store.Save(_progress); }
+            catch (System.Exception ex)
+            {
+                _progress.Upgrades.Remove(_progress.FindUpgrade(key));
+                _progress.Upgrades.AddRange(old);
+                Debug.LogWarning("영웅 편성 저장 실패: " + ex.Message);
+                _menu.Lobby.ShowInfoPopup("편성 저장 실패", "다시 시도해 주세요.");
                 return;
             }
             _menu.Lobby.Refresh();
@@ -208,6 +246,7 @@ namespace DefenceGame.UI
             {
                 _menu.BattleStartRequested -= HandleSortie;
                 _menu.ShopPurchaseRequested -= HandlePurchase;
+                _menu.HeroEquipRequested -= EquipHero;
             }
             if (_state != null) _state.Finished -= OnFinished;
             if (Result != null)
