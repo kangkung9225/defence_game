@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using DefenceGame.Audio;
 using DefenceGame.Core;
@@ -14,7 +15,7 @@ namespace DefenceGame.Tests.Audio
             public List<string> Calls { get; } = new List<string>();
 
             public void Play(string cueId) => Calls.Add("play " + cueId);
-            public void PlayAt(string cueId, float worldX) => Calls.Add("playAt " + cueId);
+            public void PlayAt(string cueId, float worldX) => Calls.Add($"playAt {cueId} @{worldX}");
             public void Play(string cueId, string fallbackCueId) => Calls.Add($"play {cueId} | {fallbackCueId}");
             public void PlayMusic(string cueId, string fallbackCueId = null) =>
                 Calls.Add(fallbackCueId == null ? "music " + cueId : $"music {cueId} | {fallbackCueId}");
@@ -22,10 +23,25 @@ namespace DefenceGame.Tests.Audio
             public void SetPaused(bool paused) => Calls.Add("paused " + paused);
         }
 
+        /// <summary>CompositionRoot 대신 사망 알림을 보내는 가짜. 구독자 수로 해제 여부를 확인한다.</summary>
+        private sealed class FakeBattleEvents : IBattleEvents
+        {
+            public event Action<BattleSide, int> BaseHpChanged;
+            public event Action<string, BattleSide, float> UnitDied;
+            public event Action<BattleResult> BattleEnded;
+
+            public int UnitDiedListeners => UnitDied?.GetInvocationList().Length ?? 0;
+            public int OtherListeners =>
+                (BaseHpChanged?.GetInvocationList().Length ?? 0) + (BattleEnded?.GetInvocationList().Length ?? 0);
+
+            public void Die(string unitId, BattleSide side, float worldX) => UnitDied?.Invoke(unitId, side, worldX);
+        }
+
         // 테스트 전용 값.
         private const int BaseHp = 100;
         private const int Hit = 10;
         private const float DangerRatio = 0.3f;
+        private const float DeathX = 12.5f;
 
         private FakeAudioOut _audio;
         private BattleState _state;
@@ -199,6 +215,81 @@ namespace DefenceGame.Tests.Audio
         public void EscortCue_MapsEachState(EscortState state, string expected)
         {
             Assert.That(BattleAudioBinder.EscortCue(state), Is.EqualTo(expected));
+        }
+
+        [Test]
+        public void UnitDied_PlaysUnitSpecificDeathAtPosition()
+        {
+            var events = new FakeBattleEvents();
+            using (new BattleAudioBinder(_audio, _state, battleEvents: events))
+            {
+                _audio.Calls.Clear();
+                events.Die("archer", BattleSide.Ally, DeathX);
+
+                Assert.That(_audio.Calls, Is.EqualTo(new[] { $"playAt unit.archer.die @{DeathX}" }));
+            }
+        }
+
+        [Test]
+        public void UnitDied_EnemySide_UsesSameRule()
+        {
+            var events = new FakeBattleEvents();
+            using (new BattleAudioBinder(_audio, _state, battleEvents: events))
+            {
+                _audio.Calls.Clear();
+                events.Die("goblin", BattleSide.Enemy, DeathX);
+
+                Assert.That(_audio.Calls, Is.EqualTo(new[] { $"playAt unit.goblin.die @{DeathX}" }));
+            }
+        }
+
+        [TestCase(null)]
+        [TestCase("")]
+        public void UnitDied_WithoutId_PlaysGeneralDeath(string unitId)
+        {
+            var events = new FakeBattleEvents();
+            using (new BattleAudioBinder(_audio, _state, battleEvents: events))
+            {
+                _audio.Calls.Clear();
+                events.Die(unitId, BattleSide.Ally, DeathX);
+
+                Assert.That(_audio.Calls, Is.EqualTo(new[] { $"playAt unit.die @{DeathX}" }));
+            }
+        }
+
+        [Test]
+        public void BattleEvents_OnlyUnitDiedIsSubscribed()
+        {
+            // 기지 HP·승패는 BattleState에서 받는다. IBattleEvents 쪽까지 들으면 소리가 두 번 난다.
+            var events = new FakeBattleEvents();
+            using (new BattleAudioBinder(_audio, _state, battleEvents: events))
+            {
+                Assert.That(events.UnitDiedListeners, Is.EqualTo(1));
+                Assert.That(events.OtherListeners, Is.EqualTo(0));
+            }
+        }
+
+        [Test]
+        public void BattleEvents_Null_IsSafe()
+        {
+            using (new BattleAudioBinder(_audio, _state, battleEvents: null))
+            {
+                Assert.That(_audio.Calls, Is.EqualTo(new[] { "music bgm.battle" }));
+            }
+        }
+
+        [Test]
+        public void Dispose_UnsubscribesUnitDied()
+        {
+            var events = new FakeBattleEvents();
+            var binder = new BattleAudioBinder(_audio, _state, battleEvents: events);
+            binder.Dispose();
+            _audio.Calls.Clear();
+
+            events.Die("archer", BattleSide.Ally, DeathX);
+
+            Assert.That(events.UnitDiedListeners, Is.EqualTo(0));
+            Assert.That(_audio.Calls, Is.Empty);
         }
 
         [Test]
