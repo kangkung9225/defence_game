@@ -369,7 +369,7 @@ public sealed class EscortRunner {
 }
 ```
 
-본 장면 id는 `ProgressData.Flags.SeenScenes`에 저장되고, `JsonProgressStore`가 함께 기록한다. 호위 설정은 `StageDefinition`의 Escort 항목에서 읽는다.
+본 장면 id는 `ProgressData.Flags.SeenScenes`에 저장되고, `JsonProgressStore`가 함께 기록한다. 호위 설정은 `StageDefinition`의 Escort 항목에서 읽는다. 퀘스트 보상 수령 여부도 같은 목록에 `quest_<id>` 키로 기록한다.
 
 ### 전투 종료 정산 계약
 
@@ -731,7 +731,7 @@ unity build "<project>" --target Android `
 | 오디오 신호 | 계약 완료 / 구현·연결 미착수 | `Core/Audio/`, `StageEconomy.EmitterCraftCompleted` |
 | 콘텐츠 수치·에셋 | 미착수 | 기획/구현 담당 |
 
-검증(2026-12-02, dev d8ba406): EditMode **229/229**, PlayMode **76/76**, 컴파일 에러 0. (APK 빌드 확인은 최신 커밋 기준으로 다시 필요)
+검증(2026-12-08, dev 32c7eab): EditMode **239/239**, PlayMode **152/152**, 컴파일 에러 0. (APK 빌드 확인은 최신 커밋 기준으로 다시 필요)
 
 ---
 
@@ -795,6 +795,7 @@ unity build "<project>" --target Android `
 - [x] 포기·패배 정산 분리 (`BattleSettlement`, `BattleState.Abandon`, 포인트 규칙)
 - [x] 드래프트 계약 보강 (`DraftService.Opened`/`Chosen`, `DraftOption.DisplayName`/`Description`)
 - [x] 내러티브 데이터 계약 (JSON `StoryScene`/`StorySlide`, `StoryDatabase` 로더·검증)
+- [x] 퀘스트 보상 수령 규칙 (`QuestClaim.TryClaim`, `ProgressFlags`의 `quest_<id>` 키)
 - [x] 모바일 가로 고정 (`ProjectSettings` 세로 회전 비활성)
 - [x] 뒤로 가기 라우터 계약 (`BackRouter`, 입력 연결은 UI)
 - [x] 호위 v2 계약 (포위·등불·전공 보너스, 표시·판정은 후속)
