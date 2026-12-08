@@ -49,6 +49,7 @@ namespace DefenceGame.UI
 
         private StoryScene _scene;
         private BackRouter _backRouter;
+        private Func<bool> _backHandler;
         private int _index;
         private bool _completed;
 
@@ -62,12 +63,21 @@ namespace DefenceGame.UI
         public string BodyDisplay => _bodyText != null ? _bodyText.text : string.Empty;
         public string ProgressDisplay => _progressText != null ? _progressText.text : string.Empty;
 
-        /// <summary>스토리 장면을 첫 슬라이드부터 표시한다.</summary>
-        public void Show(StoryScene scene, BackRouter backRouter = null)
+        /// <summary>
+        /// 스토리 장면을 첫 슬라이드부터 표시한다.
+        /// 비활성 상태(!isActiveAndEnabled)이면 아무 것도 열지 않고 false를 반환한다.
+        /// 이미 열려 있는 상태에서 다시 호출하면 의도적으로 이전 장면을 교체하며, 교체된 장면에는 Completed를 발생시키지 않는다.
+        /// </summary>
+        public bool Show(StoryScene scene, BackRouter backRouter = null)
         {
             if (scene == null)
             {
                 throw new ArgumentNullException(nameof(scene));
+            }
+
+            if (!isActiveAndEnabled)
+            {
+                return false;
             }
 
             EnsureView();
@@ -84,7 +94,8 @@ namespace DefenceGame.UI
             _panel.SetActive(true);
             transform.SetAsLastSibling();
 
-            _backRouter?.Push(HandleBack);
+            _backRouter?.Push(_backHandler);
+            return true;
         }
 
         /// <summary>다음 슬라이드로 넘어간다. 마지막 슬라이드였다면 장면을 마친다.</summary>
@@ -169,7 +180,11 @@ namespace DefenceGame.UI
         {
             if (_backRouter != null)
             {
-                _backRouter.Remove(HandleBack);
+                if (_backHandler != null)
+                {
+                    _backRouter.Remove(_backHandler);
+                }
+
                 _backRouter = null;
             }
         }
@@ -191,9 +206,17 @@ namespace DefenceGame.UI
                 return;
             }
 
+            // Push/Remove에 같은 인스턴스가 들어가도록 한 번만 만든다.
+            _backHandler = HandleBack;
+
             if (GetComponentInParent<Canvas>(true) == null)
             {
                 Debug.LogWarning(MissingCanvasWarning, this);
+            }
+
+            if (transform is RectTransform rootRect)
+            {
+                StretchFull(rootRect);
             }
 
             var panelObject = new GameObject(PanelName, typeof(RectTransform), typeof(Image));
@@ -216,11 +239,16 @@ namespace DefenceGame.UI
 
             _speakerText = CreateText(boxObject.transform, SpeakerName, 26f, SpeakerColor,
                 TextAlignmentOptions.Left, new Vector2(0.04f, 0.72f), new Vector2(0.65f, 0.94f));
+            _speakerText.overflowMode = TextOverflowModes.Ellipsis;
             _progressText = CreateText(boxObject.transform, ProgressName, 20f, ProgressColor,
                 TextAlignmentOptions.Right, new Vector2(0.70f, 0.74f), new Vector2(0.96f, 0.94f));
             _bodyText = CreateText(boxObject.transform, BodyName, 24f, BodyColor,
                 TextAlignmentOptions.TopLeft, new Vector2(0.04f, 0.24f), new Vector2(0.96f, 0.70f));
             _bodyText.textWrappingMode = TextWrappingModes.Normal;
+            _bodyText.enableAutoSizing = true;
+            _bodyText.fontSizeMin = 16f;
+            _bodyText.fontSizeMax = 24f;
+            _bodyText.overflowMode = TextOverflowModes.Truncate;
 
             _skipButton = CreateButton(boxObject.transform, SkipButtonName, SkipLabel, SkipButtonColor,
                 new Vector2(0.62f, 0.05f), new Vector2(0.78f, 0.22f), out _);

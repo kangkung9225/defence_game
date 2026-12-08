@@ -12,7 +12,7 @@ namespace DefenceGame.Tests.EditMode
             StoryDatabase db = StoryDatabase.LoadAll();
 
             Assert.That(db.Errors, Is.Empty);
-            Assert.That(db.TryGet("prologue", out StoryScene prologue), Is.True);
+            Assert.That(db.TryGet("prologue_01", out StoryScene prologue), Is.True);
             Assert.That(db.TryGet("stage01_intro", out StoryScene intro), Is.True);
             Assert.That(db.TryGet("stage01_victory", out StoryScene victory), Is.True);
             Assert.That(prologue.Length, Is.GreaterThanOrEqualTo(2));
