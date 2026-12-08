@@ -1,0 +1,16 @@
+{
+    "name": "DefenceGame.Audio",
+    "rootNamespace": "DefenceGame.Audio",
+    "references": [
+        "DefenceGame.Core"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
