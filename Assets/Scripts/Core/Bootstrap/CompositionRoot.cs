@@ -22,7 +22,19 @@ namespace DefenceGame.Bootstrap
         [SerializeField] private DifficultyDefinition _difficulty;
         [SerializeField] private ModDefinition[] _draftPool;
 
+        [SerializeField] private SanctuaryBlastDefinition _blastDefinition;
+        private HeroManifest _manifest;
+        private HeroManifestView _manifestView;
+        private SanctuaryBlast _blast;
+        private SanctuaryBlastView _blastView;
+
+#if UNITY_EDITOR
+        // Scene integration tests supply a temporary store before Awake runs.
+        public static IProgressStore EditorProgressStoreOverride { private get; set; }
+#endif
+
         private BattleClockBehaviour _clockBehaviour;
+        private BattlePauseNavigation _navigation;
 
         public StageEconomyBehaviour EconomyBehaviour => _economyBehaviour;
         public StageEconomy Economy => _economyBehaviour != null ? _economyBehaviour.Economy : null;
@@ -72,6 +84,21 @@ namespace DefenceGame.Bootstrap
             }
         }
 
+#if UNITY_EDITOR
+        public void PreviewSanctuaryBlast() => RegisterSanctuaryBlast();
+#endif
+
+        private void RegisterSanctuaryBlast()
+        {
+            if (_blast != null || _blastDefinition == null) return;
+            _blast = new SanctuaryBlast(Battlefield, Layout, _blastDefinition, Abilities,
+                BattleState, Clock, Progress.GetUpgradeLevel("blastLv"));
+            _blastView = gameObject.AddComponent<SanctuaryBlastView>();
+            _blastView.Initialize(Layout, _blastDefinition.Radius, _blastDefinition.BeamMaterial);
+            _blast.Aiming += _blastView.Aim;
+            _blast.Impact += _blastView.Strike;
+        }
+
         private void Awake()
         {
             if (_economyBehaviour == null)
@@ -98,18 +125,25 @@ namespace DefenceGame.Bootstrap
             Layout = BattleLayout.Default;
             BattleState = CreateBattleState();
             Battlefield = new Battlefield();
+#if UNITY_EDITOR
+            ProgressStore = EditorProgressStoreOverride ?? new JsonProgressStore();
+#else
             ProgressStore = new JsonProgressStore();
+#endif
             Progress = ProgressStore.Load();
             Story = new StoryService(Progress);
             Recorder = new ProgressRecorder(Progress, ProgressStore);
             Mana = new ManaPool();
             Abilities = new AbilitySet(Mana);
+            if (MainMenuCatalog.IsSkillUnlocked(Progress, MainMenuCatalog.SkillBlastId))
+                RegisterSanctuaryBlast();
 
             Flow = new SceneFlow();
             // 전투 씬은 로비/브리핑 없이 직접 로드될 수 있으므로 흐름을 Battle로 맞춘다.
             Flow.Resume(SceneFlowStep.Battle);
 
             BattleState.Finished += HandleBattleFinished;
+            BattleState.Abandoned += RecordBattle;
 
             if (_stageDefinition != null && _stageDefinition.HasEscort)
             {
@@ -152,6 +186,13 @@ namespace DefenceGame.Bootstrap
             DifficultyDefinition difficulty = ResolveDifficulty();
             Enemies.ConfigureModifiers(difficulty != null ? difficulty.ToEnemyModifiers() : StatModifiers.Identity);
 
+            var waveTable = _stageDefinition != null ? _stageDefinition.WaveTable : null;
+            if (waveTable != null)
+            {
+                foreach (var definition in waveTable.EnemyDefinitions)
+                    Enemies.RegisterDefinition(definition);
+            }
+
             if (_enemyDefinitions != null)
             {
                 foreach (UnitDefinition definition in _enemyDefinitions)
@@ -163,7 +204,7 @@ namespace DefenceGame.Bootstrap
                 }
             }
 
-            if (_stageDefinition != null && _stageDefinition.WaveTable != null)
+            if (waveTable != null)
             {
                 Waves = GetComponent<WaveDirector>();
                 if (Waves == null)
@@ -171,7 +212,7 @@ namespace DefenceGame.Bootstrap
                     Waves = gameObject.AddComponent<WaveDirector>();
                 }
 
-                Waves.Initialize(_stageDefinition.WaveTable.ToSchedule(), Enemies, Clock);
+                Waves.Initialize(waveTable.ToSchedule(), Enemies, Clock);
             }
 
             CreateDrafts();
@@ -182,7 +223,7 @@ namespace DefenceGame.Bootstrap
                 Hud = gameObject.AddComponent<BattleHudView>();
             }
 
-            Hud.Initialize(Economy, BattleState, Mana);
+            Hud.Initialize(Economy, BattleState, Mana, Abilities, Clock, MainMenuCatalog.GetEquippedHeroId(Progress));
 
             DeployBar = GetComponentInChildren<DeployBarView>();
             if (DeployBar == null)
@@ -206,12 +247,35 @@ namespace DefenceGame.Bootstrap
                 CameraController.Initialize(mainCamera, Layout, Battlefield, Clock);
             }
 
+            if (_stageDefinition != null)
+            {
+                string hero = MainMenuCatalog.GetEquippedHeroId(Progress);
+                var settings = Resources.Load<HeroManifestDefinition>("HeroManifest");
+                _manifest = new HeroManifest(hero, settings, Abilities, Battlefield, BattleState, Clock,
+                    Layout, Progress.GetUpgradeLevel("heroLv"), MainMenuCatalog.GetHeroRelicLevel(Progress, hero));
+                var field = Hud.transform.Find("Field");
+                if (field != null)
+                {
+                    _manifestView = gameObject.AddComponent<HeroManifestView>();
+                    _manifestView.Initialize(field, MainMenuCatalog.FindHero(hero), Layout, settings.effectMaterial, settings.irisCutInSprite, mainCamera);
+                    _manifest.Cast += _manifestView.Show;
+                    _manifest.PiercingShot += _manifestView.ShowPiercingBeam;
+                    _manifest.ShellImpact += _manifestView.ShowShell;
+                    _manifest.Rescued += _manifestView.ShowRescue;
+                }
+            }
+
             var header = Hud.GetComponent<BattleHeaderView>();
             if (header != null)
+            {
                 header.Bind(BattleState, Clock, EscortRunner, Layout, mainCamera, Battlefield,
                     _stageDefinition != null ? _stageDefinition.DisplayName : "전투",
                     difficulty != null ? difficulty.DisplayName : "일반",
-                    ratio => CameraController?.SetMapFocus(ratio), () => CameraController?.FollowFront());
+                    ratio => CameraController?.SetMapFocus(ratio), () => CameraController?.FollowFront(), new ListenerSoundSettings());
+                _navigation = BattlePauseNavigation.Attach(header, BattleState, Clock, Flow, Progress,
+                    _stageDefinition != null ? _stageDefinition.StageId : "1",
+                    difficulty != null ? difficulty.Id : "normal", ProgressStore);
+            }
         }
 
         private void OnDestroy()
@@ -224,14 +288,23 @@ namespace DefenceGame.Bootstrap
             if (BattleState != null)
             {
                 BattleState.Finished -= HandleBattleFinished;
+                BattleState.Abandoned -= RecordBattle;
             }
         }
 
         /// <summary>전투 종료 결과를 진행 데이터에 기록하고 저장한다. 포기는 이 경로로 오지 않는다.</summary>
         private void HandleBattleFinished(BattleResult result)
         {
+            Clock?.Pause();
+            Waves?.Stop();
             Flow?.TryGoTo(SceneFlowStep.Result);
+            RecordBattle(result);
+        }
 
+        private void RecordBattle(BattleResult result)
+        {
+            _blastView?.Clear();
+            _manifestView?.Clear();
             if (Recorder == null || BattleState == null || _stageDefinition == null)
             {
                 return;
@@ -248,7 +321,7 @@ namespace DefenceGame.Bootstrap
             bool escortRescued = Escort != null && Escort.State == EscortState.Rescued;
             float pointBonus = EscortRunner != null ? EscortRunner.PointBonusRatio : 0f;
 
-            Recorder.Record(new BattleReport(
+            var settlement = Recorder.Record(new BattleReport(
                 stageId,
                 difficultyId,
                 result,
@@ -258,10 +331,17 @@ namespace DefenceGame.Bootstrap
                 escortRescued,
                 _stageDefinition.BasePoints,
                 pointBonus));
+
+            if (result.Outcome != BattleOutcome.Abandoned && _navigation != null)
+            {
+                var stage = MainMenuCatalog.FindStage(stageId);
+                _navigation.Result.SetReport(_stageDefinition.DisplayName,
+                    stage.Id == stageId ? stage.EnemyBase : "적 거점", settlement);
+            }
         }
 
         /// <summary>
-        /// 전투를 중도 포기하고 로비로 돌아간다. 정산(기록·포인트·결과 모달)은 없다.
+        /// 전투를 중도 포기하고 로비로 돌아간다. 패배 통계만 기록한다.
         /// UI의 "메인으로 / 포기" 버튼에서 호출한다.
         /// </summary>
         public bool TryAbandonBattle()
@@ -286,6 +366,10 @@ namespace DefenceGame.Bootstrap
             float deltaTime = Clock.DeltaTime;
             ApplyDraftModifiers();
             Abilities?.Tick(deltaTime);
+            _blastView?.Tick(deltaTime);
+            _blast?.Tick(deltaTime);
+            _manifestView?.Tick(deltaTime);
+            _manifest?.Tick(deltaTime);
 
             if (EscortRunner != null && BattleState != null)
             {

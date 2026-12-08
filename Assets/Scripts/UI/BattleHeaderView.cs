@@ -1,6 +1,7 @@
 using DefenceGame.Core;
 using UnityEngine;
 using UnityEngine.UI;
+using TMPro;
 
 namespace DefenceGame.UI
 {
@@ -8,8 +9,8 @@ namespace DefenceGame.UI
     {
         [SerializeField] private Text _stage;
         [SerializeField] private Button _speed;
-        [SerializeField] private Sprite _normalSpeed;
-        [SerializeField] private Sprite _fastSpeed;
+        [SerializeField] private TMP_Text _speedLabel;
+        [SerializeField] private Text _speedArrows;
         [SerializeField] private Button _pause;
         [SerializeField] private GameObject _pauseOverlay;
         [SerializeField] private Button _resume;
@@ -29,7 +30,7 @@ namespace DefenceGame.UI
         [SerializeField] private BattleMapUnits _units;
         [SerializeField] private RectTransform _allyBase, _enemyBase;
         private bool _tracking;
-        private float _previousVolume;
+        internal ISoundSettings SoundSettings { get; private set; }
         private int _lastDebugSecond = -1;
 
         private BattleState _state;
@@ -43,7 +44,8 @@ namespace DefenceGame.UI
         private int _lastAmount = -1;
 
         public void Bind(BattleState state, BattleClock clock, EscortRunner escortRunner, BattleLayout layout,
-            Camera camera, IBattlefield field, string stage, string difficulty, System.Action<float> focus, System.Action follow)
+            Camera camera, IBattlefield field, string stage, string difficulty, System.Action<float> focus, System.Action follow,
+            ISoundSettings soundSettings = null)
         {
             _state = state;
             _clock = clock;
@@ -80,9 +82,15 @@ namespace DefenceGame.UI
                 if (_tracking) Seek(camera.transform.position.x / layout.WorldLength);
                 else { follow?.Invoke(); SetTracking(true); }
             });
-            _previousVolume = AudioListener.volume > 0f ? AudioListener.volume : 1f;
-            _sound.image.sprite = AudioListener.volume > 0f ? _soundOn : _soundOff;
-            _sound.onClick.AddListener(ToggleSound);
+            if (SoundSettings != null)
+            {
+                SoundSettings.Changed -= RefreshSound;
+                _sound.onClick.RemoveListener(SoundSettings.ToggleMute);
+            }
+            SoundSettings = soundSettings ?? NullSoundSettings.Instance;
+            SoundSettings.Changed += RefreshSound;
+            _sound.onClick.AddListener(SoundSettings.ToggleMute);
+            RefreshSound();
             _qa.gameObject.SetActive(Debug.isDebugBuild || Application.isEditor);
             _qa.onClick.AddListener(() =>
             {
@@ -90,10 +98,13 @@ namespace DefenceGame.UI
                 _lastDebugSecond = -1;
                 panel.SetActive(!panel.activeSelf);
             });
+            RefreshSpeedLabel();
             _speed.onClick.AddListener(ChangeSpeed);
             _pause.onClick.AddListener(Pause);
             _resume.onClick.AddListener(Resume);
         }
+
+        public event System.Action PauseRequested;
 
         private void PositionMarker(RectTransform marker, float worldX)
         {
@@ -106,17 +117,23 @@ namespace DefenceGame.UI
             _follow.image.sprite = tracking ? _autoView : _freeView;
         }
 
-        private void ToggleSound()
+        private void RefreshSound() =>
+            _sound.image.sprite = SoundSettings.Muted || SoundSettings.MasterVolume <= 0f ? _soundOff : _soundOn;
+
+        private void OnDestroy()
         {
-            bool mute = AudioListener.volume > 0f;
-            if (mute) _previousVolume = AudioListener.volume;
-            AudioListener.volume = mute ? 0f : _previousVolume;
-            _sound.image.sprite = mute ? _soundOff : _soundOn;
+            if (SoundSettings != null) SoundSettings.Changed -= RefreshSound;
         }
 
         private void Pause()
         {
             if (_state.IsFinished || _clock.IsPaused) return;
+            if (PauseRequested != null)
+            {
+                PauseRequested.Invoke();
+                return;
+            }
+
             _clock.Pause();
             _pauseOverlay.SetActive(true);
         }
@@ -129,10 +146,18 @@ namespace DefenceGame.UI
 
         private void ChangeSpeed()
         {
-            if (_state.IsFinished) return;
+            if (_state.IsFinished || _clock.IsPaused) return;
             bool fast = _clock.TimeScale <= 1f;
             _clock.SetTimeScale(fast ? 2f : 1f);
-            _speed.image.sprite = fast ? _fastSpeed : _normalSpeed;
+            RefreshSpeedLabel();
+        }
+
+        private void RefreshSpeedLabel()
+        {
+            bool fast = _clock.TimeScale > 1f;
+            _speedArrows.text = fast ? "▶▶" : "▶";
+            _speedLabel.text = fast ? "2배속" : "1배속";
+            _speedArrows.color = _speedLabel.color = fast ? new Color32(255, 215, 133, 255) : new Color32(255, 245, 220, 255);
         }
 
         private void LateUpdate()

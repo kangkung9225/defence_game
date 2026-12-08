@@ -1,0 +1,269 @@
+using System.Collections;
+using DefenceGame.Core;
+using UnityEngine;
+using UnityEngine.EventSystems;
+using UnityEngine.InputSystem;
+using UnityEngine.SceneManagement;
+
+namespace DefenceGame.UI
+{
+    /// <summary>공용 전투 HUD의 입력을 일시정지 메뉴와 전선 출격 로비에 연결한다.</summary>
+    public sealed class BattlePauseNavigation : MonoBehaviour
+    {
+        private readonly BackRouter _back = new BackRouter();
+        private BattleHeaderView _header;
+        private PauseModalView _pause;
+        private QuitConfirmView _confirm;
+        private CanvasGroup _pauseGroup;
+        private CanvasGroup _hudInput;
+        private BattlePauseFlow _pauseFlow;
+        private SceneFlow _flow;
+        private BattleState _state;
+        private ProgressData _progress;
+        private IProgressStore _store;
+        private MainMenuFlow _menu;
+        private string _stageId;
+        private string _difficultyId;
+        private bool _loading;
+
+        public ResultModalView Result { get; private set; }
+
+        public static BattlePauseNavigation Attach(BattleHeaderView header, BattleState state, BattleClock clock,
+            SceneFlow flow, ProgressData progress, string stageId, string difficultyId, IProgressStore store = null)
+        {
+            var layer = MainMenuWidgets.CreateRectBox(header.transform, "BattleMenus",
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var nav = layer.gameObject.AddComponent<BattlePauseNavigation>();
+            nav._header = header;
+            nav._hudInput = header.GetComponent<CanvasGroup>();
+            if (nav._hudInput == null)
+                nav._hudInput = header.gameObject.AddComponent<CanvasGroup>();
+            layer.gameObject.AddComponent<CanvasGroup>().ignoreParentGroups = true;
+            nav._flow = flow;
+            nav._state = state;
+            nav._progress = progress;
+            nav._store = store;
+            nav._stageId = stageId;
+            nav._difficultyId = difficultyId;
+            nav._pause = nav.AddView<PauseModalView>("PauseMenu");
+            nav._pauseGroup = nav._pause.gameObject.AddComponent<CanvasGroup>();
+            nav._confirm = nav.AddView<QuitConfirmView>("QuitConfirm");
+            nav.Result = nav.AddView<ResultModalView>("BattleResult");
+            bool hasNext = int.TryParse(stageId, out int current) &&
+                System.Array.Exists(MainMenuCatalog.Stages, stage => stage.Id == current + 1);
+            nav.Result.Bind(state, hasNext);
+            nav.Result.RetryRequested += nav.ReloadBattle;
+            nav.Result.LobbyRequested += nav.OpenFrontline;
+            nav.Result.SanctumRequested += nav.OpenSanctum;
+            nav.Result.NextStageRequested += nav.OpenNextMission;
+            nav._pause.Bind(state, clock, nav._back);
+            nav._confirm.Bind(nav._back);
+            nav._pauseFlow = new BattlePauseFlow(nav._pause, nav._confirm, state, flow);
+            header.PauseRequested += nav.OpenPause;
+            nav._pause.Opened += nav.BlockHudInput;
+            nav._pause.Resumed += nav.RestoreHudInput;
+            state.Finished += nav.OnFinished;
+            nav._pauseFlow.RetryRequested += nav.ReloadBattle;
+            nav._pause.QuitRequested += nav.HidePauseForConfirmation;
+            nav._confirm.Cancelled += nav.RestorePause;
+            flow.Changed += nav.HandleFlowChanged;
+            return nav;
+        }
+
+        private T AddView<T>(string name) where T : Component
+        {
+            var host = MainMenuWidgets.CreateRectBox(transform, name,
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            return host.gameObject.AddComponent<T>();
+        }
+
+        private void OpenPause() => _pause.Open();
+
+        private void BlockHudInput()
+        {
+            _hudInput.interactable = false;
+            _pauseGroup.interactable = false;
+            EventSystem.current?.SetSelectedGameObject(null);
+            StartCoroutine(EnableMenuAfterOpeningInput());
+        }
+
+        // 열기 클릭이나 Submit이 처리되는 프레임에는 새 메뉴가 그 입력을 받지 않는다.
+        private IEnumerator EnableMenuAfterOpeningInput()
+        {
+            yield return null;
+            if (!_pause.IsShown || _confirm.IsShown) yield break;
+            _pauseGroup.interactable = true;
+            _pause.SelectResume();
+        }
+
+        private void RestoreHudInput() => _hudInput.interactable = true;
+
+        private void OnFinished(BattleResult result)
+        {
+            _confirm.Hide();
+            _hudInput.interactable = false;
+            EventSystem.current?.SetSelectedGameObject(null);
+            transform.SetAsLastSibling();
+        }
+
+        private void HidePauseForConfirmation()
+        {
+            _pauseGroup.alpha = 0f;
+            _pauseGroup.interactable = false;
+            _pauseGroup.blocksRaycasts = false;
+            _confirm.SelectCancel();
+        }
+
+        private void RestorePause()
+        {
+            _pauseGroup.alpha = 1f;
+            _pauseGroup.interactable = true;
+            _pauseGroup.blocksRaycasts = true;
+            _pause.SelectResume();
+        }
+
+        private void Update()
+        {
+            if (Keyboard.current != null && Keyboard.current.escapeKey.wasPressedThisFrame)
+                _back.HandleBack();
+        }
+
+        private void OpenFrontline() => _flow.TryGoToLobby(LobbyTab.Frontline);
+
+        private void OpenSanctum() => _flow.TryGoToLobby(LobbyTab.Sanctum);
+
+        private void OpenNextMission()
+        {
+            if (!int.TryParse(_stageId, out int current) || !_flow.TryGoToLobby(LobbyTab.Frontline)) return;
+            _menu.Lobby.SelectDifficulty(_difficultyId);
+            _menu.Lobby.SelectStage(current + 1);
+            _menu.Lobby.ShowStageBriefing();
+        }
+
+        private void HandleFlowChanged(SceneFlowStep previous, SceneFlowStep next)
+        {
+            if (next != SceneFlowStep.Lobby ||
+                (previous != SceneFlowStep.Battle && previous != SceneFlowStep.Result)) return;
+
+            Result.gameObject.SetActive(false);
+
+            // 전투 HUD의 버튼은 로비에서 키보드 포커스도 받지 않는다.
+            foreach (Transform child in _header.transform)
+                if (child != transform) child.gameObject.SetActive(false);
+            EventSystem.current?.SetSelectedGameObject(null);
+            var title = AddView<TitleView>("Title");
+            var lobby = AddView<LobbyView>("Lobby");
+            _menu = gameObject.AddComponent<MainMenuFlow>();
+            _menu.Bind(_flow, _back, _progress, title, lobby, _header.SoundSettings);
+            _menu.BattleStartRequested += HandleSortie;
+            _menu.ShopPurchaseRequested += HandlePurchase;
+            _menu.HeroEquipRequested += EquipHero;
+        }
+
+        private void HandlePurchase(string itemId)
+        {
+            var offer = MainMenuCatalog.FindSanctumItem(itemId);
+            if (!offer.HasValue || _store == null) return;
+            var item = offer.Value;
+            if (item.Category == SanctumCategory.Hero)
+            {
+                if (MainMenuCatalog.IsHeroUnlocked(_progress, item.UnitOrHeroId)) return;
+            }
+            else if (itemId != MainMenuCatalog.SkillBlastId) return;
+            try
+            {
+                if (!SanctumPurchase.TryUnlock(_progress, _store, itemId, item.BaseCost)) return;
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning("공방 구매 저장 실패: " + ex.Message);
+                _menu.Lobby.ShowInfoPopup("구매 저장 실패", "전공을 돌려드렸습니다. 다시 시도해 주세요.");
+                return;
+            }
+            _menu.Lobby.Refresh();
+        }
+
+        private void EquipHero(string heroId)
+        {
+            if (_store == null || _progress.SchemaVersion > ProgressData.CurrentSchemaVersion ||
+                MainMenuCatalog.FindHero(heroId).Id != heroId || !MainMenuCatalog.IsHeroUnlocked(_progress, heroId) ||
+                MainMenuCatalog.GetEquippedHeroId(_progress) == heroId) return;
+
+            // Old saves may contain several equip flags. Restore the exact set if saving fails.
+            var old = new System.Collections.Generic.List<UpgradeLevel>();
+            foreach (var hero in MainMenuCatalog.Heroes)
+            {
+                var entry = _progress.FindUpgrade(MainMenuCatalog.HeroEquipPrefix + hero.Id);
+                if (entry != null)
+                {
+                    old.Add(entry);
+                    _progress.Upgrades.Remove(entry);
+                }
+            }
+            string key = MainMenuCatalog.HeroEquipPrefix + heroId;
+            _progress.SetUpgradeLevel(key, 1);
+            try { _store.Save(_progress); }
+            catch (System.Exception ex)
+            {
+                _progress.Upgrades.Remove(_progress.FindUpgrade(key));
+                _progress.Upgrades.AddRange(old);
+                Debug.LogWarning("영웅 편성 저장 실패: " + ex.Message);
+                _menu.Lobby.ShowInfoPopup("편성 저장 실패", "다시 시도해 주세요.");
+                return;
+            }
+            _menu.Lobby.Refresh();
+        }
+
+        private void HandleSortie(int stageId, string difficultyId)
+        {
+            if (int.TryParse(_stageId, out int currentStage) && stageId == currentStage && difficultyId == _difficultyId)
+                ReloadBattle();
+            else
+                _menu.Lobby.ShowInfoPopup("출격 준비 중", "이 전장과 난이도의 전투 씬은 아직 연결되지 않았습니다.");
+        }
+
+        private void ReloadBattle()
+        {
+            if (_loading) return;
+            _loading = true;
+            var scene = gameObject.scene;
+#if UNITY_EDITOR
+            if (scene.buildIndex < 0 && !string.IsNullOrEmpty(scene.path))
+            {
+                UnityEditor.SceneManagement.EditorSceneManager.LoadSceneAsyncInPlayMode(
+                    scene.path, new LoadSceneParameters(LoadSceneMode.Single));
+                return;
+            }
+#endif
+            SceneManager.LoadSceneAsync(scene.buildIndex);
+        }
+
+        private void OnDestroy()
+        {
+            if (_header != null) _header.PauseRequested -= OpenPause;
+            if (_flow != null) _flow.Changed -= HandleFlowChanged;
+            if (_menu != null)
+            {
+                _menu.BattleStartRequested -= HandleSortie;
+                _menu.ShopPurchaseRequested -= HandlePurchase;
+                _menu.HeroEquipRequested -= EquipHero;
+            }
+            if (_state != null) _state.Finished -= OnFinished;
+            if (Result != null)
+            {
+                Result.RetryRequested -= ReloadBattle;
+                Result.LobbyRequested -= OpenFrontline;
+                Result.SanctumRequested -= OpenSanctum;
+                Result.NextStageRequested -= OpenNextMission;
+            }
+            if (_pause != null)
+            {
+                _pause.Opened -= BlockHudInput;
+                _pause.Resumed -= RestoreHudInput;
+                _pause.QuitRequested -= HidePauseForConfirmation;
+            }
+            if (_confirm != null) _confirm.Cancelled -= RestorePause;
+            _pauseFlow?.Dispose();
+        }
+    }
+}

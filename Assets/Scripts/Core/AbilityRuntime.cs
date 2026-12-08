@@ -8,14 +8,22 @@ namespace DefenceGame.Core
     /// </summary>
     public sealed class AbilityRuntime
     {
-        public AbilityRuntime(AbilitySpec spec)
+        private readonly Func<bool> _canActivate;
+
+        public AbilityRuntime(AbilitySpec spec) : this(spec, null) { }
+
+        public AbilityRuntime(AbilitySpec spec, Func<bool> canActivate)
         {
             Spec = spec;
+            _canActivate = canActivate;
         }
 
         public AbilitySpec Spec { get; }
         public float CooldownRemaining { get; private set; }
         public bool IsReady => CooldownRemaining <= 0f;
+
+        public bool CanUse(ManaPool mana) => mana != null && IsReady && mana.CanSpend(Spec.ManaCost) &&
+            (_canActivate == null || _canActivate());
 
         public event Action<AbilityRuntime> Used;
 
@@ -37,7 +45,7 @@ namespace DefenceGame.Core
                 throw new ArgumentNullException(nameof(mana));
             }
 
-            if (!IsReady || !mana.TrySpend(Spec.ManaCost))
+            if (!CanUse(mana) || !mana.TrySpend(Spec.ManaCost))
             {
                 return false;
             }

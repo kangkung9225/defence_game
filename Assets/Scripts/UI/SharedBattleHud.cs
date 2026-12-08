@@ -13,10 +13,10 @@ namespace DefenceGame.UI
         private StageEconomy _economy;
         private BattleState _state;
         private Button _craft;
-        private Button _order;
-        private Text _orderState;
-        private GameObject _advanceIcon;
-        private GameObject _defendIcon;
+        private Button _advance;
+        private Button _defend;
+        private GameObject _advanceSelected;
+        private GameObject _defendSelected;
         private Text _available;
         private Text _value;
         private Color _valueColor;
@@ -38,11 +38,13 @@ namespace DefenceGame.UI
             var supply = transform.Find("Field/SupplyFrame/Supply");
             if (_craft == null)
             {
-                _order = transform.Find("Field/Order").GetComponent<Button>();
-                _orderState = _order.transform.Find("OrderState").GetComponent<Text>();
-                _advanceIcon = _order.transform.Find("Icon").gameObject;
-                _defendIcon = _order.transform.Find("DefendIcon").gameObject;
-                _order.onClick.AddListener(ToggleOrder);
+                var orders = transform.Find("Field/Order");
+                _advance = orders.Find("Advance").GetComponent<Button>();
+                _defend = orders.Find("Defend").GetComponent<Button>();
+                _advanceSelected = _advance.transform.Find("Selected").gameObject;
+                _defendSelected = _defend.transform.Find("Selected").gameObject;
+                _advance.onClick.AddListener(() => SelectOrder(false));
+                _defend.onClick.AddListener(() => SelectOrder(true));
                 _craft = supply.Find("Craft").GetComponent<Button>();
                 _craft.onClick.AddListener(TryCraft);
                 _available = supply.Find("Emitters").GetComponent<Text>();
@@ -62,6 +64,7 @@ namespace DefenceGame.UI
             supply.Find("Rate").GetComponent<Text>().text = $"+{economy.MaterialPerSecond:0.#}/초";
             _lastAvailable = _lastCapacity = _lastSeconds = -1;
             RefreshSupply();
+            RefreshOrder();
         }
 
         public Button CreateCard(UnitSpec spec, int index)
@@ -87,7 +90,7 @@ namespace DefenceGame.UI
             fill.localScale = new Vector3(max > 0 ? Mathf.Clamp01((float)current / max) : 0f, 1f, 1f);
         }
 
-        public void ShowInfo(Sprite sprite, string unitName, string role, int material, int emitters)
+        public void ShowInfo(Sprite sprite, string unitName, string role, UnitSpec spec)
         {
             var panel = _info.transform.Find("Panel");
             var portrait = panel.Find("Portrait").GetComponent<Image>();
@@ -95,26 +98,31 @@ namespace DefenceGame.UI
             portrait.enabled = sprite != null;
             panel.Find("Name").GetComponent<Text>().text = unitName;
             panel.Find("Role").GetComponent<Text>().text = role;
-            panel.Find("Cost").GetComponent<Text>().text = $"광학 재료  {material}     출력기  {emitters}";
+            panel.Find("Material").GetComponent<Text>().text = spec.MaterialCost.ToString();
+            panel.Find("Emitters").GetComponent<Text>().text = spec.EmitterCost.ToString();
+            panel.Find("Health").GetComponent<Text>().text = spec.Hp.ToString();
+            panel.Find("Attack").GetComponent<Text>().text = spec.Attack.ToString();
+            panel.Find("Cooldown").GetComponent<Text>().text = $"{spec.CooldownSeconds:0.#}초";
+            panel.Find("PortraitSeal").gameObject.SetActive(sprite == null);
             _info.SetActive(true);
         }
 
         private void CloseInfo() => _info.SetActive(false);
 
-        private void ToggleOrder()
+        private void SelectOrder(bool defending)
         {
+            if (_state.IsFinished || _state.IsDefending == defending) return;
             _state.ToggleOrder();
             RefreshOrder();
         }
 
         private void RefreshOrder()
         {
-            _order.interactable = !_state.IsFinished;
+            _advance.interactable = _defend.interactable = !_state.IsFinished;
             bool defending = _state.IsDefending;
-            if (_defendIcon.activeSelf == defending) return;
-            _advanceIcon.SetActive(!defending);
-            _defendIcon.SetActive(defending);
-            _orderState.text = defending ? "수비 중" : "진격 중";
+            if (_defendSelected.activeSelf == defending) return;
+            _advanceSelected.SetActive(!defending);
+            _defendSelected.SetActive(defending);
         }
 
         private void TryCraft()

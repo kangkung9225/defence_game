@@ -17,7 +17,8 @@ MonoBehaviour:
   _durationSeconds: 300
   _allyBaseHp: 1200
   _enemyBaseHp: 1950
-  _waveTable: {fileID: 0}
+  _basePoints: 200
+  _waveTable: {fileID: 11400000, guid: 268401da57274d7096a10ba2ec5d0e8a, type: 2}
   _defaultDifficulty: {fileID: 0}
   _draftTimesSeconds: []
   _hasEscort: 1
