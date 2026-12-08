@@ -66,6 +66,7 @@ namespace DefenceGame.Units
             _battlefield = battlefield;
             _clock = clock;
             _layout = layout;
+            _factory?.ConfigureProjectileCombat(battleState, battlefield, clock);
 
             _enemyBase = new BaseTarget(battleState, BattleSide.Enemy, layout.EnemyBaseX);
             _enemyTarget = _enemyBase;
