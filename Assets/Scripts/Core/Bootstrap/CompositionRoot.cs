@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using DefenceGame.Audio;
 using DefenceGame.Core;
@@ -14,7 +15,7 @@ namespace DefenceGame.Bootstrap
     /// 시스템 생성과 연결은 여기서만 하고, 다른 계층은 서로를 직접 찾지 않는다.
     /// </summary>
     [DisallowMultipleComponent]
-    public sealed class CompositionRoot : MonoBehaviour
+    public sealed class CompositionRoot : MonoBehaviour, IBattleEvents
     {
         [SerializeField] private StageEconomyBehaviour _economyBehaviour;
         [SerializeField] private UnitDefinition[] _definitions;
@@ -64,6 +65,10 @@ namespace DefenceGame.Bootstrap
         /// <summary>화면 흐름 계약. 전투 씬은 항상 Battle에서 시작하고, 종료·포기 때 전환한다.</summary>
         public SceneFlow Flow { get; private set; }
         public BattleClock Clock => _clockBehaviour != null ? _clockBehaviour.Clock : null;
+
+        public event Action<BattleSide, int> BaseHpChanged;
+        public event Action<string, BattleSide, float> UnitDied;
+        public event Action<BattleResult> BattleEnded;
 
         public void RegisterDefinition(UnitDefinition definition)
         {
@@ -168,6 +173,11 @@ namespace DefenceGame.Bootstrap
             }
 
             Controller.Initialize(_economyBehaviour, BattleState, factory, Battlefield, Clock, Layout);
+
+            BattleState.BaseHpChanged += HandleBaseHpChanged;
+            BattleState.Finished += HandleBattleEnded;
+            BattleState.Abandoned += HandleBattleEnded;
+            Controller.UnitDied += HandleUnitDied;
 
             if (_definitions != null)
             {
@@ -334,9 +344,32 @@ namespace DefenceGame.Bootstrap
 
             if (BattleState != null)
             {
+                BattleState.BaseHpChanged -= HandleBaseHpChanged;
                 BattleState.Finished -= HandleBattleFinished;
+                BattleState.Finished -= HandleBattleEnded;
+                BattleState.Abandoned -= HandleBattleEnded;
                 BattleState.Abandoned -= RecordBattle;
             }
+
+            if (Controller != null)
+            {
+                Controller.UnitDied -= HandleUnitDied;
+            }
+        }
+
+        private void HandleBaseHpChanged(BattleSide side, int hp)
+        {
+            BaseHpChanged?.Invoke(side, hp);
+        }
+
+        private void HandleUnitDied(string unitId, BattleSide side, float worldX)
+        {
+            UnitDied?.Invoke(unitId, side, worldX);
+        }
+
+        private void HandleBattleEnded(BattleResult result)
+        {
+            BattleEnded?.Invoke(result);
         }
 
         /// <summary>전투 종료 결과를 진행 데이터에 기록하고 저장한다. 포기는 이 경로로 오지 않는다.</summary>
