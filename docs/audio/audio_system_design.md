@@ -1,8 +1,8 @@
-# 오디오 시스템 설계안 (초안)
+# 오디오 시스템 설계안
 
-> 상태: **초안 — 아키텍처 담당 합의 전**. 코드 없음.
+> 상태: **방향 승인됨** (PR #51 리뷰, 아키텍처 담당 lazycat0813). Core 계약은 PR #53으로 `dev`에 들어갔다. 구현은 P0부터 진행.
 > 범위: 게임의 모든 소리(BGM, 효과음, UI음, 음성).
-> 소유: 오디오 담당. 아키텍처 영역(Core/Bootstrap/Data)에 닿는 부분은 §6 요청 목록으로 분리했다.
+> 소유: 오디오 담당. 아키텍처 영역(Core/Bootstrap/Data)에 닿는 부분은 §6에 결정 결과로 정리했다.
 
 ## 0. 한 줄 요약
 
@@ -16,22 +16,23 @@
 ## 1. 입력과 출력
 
 ```
-[입력 A] 기존 Core 이벤트 구독 ──┐
+[입력 A] 기존 이벤트 구독 ───────┐
    SceneFlow, BattleState,       │
-   BattleClock, Escort, Draft …  │
+   BattleClock, Escort, Draft,   │
+   IBattleEvents …               │
                                  ├──▶ 오디오 시스템 ──▶ [출력] 스피커
 [입력 B] 소리 신호 (cue id) ─────┤     cue id → 클립·볼륨·믹서
    Units/UI가 원하는 시점에 보냄  │     겹침 제한·우선순위
                                  │     BGM 전환·일시정지
-[입력 C] 설정 ───────────────────┘
-   볼륨·음소거 (설정 UI)          ──▶ [출력] 볼륨 변경 알림 (UI 표시용)
+[입력 C] 설정 (ISoundSettings) ──┘
+   볼륨·음소거 (설정·HUD UI)      ──▶ [출력] Changed 알림 (UI 표시용)
 ```
 
 | 구분 | 누가 | 무엇을 | 다른 파트의 할 일 |
 |---|---|---|---|
-| 입력 A: 이벤트 구독 | 오디오가 직접 | 화면 흐름, 승패, 일시정지, 호위, 드래프트, 스킬처럼 **이미 이벤트가 있는 큰 흐름** | 없음 |
+| 입력 A: 이벤트 구독 | 오디오가 직접 | 화면 흐름, 승패, 일시정지, 호위, 드래프트, 스킬처럼 **이미 이벤트가 있는 큰 흐름** | 대부분 없음. 유닛 사망만 `IBattleEvents` 구현 필요(§3) |
 | 입력 B: 소리 신호 | Units·UI 담당 | 타격, 소환 성공, 버튼 클릭처럼 **세밀한 타이밍** | 원하는 시점에 cue id 한 줄 호출 |
-| 입력 C: 설정 | 설정·HUD UI | 채널별 볼륨, 음소거 | 오디오 API 호출 (직접 `AudioListener` 조작 금지) |
+| 입력 C: 설정 | 설정·HUD UI | 마스터 볼륨, 음소거 | `ISoundSettings` 호출 (직접 `AudioListener` 조작 금지) |
 
 ---
 
@@ -39,24 +40,30 @@
 
 ### 2.1 어셈블리 배치
 
-```
-Core ◀── Data ◀── Units ──┐
-  ▲                 UI  ──┼──▶ (Core의 ISoundOut만 앎)
-  │                       │
-  └──── Audio ◀───────────┴── Bootstrap (조립: Audio 구현을 Units/UI에 주입)
-```
+| 어셈블리 | 참조 | 소리와의 관계 |
+|---|---|---|
+| `DefenceGame.Core` | 없음 | `ISoundOut`·`ISoundSettings`·`SoundCues` 계약이 있는 곳 |
+| `DefenceGame.Data` | Core | — |
+| `DefenceGame.Units` | Core, Data | Core의 `ISoundOut`만 앎 |
+| `DefenceGame.UI` | Core, Data (+ uGUI·TMP·InputSystem) | Core의 `ISoundOut`·`ISoundSettings`만 앎. **Units는 참조하지 않음** |
+| `DefenceGame.Audio` (신설) | **Core만** | 계약의 구현. Data는 음성·스토리 연결 때 추가 |
+| `DefenceGame.Bootstrap` | Core, Data, Units, UI, **Audio** | 조립: Audio 구현을 Units/UI에 주입 |
+
+Units와 UI는 서로 모르고, Audio도 Units·UI를 모른다. 셋이 공통으로 아는 것은 Core뿐이라 소리 계약은 Core에 있다.
 
 | 위치 | 내용 | 소유 |
 |---|---|---|
-| `Assets/Scripts/Core/Audio/` (Core 어셈블리 안) | `ISoundOut` 인터페이스, `SoundCues` 상수, `NullSoundOut` | 오디오 담당 (**합의 필요**, §6-1) |
-| `Assets/Scripts/Audio/` (새 어셈블리 `DefenceGame.Audio`, 참조: Core, Data) | 재생기, 이벤트 구독기, cue 라이브러리, 설정 저장 | 오디오 담당 |
+| `Assets/Scripts/Core/Audio/` | `ISoundOut`, `NullSoundOut`, `ISoundSettings`, `NullSoundSettings`, `SoundCues` (**PR #53으로 추가됨**) | 아키텍처 담당이 추가. 변경은 합의 후 |
+| `Assets/Scripts/Audio/` (`DefenceGame.Audio`) | 재생기, 이벤트 구독기, cue 라이브러리, 설정 저장 | 오디오 담당 |
 | `Assets/Scripts/Audio/Tests/EditMode/` | 순수 규칙 테스트 | 오디오 담당 |
 | `Assets/Audio/` | 클립(`BGM/`, `SFX/`, `Voice/`), 믹서(`Mixer/`), cue 라이브러리 에셋 | 오디오 담당 |
-| `CompositionRoot` | Audio 생성·연결 몇 줄. **현재 전투 씬에만 있음** (§2.5) | 아키텍처 담당 (**요청**, §6-2) |
+| `CompositionRoot` | Audio 연결·주입 지점. **현재 전투 씬에만 있음** (§2.5) | 아키텍처 담당 (#52) |
 
-**왜 인터페이스만 Core에 두나:** Units와 UI는 서로 참조하지 못하고 Core만 공통으로 참조한다. 소리 신호를 보내는 창구가 Core에 있어야 Units와 UI가 Audio 어셈블리를 몰라도 소리를 보낼 수 있다. 인터페이스는 `UnityEngine`을 쓰지 않으므로 Core 규칙과도 맞는다.
+**`UnityEngine` 사용:** Core 어셈블리 자체는 asmdef 수준에서 `UnityEngine`을 참조한다(`BattleClockBehaviour`, `StageEconomyBehaviour`, `Stage01EconomyManager`). 다만 **새로 추가한 `Core/Audio` 파일은 `UnityEngine`을 쓰지 않는 순수 C#**이다.
 
-### 2.2 소리 신호 창구 (`ISoundOut`, Core)
+### 2.2 Core 계약
+
+**`ISoundOut` — 소리 신호 창구**
 
 | 멤버 | 의미 |
 |---|---|
@@ -65,7 +72,18 @@ Core ◀── Data ◀── Units ──┐
 
 - 반환값과 예외가 없다. **보낸 쪽은 결과를 신경 쓰지 않는다.**
 - `NullSoundOut`(아무것도 안 함)이 기본값이다. 오디오가 없는 씬이나 테스트에서도 다른 파트 코드가 그대로 돈다.
-- BGM 제어는 이 창구에 넣지 않는다. BGM은 오디오가 `SceneFlow`를 보고 스스로 결정한다(§3).
+- BGM 제어는 이 창구에 넣지 않는다. BGM은 오디오가 화면 흐름을 보고 스스로 결정한다(§3).
+
+**`ISoundSettings` — 볼륨·음소거**
+
+| 멤버 | 의미 |
+|---|---|
+| `Muted`, `MasterVolume` | 현재 상태 (UI 표시용) |
+| `SetMuted`, `SetMasterVolume`, `ToggleMute` | 변경 |
+| `event Action Changed` | 상태가 바뀌면 알림 |
+
+- UI는 이 계약만 알고 `AudioListener.volume`을 직접 만지지 않는다. 음소거 상태는 오디오 한 곳에서만 관리한다.
+- 기본값은 `NullSoundSettings`.
 
 ### 2.3 Audio 어셈블리 내부
 
@@ -74,12 +92,12 @@ Core ◀── Data ◀── Units ──┐
 | `SoundLibrary` (ScriptableObject) | cue id → 클립 목록, 볼륨, 피치 범위, 채널, 동시 재생 수, 최소 간격 | 게임 규칙 |
 | `CueResolver` (순수 C#) | id 찾기, 대체 규칙(§4.2), 없는 id는 경고 1회 후 무음 | Unity 재생 |
 | `VoiceLimiter` (순수 C#) | 같은 cue 동시 재생 수·최소 간격 제한 (타격음 폭주 방지) | 클립 |
-| `AudioPlayer` (MonoBehaviour) | `ISoundOut` 구현, AudioSource 풀, 믹서 그룹 연결 | 게임 이벤트 |
+| `AudioPlayer` (MonoBehaviour) | `ISoundOut` 구현, `Settings`(`ISoundSettings`) 제공, AudioSource 풀, 믹서 그룹 연결 | 게임 이벤트 |
 | `MusicDirector` | 화면 흐름에 따른 BGM 선택, 크로스페이드, 일시정지 시 볼륨 낮추기 | 효과음 |
-| `BattleAudioBinder` | 전투 이벤트 구독 → cue 재생 (§3 표). `OnEnable`/`OnDisable`에서 구독·해제 | 클립 |
-| `AudioSettingsStore` | 채널별 볼륨·음소거 저장/불러오기 | 진행 데이터 |
+| `BattleAudioBinder` | 전투 이벤트 구독 → cue 재생 (§3 표). `Initialize`에서 구독, `Dispose`에서 해제 | 클립 |
+| `IAudioSettingsStore` / `PlayerPrefsAudioSettingsStore` | 볼륨·음소거 저장/불러오기. 테스트는 fake로 대체해 `PlayerPrefs` 실저장을 피함 | 진행 데이터 |
 
-> **싱글턴을 쓰지 않는다.** 흔한 `AudioManager.Instance` 방식은 아키텍처 규칙(§11: `FindObjectOfType`·`GameObject.Find`·전역 static 싱글턴 금지, CompositionRoot 예외)에 걸린다. 오디오 구성 요소는 씬에 미리 붙여 둘 수 있지만, **연결은 CompositionRoot가 `Initialize`로 건네주는 방식**만 쓴다.
+> **싱글턴을 쓰지 않는다.** 흔한 `AudioManager.Instance` 방식은 아키텍처 규칙(§11: `FindObjectOfType`·`GameObject.Find`·전역 static 싱글턴 금지, CompositionRoot 예외)에 걸린다. 연결은 **CompositionRoot가 `Initialize`로 건네주는 방식**만 쓴다.
 >
 > 참고: `DEVELOPMENT_GUIDE.md` §2-1은 `FindAnyObjectByType` 자체 탐색을 권하지만, 현재 코드는 아키텍처 문서 §11을 따른다. 이 설계도 아키텍처 문서를 기준으로 한다.
 
@@ -87,7 +105,7 @@ Core ◀── Data ◀── Units ──┐
 
 `Master` 아래 `BGM` / `SFX` / `UI` / `Voice` 4개 그룹. 볼륨 설정은 그룹 단위로 한다.
 
-### 2.5 씬 범위와 수명 (현재 제약)
+### 2.5 씬 범위와 수명
 
 코드 확인 결과 (2026-12-02, `dev` d8ba406 기준):
 
@@ -95,42 +113,81 @@ Core ◀── Data ◀── Units ──┐
 |---|---|
 | 씬은 `Battle.unity`(+ 개인 테스트 씬, 템플릿 씬)뿐. 타이틀·로비 씬은 아직 없음 | 타이틀·로비 BGM을 연결할 곳이 아직 없음 |
 | `CompositionRoot`는 `Battle.unity`에만 있고, 전투마다 새로 만들어짐 | 오디오도 처음에는 전투 씬 수명에 묶임 |
-| `SceneFlow`도 전투 시작 때 새로 만들어지고 곧바로 `Battle`로 맞춰짐 (`Flow.Resume(Battle)`) | `SceneFlow.Changed`로 받을 수 있는 전환은 당장 `Battle → Result`, `Battle → Lobby`(포기) 정도 |
-| 씬 전환(`LoadScene`)·씬 간 유지(`DontDestroyOnLoad`) 코드가 없음 | 화면이 바뀔 때 BGM을 끊지 않고 이어 가는 방법이 아직 정해지지 않음 |
+| `SceneFlow`도 전투 시작 때 새로 만들어지고 곧바로 `Battle`로 맞춰짐 (`Flow.Resume(Battle)`) | 전투 시작 시 `Changed` 이벤트가 없음 → 전투 BGM은 바인더가 직접 시작 |
+| 씬 전환(`LoadScene`)·씬 간 유지(`DontDestroyOnLoad`) 코드가 없음 | 화면이 바뀔 때 BGM을 이어 가는 구조는 나중 |
 
-그래서 두 단계로 나눈다.
+**결정 (§6-8):**
 
-1. **지금 — 전투 씬 범위.** 전투 씬의 `CompositionRoot`가 오디오를 만들고 연결한다. 전투 BGM, 결과 징글, 전투 효과음까지는 이것으로 충분하다.
-2. **타이틀·로비 씬이 생길 때 — 게임 전체 범위.** 오디오는 씬이 바뀌어도 살아 있어야 BGM이 끊기지 않는다. 이건 "게임 전체를 한 번 조립하는 지점(전역 조립 지점)"이 있어야 가능하고, 그 지점을 어떻게 둘지는 아키텍처 담당과 정한다(§6-8). 후보:
-   - (가) 시작 전용 씬(Bootstrap 씬)에 전역 조립기를 두고 씬 전환에도 유지, 각 씬의 CompositionRoot는 거기서 오디오를 건네받음
-   - (나) 전투 씬 CompositionRoot가 오디오를 만들되 씬 간 유지 처리 — 조립 지점이 씬마다 흩어져 규칙과 충돌 가능성이 있어 비추천
+1. **지금 — 전투 씬 범위.** 전투 씬의 `CompositionRoot`가 오디오를 연결한다. 전투 BGM, 결과 징글, 전투 효과음까지 이것으로 진행한다.
+2. **타이틀·로비 씬이 생길 때 — `AppRoot` 하나.** 시작 시 한 번 만들어지고 씬 전환에도 유지되는(`DontDestroyOnLoad`) 전역 조립기 `AppRoot`를 두고, 각 씬의 `CompositionRoot`는 거기서 오디오를 건네받는다.
 
-   오디오 쪽은 어느 안이든 같은 코드로 동작하도록, 오디오 객체가 **누가 만들었는지 모른 채 `Initialize`로 이벤트 출처만 받게** 만든다.
+오디오 쪽은 두 단계 모두 같은 코드로 동작하도록, **누가 만들었는지 모른 채 `Initialize`로 이벤트 출처만 받게** 만든다.
+
+### 2.6 CompositionRoot 조립 방식 (리뷰 권고)
+
+- 오디오는 `AddComponent`로 만들지 않고 **씬에 미리 배치한 `AudioPlayer`(또는 프리팹)를 `[SerializeField]`로 받는다.** AudioSource 풀·믹서·클립은 인스펙터 저작이 필요해서 런타임 생성은 비어 있기 쉽다.
+- `_audio`가 비어 있으면 `NullSoundOut` / `NullSoundSettings`로 동작한다.
+- 바인더는 `GetComponent` 후 없으면 `AddComponent`, `Initialize`로 주입, `OnDestroy`에서 `Dispose`.
+- Units·UI 주입은 기존 `Initialize`에 **선택 인자**(`ISoundOut sound = null`)로 추가해 기존 호출부·테스트를 고치지 않는다.
+
+```csharp
+// CompositionRoot (아키텍처 담당이 #52에서 추가할 예정인 모양)
+[SerializeField] private AudioPlayer _audio;          // Battle 씬에 미리 배치
+public ISoundOut Sound { get; private set; }
+public ISoundSettings SoundSettings { get; private set; }
+
+// Awake — BattleState/Clock/Flow 생성 직후
+Sound = _audio != null ? _audio : NullSoundOut.Instance;
+SoundSettings = _audio != null ? _audio.Settings : NullSoundSettings.Instance;
+_audio?.Initialize(/* 라이브러리·믹서 */);
+
+var binder = GetComponent<BattleAudioBinder>() ?? gameObject.AddComponent<BattleAudioBinder>();
+binder.Initialize(Sound, this /* IBattleEvents */, BattleState, Clock, Flow, Escort, Drafts);
+
+Hud.Initialize(Economy, BattleState, Mana, Sound);
+header.Bind(..., SoundSettings);
+
+// OnDestroy
+binder.Dispose();
+```
 
 ---
 
-## 3. 입력 A — 기존 이벤트 연결표 (다른 파트 작업 없음)
+## 3. 입력 A — 기존 이벤트 연결표
+
+대부분 이미 공개된 이벤트를 구독만 하므로 다른 파트 작업이 없다. **예외는 유닛 사망**(아래 표 마지막 줄)이다.
 
 | 이벤트 (출처) | 조건 | cue / 동작 |
 |---|---|---|
-| 전투 씬 시작 (CompositionRoot 연결 시점) | | BGM `bgm.battle.{stageId}`, 없으면 `bgm.battle` |
+| 바인더 `Initialize` 끝 (전투 씬 시작) | `Flow.Resume(Battle)`은 이벤트가 없음 | BGM `bgm.battle.{stageId}`, 없으면 `bgm.battle`을 **직접 시작** |
 | `SceneFlow.Changed` | → Result | 전투 BGM 정지 (징글은 `Finished`에서) |
-| | → Title / Lobby | BGM `bgm.title` / `bgm.lobby` — **전역 조립 이후** (§2.5) |
-| | → Briefing / Intro | BGM `bgm.story` (또는 유지 — 결정 필요) — **전역 조립 이후** |
-| | → Ending | `bgm.ending` — **전역 조립 이후** |
+| | → Lobby (포기 경로) | BGM 페이드아웃 |
+| | → Title / Lobby | BGM `bgm.title` / `bgm.lobby` — **`AppRoot` 이후** (§2.5) |
+| | → Briefing / Intro | BGM `bgm.story` (또는 유지 — 결정 필요) — **`AppRoot` 이후** |
+| | → Ending | `bgm.ending` — **`AppRoot` 이후** |
 | `BattleState.Finished` | Victory / Defeat | `jingle.victory` / `jingle.defeat` |
-| `BattleState.Abandoned` | | BGM 페이드아웃만 (징글 없음 — 포기는 정산 경로와 분리) |
+| `BattleState.Abandoned` | | BGM 페이드아웃만. 징글 없음. `Abandoned`는 `Finished`를 보내지 않는다 |
 | `BattleState.BaseHpChanged` | 아군 HP 감소 | `base.ally.hit` (최소 간격 제한) |
 | | 아군 HP 30% 이하 첫 진입 | `base.ally.danger` (기준값은 데이터) |
 | | 적 HP 감소 | `base.enemy.hit` |
 | `BattleClock.PauseChanged` | true / false | BGM 볼륨 낮춤 + 효과음 일시정지 / 복원 |
 | `StageEconomy.ActionRejected` | | `ui.reject` (사유 구분은 §6-4 이후) |
+| `StageEconomy.EmitterCraftCompleted` | | `economy.emitter.done` |
 | `StageEconomy.EmittersRecovered` | | `economy.emitter.recovered` |
 | `AbilityRuntime.Used` | | `ability.{abilityId}`, 없으면 `ability.use` |
 | `DraftService.Opened` / `Chosen` | | `draft.open` / `draft.choose` |
 | `EscortSignal.StateChanged` | Ready / Escorting / Rescued / Lost | `escort.ready` / `escort.depart` / `escort.rescued` / `escort.lost` |
 | `EscortLantern.Used` | | `escort.lantern` |
-| `UnitAgent.Died` | 진영·병종별 | `unit.{unitId}.die`, 없으면 `unit.die` (위치 재생) |
+| `IBattleEvents.UnitDied` | 진영·병종별 | `unit.{unitId}.die`, 없으면 `unit.die` (위치 재생) — **아키텍처 작업 필요** (아래) |
+
+**포기 경로 순서:** `TryAbandonBattle` → `BattleState.Abandoned` → `SceneFlow.TryGoTo(Lobby)` → `SceneFlow.Changed(Battle→Lobby)`. `SceneFlow.Changed`는 `TryGoTo`가 성공할 때만 발생한다.
+
+**유닛 사망은 `UnitAgent.Died`를 직접 구독할 수 없다.** `UnitAgent`는 `DefenceGame.Units`에 있고 Audio는 Core만 참조하기 때문이다. 대신:
+
+- `CompositionRoot`가 Core의 `IBattleEvents`를 구현해 `BattleState` 이벤트와 `BattleController`의 사망 알림을 전달하고, 바인더는 `IBattleEvents`만 받는다.
+- `IBattleEvents.UnitDied`는 위치가 있는 형태로 바꾼다(예: 유닛 id + 진영 + `worldX`). 지금 구현체가 없어 바꿔도 안전하다.
+- 이 작업은 아키텍처 담당 영역이다(#52). 그 전까지 사망음은 무음으로 넘어간다.
+- (대안: Bootstrap에 얇은 브리지를 두는 방식은 Audio가 Units를 모르는 장점이 사라져 쓰지 않는다.)
 
 > 배속(2배속)일 때 효과음 피치는 바꾸지 않는다. 일시정지만 반영한다.
 
@@ -163,60 +220,60 @@ Core ◀── Data ◀── Units ──┐
 
 ### 4.3 상수
 
-호출하는 쪽은 문자열을 직접 쓰지 않고 `SoundCues` 상수를 쓴다(매직 문자열 금지 규칙). 병종별 이름은 `SoundCues.Unit(unitId, "attack")` 같은 조립 함수로 만든다.
+호출하는 쪽은 문자열을 직접 쓰지 않고 `SoundCues` 상수를 쓴다(매직 문자열 금지 규칙). 병종별 이름은 `SoundCues.Unit(unitId, "attack")`, 스킬은 `SoundCues.Ability(abilityId)`, 음성은 `SoundCues.Voice(sceneId, index)`로 만든다.
 
 ---
 
 ## 5. 입력 B — 다른 파트에 요청할 신호 위치
 
-계약 추가 없이 **각 담당 코드에서 `ISoundOut` 호출 한 줄**이면 된다.
+계약 추가 없이 **각 담당 코드에서 `ISoundOut` 호출 한 줄**이면 된다. 주입 경로는 §2.6.
 
 | cue | 보낼 곳 (예상) | 담당 |
 |---|---|---|
 | `unit.deploy` / `unit.{id}.deploy` | `BattleController.TryDeploy` 성공 직후 | Units |
 | `unit.attack`, `unit.hit` | `IAttackBehavior.TryAttack`에서 실제 피해가 들어갈 때 (`PlayAt`) | Units |
 | `wave.start`, `wave.boss` | `WaveDirector` 스폰 시점, `IsBoss` 유닛 첫 등장 | Units |
-| `economy.emitter.craft` / `done` | 제작 시작 / 완료 | Core·UI (§6-5) |
+| `economy.emitter.craft` | 제작 시작 | UI |
 | `ui.click`, `ui.back`, `ui.tab` | 버튼 클릭, `BackRouter` 처리, 로비 탭 전환 | UI |
+
+UI 담당에게: `BattleHeaderView`의 스피커 버튼(83~113행)이 `AudioListener.volume`을 직접 바꾸는 부분을 `BattleHeaderView.Bind(..., ISoundSettings)`로 받아 교체.
 
 ---
 
-## 6. 아키텍처 담당에게 요청할 것
+## 6. 아키텍처 요청과 결정 (PR #51 리뷰)
 
-| # | 요청 | 이유 | 크기 |
+| # | 요청 | 결정 | 비고 |
 |---|---|---|---|
-| 6-1 | `Core/Audio/`에 `ISoundOut`, `NullSoundOut`, `SoundCues` 추가 허용 + 이 폴더는 오디오 담당이 관리 | Units/UI가 소리를 보낼 공통 창구 | 작음 |
-| 6-2 | `DefenceGame.Audio` 어셈블리 신설, Bootstrap이 참조, 전투 씬 `CompositionRoot`에서 생성·주입 | 조립은 CompositionRoot 한 곳 규칙 (싱글턴 금지) | 작음 |
-| 6-3 | Units/UI에 `ISoundOut`을 받는 경로 (생성자 또는 `Initialize` 인자, 기본값 `NullSoundOut`) | 입력 B 연결 | 중간 |
-| 6-4 | `StageEconomy.ActionRejected`에 사유 코드(enum) 추가 (기존 문자열은 유지하는 추가형) | 한국어 문장으로 소리를 구분하면 문구 변경 시 깨짐 | 작음 |
-| 6-5 | 출력기 제작 완료 이벤트 | 완료음 시점이 없음 | 작음 |
-| 6-6 | `StorySlide`에 음성 id(선택 필드) — **나중** | 대사 음성. 지금은 `voice.{sceneId}.{index}` 규칙으로 대체 가능 | 작음 |
-| 6-7 | 볼륨 설정 저장 위치 확인: `ProgressData`가 아니라 기기 설정(`PlayerPrefs`)으로 두는 안 | 볼륨은 진행 데이터가 아니라 기기 설정이고, 스키마 변경(#24)을 피함 | 결정만 |
-| 6-8 | 타이틀·로비 씬이 생길 때 **전역 조립 지점**(씬 전환에도 유지되는 조립기)을 어떻게 둘지 함께 결정 (§2.5) | 화면 전환에도 BGM이 끊기지 않으려면 오디오가 씬보다 오래 살아야 함 | 결정 필요 |
-
-UI 담당에게:
-- `BattleHeaderView`의 스피커 버튼이 `AudioListener.volume`을 직접 바꾸는 부분을 오디오 API 호출로 교체 요청. 그렇지 않으면 음소거 상태가 두 군데에서 관리된다.
+| 6-1 | `Core/Audio/`에 소리 계약 추가 | **승인, 반영됨** (PR #53) | `ISoundSettings`·`NullSoundSettings`도 함께 추가 |
+| 6-2 | `DefenceGame.Audio` 신설, Bootstrap이 참조, CompositionRoot에서 주입 | **승인** | Audio 참조는 **Core만**. 주입 지점은 아키텍처 담당이 #52에서 |
+| 6-3 | Units/UI에 `ISoundOut`·`ISoundSettings` 주입 경로 | **승인** | `Initialize(..., ISoundOut sound = null)` 선택 인자. 헤더는 `Bind(..., ISoundSettings)` |
+| 6-4 | `ActionRejected` 사유 enum (문자열 유지 + 추가) | **승인, 별도 PR** | UI 담당과 함께 (#52) |
+| 6-5 | 출력기 제작 완료 이벤트 | **승인, 반영됨** | `StageEconomy.EmitterCraftCompleted` |
+| 6-6 | `StorySlide` 음성 id | **보류(나중)** | 선택 필드라 추가 비용 없음 |
+| 6-7 | 볼륨 저장 위치 | **승인** | `PlayerPrefs`, `ProgressData`에 넣지 않음. `IAudioSettingsStore`로 감쌈 |
+| 6-8 | 전역 조립 지점 | **(가) 채택, 시점은 나중** | 타이틀/로비 씬 생길 때 `AppRoot`(DontDestroyOnLoad) 하나 |
+| 추가 | 유닛 사망 신호 | 아키텍처 작업 필요 | `CompositionRoot`가 `IBattleEvents` 구현, `UnitDied`에 위치 추가 (§3) |
 
 ---
 
 ## 7. 단계
 
-| 단계 | 내용 | 합의 필요 |
+| 단계 | 내용 | 선행 조건 |
 |---|---|---|
-| P0 | `ISoundOut`·`NullSoundOut`·`SoundCues`, Audio 어셈블리 골격, `CueResolver`·`VoiceLimiter` + EditMode 테스트 | 6-1, 6-2 |
-| P1 | 믹서, `SoundLibrary`, `MusicDirector`: **전투 BGM·결과 징글** (임시 음원) | — |
-| P2 | `BattleAudioBinder`: §3 이벤트 연결, 일시정지 처리 | — |
-| P3 | 설정: 볼륨·음소거 저장, 헤더 음소거 버튼 교체 | 6-7, UI 담당 |
-| P4 | 입력 B: 다른 파트 호출 지점 연결 | 6-3, 각 담당 |
-| P5 | 전역 범위: 타이틀·로비 BGM, 화면 전환 시 BGM 유지·크로스페이드 | 6-8 (타이틀·로비 씬 생긴 뒤) |
+| P0 | Audio 어셈블리 골격(Core만 참조), `CueResolver`·`VoiceLimiter` + EditMode 테스트 | 없음 (Core 계약 반영됨) |
+| P1 | 믹서, `SoundLibrary`, `AudioPlayer`, `MusicDirector`: **전투 BGM·결과 징글** (임시 음원) | — |
+| P2 | `BattleAudioBinder`: §3 이벤트 연결, 일시정지 처리 | CompositionRoot 주입 지점 (#52) |
+| P3 | 설정: `IAudioSettingsStore`, 헤더 음소거 버튼 교체 | UI 담당 |
+| P4 | 입력 B: 다른 파트 호출 지점 연결, 유닛 사망음 | 6-3, `IBattleEvents` 구현 (#52), 각 담당 |
+| P5 | 전역 범위: 타이틀·로비 BGM, 화면 전환 시 BGM 유지·크로스페이드 | `AppRoot` (타이틀·로비 씬 생긴 뒤) |
 | P6 | 음성(스토리 대사) | 6-6 |
 
 음원이 없어도 P0~P2는 진행 가능하다. 없는 cue는 무음으로 넘어간다. P0~P4는 전투 씬 범위에서 끝나고, P5부터 씬 구조가 필요하다.
 
 ## 8. 테스트
 
-- **EditMode:** 대체 규칙(`unit.archer.attack` → `unit.attack` → 무음), 동시 재생·최소 간격 제한, 화면 흐름 → BGM 선택, 없는 cue 경고 1회
-- **PlayMode:** CompositionRoot 조립 후 `NullSoundOut`이 아닌 구현이 주입되는지, 전투 종료 시 징글 1회, 오디오 없는 씬에서도 오류 없음
+- **EditMode:** 대체 규칙(`unit.archer.attack` → `unit.attack` → 무음), 동시 재생·최소 간격 제한, 화면 흐름 → BGM 선택, 없는 cue 경고 1회, 설정 저장은 `IAudioSettingsStore` fake로 (`PlayerPrefs` 실저장 없음)
+- **PlayMode:** CompositionRoot 조립 후 `NullSoundOut`이 아닌 구현이 주입되는지, 전투 시작 시 BGM 시작, 전투 종료 시 징글 1회, 포기 시 징글 없음, 오디오 없는 씬에서도 오류 없음
 
 ## 9. 정해야 할 것
 
@@ -225,4 +282,3 @@ UI 담당에게:
 3. 기지 위험 경고 기준 (예: HP 30%) — 데이터로 두고 기본값만 정함
 4. 화면 밖 소리 처리: 작게 재생 vs 생략
 5. 음성(보이스)을 실제로 넣을지, 넣는다면 어느 단계부터
-6. 전역 조립 지점 방식 (§2.5 (가)/(나)) — 아키텍처 담당과 함께
