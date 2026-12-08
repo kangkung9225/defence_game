@@ -483,7 +483,6 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b87a699bde3e48bc9a6120846f897e96, type: 2}
   - {fileID: 11400000, guid: 8e4cd6bb7e44462b982e9c2afaea0101, type: 2}
   _enemyDefinitions:
-  - {fileID: 11400000, guid: b8d84c69f8c737a41b0c7db7f8398d60, type: 2}
   - {fileID: 11400000, guid: 485da56f295b480f9e0d9981b65b8656, type: 2}
   - {fileID: 11400000, guid: 1423a121a08844118e4abc110f1d902b, type: 2}
   - {fileID: 11400000, guid: 668099e2077a46d7a6c31cecc81e7b87, type: 2}
