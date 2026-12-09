@@ -295,7 +295,7 @@ namespace DefenceGame.Bootstrap
 
         /// <summary>
         /// 오디오 조립. 씬에 <see cref="AudioPlayer"/>가 없으면 조용히 넘어간다(#52).
-        /// 유닛 사망음은 <see cref="IBattleEvents.UnitDied"/> 구현(#67) 후 오디오 담당 바인더에서 연결한다.
+        /// 유닛 사망음은 <see cref="IBattleEvents.UnitDied"/>(#67)를 바인더에 넘겨 연결한다(#88).
         /// </summary>
         private void SetupAudio()
         {
@@ -329,7 +329,8 @@ namespace DefenceGame.Bootstrap
                 EscortRunner?.Lantern,
                 Abilities,
                 _stageDefinition != null ? _stageDefinition.StageId : null,
-                _audioPlayer.AllyDangerHpRatio);
+                _audioPlayer.AllyDangerHpRatio,
+                this);
         }
 
         private void OnDestroy()
