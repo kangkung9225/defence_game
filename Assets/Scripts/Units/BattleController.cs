@@ -27,6 +27,7 @@ namespace DefenceGame.Units
         private float _enemyStopX;
         private StatModifiers _modifiers = StatModifiers.Identity;
         private BattleLayout _layout = BattleLayout.Default;
+        private int _defenseFormationSlot;
 
         public BattleState State => _battleState;
         public IReadOnlyList<UnitAgent> Agents => _agents;
@@ -141,7 +142,7 @@ namespace DefenceGame.Units
                 transform,
                 _clock);
 
-            agent.FollowOrders(_battleState, _layout.AllyDefenseX(spec.Range));
+            agent.FollowOrders(_battleState, _layout.AllyDefenseX(spec.Range, _defenseFormationSlot++));
             _agents.Add(agent);
             agent.Died += HandleAgentDied;
         }
