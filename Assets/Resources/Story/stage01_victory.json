@@ -1,0 +1,23 @@
+{
+  "id": "stage01_victory",
+  "slides": [
+    {
+      "speaker": "",
+      "text": "[임시 시연용] 증기 정찰 요새가 무너지며 국경 초소의 봉쇄가 풀렸다.",
+      "portrait": "",
+      "background": "Stage01"
+    },
+    {
+      "speaker": "이리스",
+      "text": "부서진 태엽병 잔해에서 교단 문양이 찍힌 부품이 나왔어요… 단순한 국경 충돌이 아니네요.",
+      "portrait": "iris",
+      "background": "Stage01"
+    },
+    {
+      "speaker": "이리스",
+      "text": "단서를 확보했으니 성소로 돌아가 다음 전선 출격을 준비하겠습니다.",
+      "portrait": "iris",
+      "background": "Stage01"
+    }
+  ]
+}

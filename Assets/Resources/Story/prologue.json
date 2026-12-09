@@ -1,0 +1,23 @@
+{
+  "id": "prologue_01",
+  "slides": [
+    {
+      "speaker": "",
+      "text": "[임시 시연용] 국경 철교가 예고 없이 봉쇄된 그날 밤, 황금빛 들판 너머로 증기 제국의 행군 소리가 들려왔다.",
+      "portrait": "",
+      "background": "Stage01"
+    },
+    {
+      "speaker": "이리스",
+      "text": "광휘 성소의 결계가 흔들리고 있어요. 피란민 수레가 무사히 빠져나갈 때까지 전선을 지켜야 합니다.",
+      "portrait": "iris",
+      "background": "Stage01"
+    },
+    {
+      "speaker": "이리스",
+      "text": "먼저 황금빛 국경으로 출격해 적 정찰대의 진격을 막아내죠.",
+      "portrait": "iris",
+      "background": "Stage01"
+    }
+  ]
+}
