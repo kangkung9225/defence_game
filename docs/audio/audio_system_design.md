@@ -163,7 +163,8 @@ binder.Dispose();
 | `SceneFlow.Changed` | → Result | 전투 BGM 정지 (징글은 `Finished`에서) |
 | | → Lobby (포기 경로) | BGM 페이드아웃 |
 | | → Title / Lobby | BGM `bgm.title` / `bgm.lobby` — **`AppRoot` 이후** (§2.5) |
-| | → Briefing / Intro | BGM `bgm.story` (또는 유지 — 결정 필요) — **`AppRoot` 이후** |
+| | → Victory (승리 VN, #77) | BGM `bgm.story.victory`, 없으면 `bgm.story`. 징글은 `Finished`에서 이미 재생됨 — **#77 런타임 연결 후** |
+| | → Briefing / Intro | BGM `bgm.story.{briefing\|intro}`, 없으면 `bgm.story` (§9-1 결정) — **`AppRoot` 이후** |
 | | → Ending | `bgm.ending` — **`AppRoot` 이후** |
 | `BattleState.Finished` | Victory / Defeat | `jingle.victory` / `jingle.defeat` |
 | `BattleState.Abandoned` | | BGM 페이드아웃만. 징글 없음. `Abandoned`는 `Finished`를 보내지 않는다 |
@@ -277,8 +278,8 @@ UI 담당에게: `BattleHeaderView`의 스피커 버튼(83~113행)이 `AudioList
 
 ## 9. 정해야 할 것
 
-1. Briefing·Intro(스토리) 화면에서 BGM을 바꿀지 유지할지
+1. ~~Briefing·Intro(스토리) 화면에서 BGM을 바꿀지 유지할지~~ → **결정 (2026-12-09): 스토리 화면은 `bgm.story`로 바꾼다.** 승리 VN(`Victory`)도 포함한다. 처음엔 곡 하나(`bgm.story`)로 시작하고, 장면별 곡이 필요하면 `bgm.story.{장면}`(`victory`·`briefing`·`intro`)을 추가한다. 코드는 장면별 이름을 먼저 찾고 없으면 `bgm.story`를 쓰므로, 곡을 추가할 때 코드 수정이 없다.
 2. 스테이지별 전투 BGM을 둘지, 하나로 갈지
-3. 기지 위험 경고 기준 (예: HP 30%) — 데이터로 두고 기본값만 정함
+3. ~~기지 위험 경고 기준 (예: HP 30%)~~ → **결정: 30%.** `SoundLibrary`의 `_allyDangerHpRatio = 0.3`으로 적용됨.
 4. 화면 밖 소리 처리: 작게 재생 vs 생략
 5. 음성(보이스)을 실제로 넣을지, 넣는다면 어느 단계부터
