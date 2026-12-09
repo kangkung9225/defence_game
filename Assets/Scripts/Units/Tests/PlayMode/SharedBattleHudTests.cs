@@ -18,11 +18,46 @@ namespace DefenceGame.Tests.PlayMode
     {
         private GameObject _host;
 
+        [UnitySetUp]
+        public IEnumerator SetUpEntryOverride()
+        {
+            CompositionRoot.SkipTitleOnBootForTests = true;
+            yield return null;
+        }
+
         [UnityTearDown]
         public IEnumerator Cleanup()
         {
-            Object.Destroy(_host);
+            CompositionRoot.ForceTitleOnBootForTests = false;
+            CompositionRoot.SkipTitleOnBootForTests = false;
+            if (_host != null) Object.Destroy(_host);
             yield return null;
+        }
+
+        [Test]
+        public void Boot_WhenTitleFirstEnabled_StartsOnTitleAndNavigatesToLobby()
+        {
+            CompositionRoot.SkipTitleOnBootForTests = false;
+            CompositionRoot.ForceTitleOnBootForTests = true;
+            _host = new GameObject("Title first boot test");
+            _host.SetActive(false);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/BattleHud.prefab");
+            var hud = Object.Instantiate(prefab, _host.transform);
+            var root = _host.AddComponent<CompositionRoot>();
+            _host.SetActive(true);
+
+            var title = hud.GetComponentInChildren<TitleView>(true);
+            var lobby = hud.GetComponentInChildren<LobbyView>(true);
+            Assert.That(root.Flow.Current, Is.EqualTo(SceneFlowStep.Title));
+            Assert.That(root.Clock.IsPaused, Is.True);
+            Assert.That(title.IsShown, Is.True);
+            Assert.That(lobby.IsShown, Is.False);
+
+            title.transform.Find(TitleView.PanelName + "/" + TitleView.GuestStartName).GetComponent<Button>().onClick.Invoke();
+
+            Assert.That(root.Flow.Current, Is.EqualTo(SceneFlowStep.Lobby));
+            Assert.That(title.IsShown, Is.False);
+            Assert.That(lobby.IsShown, Is.True);
         }
 
         [TestCase(true)]
