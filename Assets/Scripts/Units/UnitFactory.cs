@@ -18,6 +18,41 @@ namespace DefenceGame.Units
             new Dictionary<GameObject, Stack<UnitView>>();
 
         private Transform _poolRoot;
+        private BattleState _projectileBattle;
+        private IClock _projectileClock;
+        private ProjectileSystem _projectiles;
+        private ProjectileAttackBehavior _projectileAttack;
+
+        internal void ConfigureProjectileCombat(BattleState battle, IBattlefield battlefield, IClock clock)
+        {
+            if (battle == null || battlefield == null)
+            {
+                return;
+            }
+
+            // 아군 컨트롤러와 적 스포너가 같은 전투의 팩토리를 초기화한다.
+            if (ReferenceEquals(_projectileBattle, battle))
+            {
+                _projectileClock ??= clock;
+                return;
+            }
+
+            _projectiles?.Dispose();
+            _projectileBattle = battle;
+            _projectileClock = clock;
+            _projectiles = new ProjectileSystem(battle, battlefield);
+            _projectileAttack = new ProjectileAttackBehavior(_projectiles);
+        }
+
+        private void LateUpdate()
+        {
+            _projectiles?.Tick(_projectileClock?.DeltaTime ?? Time.deltaTime);
+        }
+
+        private void OnDestroy()
+        {
+            _projectiles?.Dispose();
+        }
 
         public UnitAgent Spawn(
             UnitDefinition definition,
@@ -59,6 +94,11 @@ namespace DefenceGame.Units
             if (agent == null)
             {
                 agent = view.gameObject.AddComponent<UnitAgent>();
+            }
+
+            if (behavior == null && ProjectileAttackBehavior.Supports(spec))
+            {
+                behavior = _projectileAttack;
             }
 
             agent.SourcePrefab = prefab;
