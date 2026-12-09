@@ -46,7 +46,11 @@ namespace DefenceGame.Data
                 : null;
         }
 
-        /// <summary>병종별 화면 크기 배율. 웹 v21 전장의 비율(보스는 크게, 유충은 작게)에 맞춘다.</summary>
+        /// <summary>
+        /// 병종별 표시 전용(Visual-only) 스프라이트 스케일 배율.
+        /// 웹 v21 전장의 화면 비율(보스는 크게, 유충은 작게)에 맞추는 시각 튜닝 값이며,
+        /// 히트박스·사거리·전투 밸런스 스탯과는 무관하다(밸런스 수치는 <see cref="UnitDefinition"/> ScriptableObject 소유).
+        /// </summary>
         public static float BattleScale(string unitId)
         {
             switch (unitId)

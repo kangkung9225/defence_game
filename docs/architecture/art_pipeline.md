@@ -31,6 +31,8 @@
 
 아트가 없으면 `null`을 돌려주고 화면은 기존 스프라이트를 유지한다. **아트 누락이 게임을 멈추지 않는다.**
 
+- `GameArt.BattleScale(unitId)`는 웹 v21 전장 비율에 맞추는 **표시 전용(Visual-only) 스프라이트 스케일 배율**이다. 히트박스·사거리·밸런스 스탯에는 영향을 주지 않으며, 전투 수치는 `UnitDefinition` ScriptableObject가 소유한다.
+
 ## 4. 병종 데이터
 
 - `Assets/Data/Units/`에 병종별 `UnitDefinition`을 둔다.
@@ -39,7 +41,8 @@
 - 수치는 웹 `engine.js`의 `ALLY_UNITS`·`ENEMY_UNITS`에서 옮겼다(HP·공격·사거리·공격 간격·이동·넉백·방벽·재생·마나/포인트 보상).
 - `Battle.unity`의 `CompositionRoot._definitions`(아군)·`_enemyDefinitions`(적)에 등록해야 스폰된다.
 
-## 5. 스테이지 웨이브
+## 5. 스테이지 · 난이도 · 웨이브 및 `BattleLaunch` 수명
 
-- `Assets/Data/GoldenBorderWaves.asset`(Stage 01)이 `WaveTable` 계약대로 시각·유닛·수를 나열한다: 3초 태엽병 2 → 11초 태엽병 2+방패병 → 23초 태엽병 2+소총병 → 36초 태엽병 3+방패병 → 52초 태엽병 2+방패병+소총병, 주기 6.4초, 정예 [방패병·소총병].
-- 스테이지 2~5용 웨이브 테이블은 아직 없다(다음 단계).
+- `Assets/Data/GoldenBorderWaves.asset`(Stage 01)이 `WaveTable` 계약대로 시각·유닛·수를 나열한다: `2초`·`2.3초` 태엽병 각 1기(초반 테스트 호환) → `11초` 태엽병 2+방패병 1 → `23초` 태엽병 2+소총병 1 → `36초` 태엽병 3+방패병 1 → `52초` 태엽병 2+방패병 1+소총병 1, 주기 `6.4초`, 정예 `[shield, rifle]`.
+- 스테이지 2~5 웨이브(`Assets/Data/Waves/Stage02Waves`~`Stage05Waves.asset`), 스테이지 설정(`Assets/Resources/Data/Stages/Stage01~05.asset`), 난이도(`Assets/Resources/Data/Difficulties/{normal,hard,nightmare}.asset`)를 함께 포함한다.
+- `BattleLaunch`: 로비 출격 시 `BattleLaunch.Select(stageId, difficultyId)`로 설정하고 `CompositionRoot.Awake`의 `ApplyLaunchSelection()`이 씬 직렬화 기본값보다 우선 적용한다. 재도전(`Result → Battle`) 동안은 유지하며, 로비 복귀(`SceneFlowStep.Lobby` 전환) 시 `BattleLaunch.Clear()`로 초기화한다.

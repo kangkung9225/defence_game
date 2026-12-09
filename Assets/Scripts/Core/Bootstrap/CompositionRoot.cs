@@ -148,6 +148,7 @@ namespace DefenceGame.Bootstrap
             Flow = new SceneFlow();
             // 전투 씬은 로비/브리핑 없이 직접 로드될 수 있으므로 흐름을 Battle로 맞춘다.
             Flow.Resume(SceneFlowStep.Battle);
+            Flow.Changed += HandleFlowChanged;
 
             BattleState.Finished += HandleBattleFinished;
             BattleState.Abandoned += RecordBattle;
@@ -309,6 +310,19 @@ namespace DefenceGame.Bootstrap
             if (Controller != null)
             {
                 Controller.UnitDied -= HandleUnitDied;
+            }
+
+            if (Flow != null)
+            {
+                Flow.Changed -= HandleFlowChanged;
+            }
+        }
+
+        private void HandleFlowChanged(SceneFlowStep _, SceneFlowStep next)
+        {
+            if (next == SceneFlowStep.Lobby)
+            {
+                BattleLaunch.Clear();
             }
         }
 
