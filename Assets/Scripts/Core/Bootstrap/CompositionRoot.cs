@@ -62,9 +62,23 @@ namespace DefenceGame.Bootstrap
         public ProgressData Progress { get; private set; }
         public BattleLayout Layout { get; private set; }
         public BattleCameraController CameraController { get; private set; }
-        /// <summary>화면 흐름 계약. 전투 씬은 항상 Battle에서 시작하고, 종료·포기 때 전환한다.</summary>
+        /// <summary>화면 흐름 계약. 앱 첫 실행 시 Title에서 시작하고 출격·재도전 때는 Battle에서 시작한다.</summary>
         public SceneFlow Flow { get; private set; }
         public BattleClock Clock => _clockBehaviour != null ? _clockBehaviour.Clock : null;
+
+        public static bool SkipTitleOnBootForTests { get; set; }
+        public static bool ForceTitleOnBootForTests { get; set; }
+        private static bool _enteredBattleInSession;
+
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetEntrySession()
+        {
+            _enteredBattleInSession = false;
+            SkipTitleOnBootForTests = false;
+            ForceTitleOnBootForTests = false;
+        }
+
+        public static void MarkBattleEnteredInSession() => _enteredBattleInSession = true;
 
         public event Action<BattleSide, int> BaseHpChanged;
         public event Action<string, BattleSide, float> UnitDied;
@@ -147,9 +161,18 @@ namespace DefenceGame.Bootstrap
             if (MainMenuCatalog.IsSkillUnlocked(Progress, MainMenuCatalog.SkillBlastId))
                 RegisterSanctuaryBlast();
 
+            bool startInTitle = ForceTitleOnBootForTests || (!_enteredBattleInSession && !SkipTitleOnBootForTests && !Application.isBatchMode);
             Flow = new SceneFlow();
-            // 전투 씬은 로비/브리핑 없이 직접 로드될 수 있으므로 흐름을 Battle로 맞춘다.
-            Flow.Resume(SceneFlowStep.Battle);
+            if (startInTitle)
+            {
+                Clock.Pause();
+                Flow.Resume(SceneFlowStep.Title);
+            }
+            else
+            {
+                // 출격·재도전·테스트 경로는 바로 Battle에서 시작한다.
+                Flow.Resume(SceneFlowStep.Battle);
+            }
 
             BattleState.Finished += HandleBattleFinished;
             BattleState.Abandoned += RecordBattle;
@@ -290,6 +313,7 @@ namespace DefenceGame.Bootstrap
                 _navigation = BattlePauseNavigation.Attach(header, BattleState, Clock, Flow, Progress,
                     _stageDefinition != null ? _stageDefinition.StageId : "1",
                     difficulty != null ? difficulty.Id : "normal", ProgressStore);
+                _navigation.BattleReloadRequested += MarkBattleEnteredInSession;
             }
         }
 
@@ -355,6 +379,11 @@ namespace DefenceGame.Bootstrap
             if (Controller != null)
             {
                 Controller.UnitDied -= HandleUnitDied;
+            }
+
+            if (_navigation != null)
+            {
+                _navigation.BattleReloadRequested -= MarkBattleEnteredInSession;
             }
         }
 
