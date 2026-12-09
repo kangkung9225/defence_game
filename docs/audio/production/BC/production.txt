@@ -1,0 +1,16 @@
+GPT-6.2; Python, NumPy, SciPy, SoundFile, FFmpeg. Original procedural synthesis; no external samples. Project sound brief used as instructions. See generate.py for per-file synthesis parameters. Title/story circular arrangement; ending fades out. Listening and engine loop tests not performed.
+economy.emitter.craft.wav: 0.500s, 44100Hz, 1ch, PCM_16, peak -1.72dBFS
+ui.back.wav: 0.100s, 44100Hz, 1ch, PCM_16, peak -1.72dBFS
+ui.tab.wav: 0.100s, 44100Hz, 1ch, PCM_16, peak -1.72dBFS
+unit.attack_01.wav: 0.235s, 44100Hz, 1ch, PCM_16, peak -1.72dBFS
+unit.attack_02.wav: 0.250s, 44100Hz, 1ch, PCM_16, peak -1.72dBFS
+unit.attack_03.wav: 0.265s, 44100Hz, 1ch, PCM_16, peak -1.72dBFS
+unit.die_01.wav: 0.515s, 44100Hz, 1ch, PCM_16, peak -1.72dBFS
+unit.die_02.wav: 0.550s, 44100Hz, 1ch, PCM_16, peak -1.72dBFS
+unit.hit_01.wav: 0.192s, 44100Hz, 1ch, PCM_16, peak -1.72dBFS
+unit.hit_02.wav: 0.204s, 44100Hz, 1ch, PCM_16, peak -1.72dBFS
+unit.hit_03.wav: 0.216s, 44100Hz, 1ch, PCM_16, peak -1.72dBFS
+wave.start.wav: 1.500s, 44100Hz, 1ch, PCM_16, peak -1.72dBFS
+bgm.ending.ogg: 114.286s, 44100Hz, 2ch, VORBIS, peak -2.82dBFS
+bgm.story.ogg: 106.667s, 44100Hz, 2ch, VORBIS, peak -2.71dBFS
+bgm.title.ogg: 120.000s, 44100Hz, 2ch, VORBIS, peak -2.71dBFS

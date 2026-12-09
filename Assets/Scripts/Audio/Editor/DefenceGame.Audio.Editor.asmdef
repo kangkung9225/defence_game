@@ -1,0 +1,19 @@
+{
+    "name": "DefenceGame.Audio.Editor",
+    "rootNamespace": "DefenceGame.Audio.Editor",
+    "references": [
+        "DefenceGame.Core",
+        "DefenceGame.Audio"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [],
+    "noEngineReferences": false
+}
