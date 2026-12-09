@@ -5,7 +5,8 @@
         "DefenceGame.Core",
         "DefenceGame.Data",
         "DefenceGame.Units",
-        "DefenceGame.UI"
+        "DefenceGame.UI",
+        "DefenceGame.Audio"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DefenceGame.Audio;
 using DefenceGame.Core;
 using DefenceGame.Core.Economy;
 using DefenceGame.Data;
@@ -22,12 +23,15 @@ namespace DefenceGame.Bootstrap
         [SerializeField] private StageDefinition _stageDefinition;
         [SerializeField] private DifficultyDefinition _difficulty;
         [SerializeField] private ModDefinition[] _draftPool;
+        [SerializeField] private AudioPlayer _audioPlayer;
 
         [SerializeField] private SanctuaryBlastDefinition _blastDefinition;
         private HeroManifest _manifest;
         private HeroManifestView _manifestView;
         private SanctuaryBlast _blast;
         private SanctuaryBlastView _blastView;
+        private BattleAudioBinder _audioBinder;
+        private ISoundSettings _soundSettings;
 
 #if UNITY_EDITOR
         // Scene integration tests supply a temporary store before Awake runs.
@@ -226,6 +230,7 @@ namespace DefenceGame.Bootstrap
             }
 
             CreateDrafts();
+            SetupAudio();
 
             Hud = GetComponentInChildren<BattleHudView>();
             if (Hud == null)
@@ -281,11 +286,51 @@ namespace DefenceGame.Bootstrap
                 header.Bind(BattleState, Clock, EscortRunner, Layout, mainCamera, Battlefield,
                     _stageDefinition != null ? _stageDefinition.DisplayName : "전투",
                     difficulty != null ? difficulty.DisplayName : "일반",
-                    ratio => CameraController?.SetMapFocus(ratio), () => CameraController?.FollowFront(), new ListenerSoundSettings());
+                    ratio => CameraController?.SetMapFocus(ratio), () => CameraController?.FollowFront(), _soundSettings);
                 _navigation = BattlePauseNavigation.Attach(header, BattleState, Clock, Flow, Progress,
                     _stageDefinition != null ? _stageDefinition.StageId : "1",
                     difficulty != null ? difficulty.Id : "normal", ProgressStore);
             }
+        }
+
+        /// <summary>
+        /// 오디오 조립. 씬에 <see cref="AudioPlayer"/>가 없으면 조용히 넘어간다(#52).
+        /// 유닛 사망음은 <see cref="IBattleEvents.UnitDied"/>(#67)를 바인더에 넘겨 연결한다(#88).
+        /// </summary>
+        private void SetupAudio()
+        {
+            _soundSettings = new ListenerSoundSettings();
+
+            if (_audioPlayer == null)
+            {
+                _audioPlayer = GetComponentInChildren<AudioPlayer>();
+            }
+
+            if (_audioPlayer == null)
+            {
+                return;
+            }
+
+            _audioPlayer.Initialize();
+            if (!_audioPlayer.IsInitialized)
+            {
+                return;
+            }
+
+            _soundSettings = _audioPlayer.Settings;
+            _audioBinder = new BattleAudioBinder(
+                _audioPlayer,
+                BattleState,
+                Clock,
+                Flow,
+                Economy,
+                Drafts,
+                Escort,
+                EscortRunner?.Lantern,
+                Abilities,
+                _stageDefinition != null ? _stageDefinition.StageId : null,
+                _audioPlayer.AllyDangerHpRatio,
+                this);
         }
 
         private void OnDestroy()
@@ -294,6 +339,9 @@ namespace DefenceGame.Bootstrap
             {
                 DeployBar.DeployRequested -= HandleDeployRequested;
             }
+
+            _audioBinder?.Dispose();
+            _audioBinder = null;
 
             if (BattleState != null)
             {

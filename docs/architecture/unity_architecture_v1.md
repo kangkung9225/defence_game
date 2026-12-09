@@ -732,7 +732,7 @@ unity build "<project>" --target Android `
 | 오디오 신호 | 계약 완료 / 구현·연결 미착수 | `Core/Audio/`, `StageEconomy.EmitterCraftCompleted` |
 | 콘텐츠 수치·에셋 | 미착수 | 기획/구현 담당 |
 
-검증(2026-12-06, dev 1120a15): EditMode **232/232**, PlayMode **153/153**, 컴파일 에러 0. (APK 빌드 확인은 최신 커밋 기준으로 다시 필요)
+검증(2026-12-09, dev d5700dc): EditMode **332/332**, PlayMode **153/153**, 컴파일 에러 0. (APK 빌드 확인은 최신 커밋 기준으로 다시 필요)
 
 ---
 
@@ -800,8 +800,9 @@ unity build "<project>" --target Android `
 - [x] 뒤로 가기 라우터 계약 (`BackRouter`, 입력 연결은 UI)
 - [x] 호위 v2 계약 (포위·등불·전공 보너스, 표시·판정은 후속)
 - [x] 오디오 신호 계약 (`ISoundOut`/`NullSoundOut`/`SoundCues`/`ISoundSettings`, 제작 완료 이벤트)
-- [x] 전투 이벤트 노출 (`IBattleEvents`, 유닛 사망 id/진영/X)
-- [ ] 오디오 구현·CompositionRoot 주입 (#52)
+- [x] 전투 이벤트 노출 (`IBattleEvents`, 유닛 사망 id/진영/X — 아군 경로, 적군은 후속)
+- [x] 오디오 CompositionRoot 주입 (`BattleAudioBinder` 생성·해제, `AudioPlayer.Settings` 전달, 씬에 `AudioPlayer` 배치 후 동작)
+- [x] 유닛 사망음 연결 (`BattleAudioBinder`가 `IBattleEvents.UnitDied` 구독, #88; 적군 사망 이벤트는 `EnemySpawner` 후속)
 - [ ] 저장 스키마 소유자·변경 절차 팀 확인 (#24)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)
 - [ ] 아군 4종 / 적 5종 프리팹·에셋 (구현 담당)
