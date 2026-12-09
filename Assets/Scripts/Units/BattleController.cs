@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using DefenceGame.Core;
 using DefenceGame.Data;
@@ -29,6 +30,9 @@ namespace DefenceGame.Units
 
         public BattleState State => _battleState;
         public IReadOnlyList<UnitAgent> Agents => _agents;
+
+        /// <summary>유닛이 죽었을 때 (유닛 id, 진영, 전장 X 좌표)를 알린다. 표현 계층 연결용.</summary>
+        public event Action<string, BattleSide, float> UnitDied;
 
         /// <summary>현재 배율이 적용된 병종 수치. UI는 이 값을 읽기만 한다.</summary>
         public IEnumerable<UnitSpec> Specs
@@ -143,10 +147,16 @@ namespace DefenceGame.Units
 
         private void HandleAgentDied(UnitAgent agent)
         {
+            string unitId = agent.Runtime.Spec.Id;
+            BattleSide side = agent.Runtime.Side;
+            float worldX = agent.Runtime.X;
+
             agent.Died -= HandleAgentDied;
             _agents.Remove(agent);
             _economy?.QueueEmitterRecovery(agent.Runtime.Spec.EmitterCost);
             _factory?.Despawn(agent);
+
+            UnitDied?.Invoke(unitId, side, worldX);
         }
 
         private void Update()

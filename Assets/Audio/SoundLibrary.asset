@@ -1,0 +1,338 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ca1f83e26e2a44f19a9942d035d187e0, type: 3}
+  m_Name: SoundLibrary
+  m_EditorClassIdentifier: DefenceGame.Audio::DefenceGame.Audio.SoundLibrary
+  _sfxVoices: 16
+  _musicFadeSeconds: 1
+  _allyDangerHpRatio: 0.3
+  _pausedMusicVolume: 0.4
+  _entries:
+  - _cueId: bgm.battle
+    _channel: 2
+    _clips:
+    - {fileID: 8300000, guid: 9fe6db2665bd04aba87e470e5b1a1e2d, type: 3}
+    _volume: 0.543
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 1
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: ui.click
+    _channel: 1
+    _clips:
+    - {fileID: 8300000, guid: ec916ecd0b21b43e1aa699b870f9f052, type: 3}
+    _volume: 0.505
+    _pitchMin: 1.43
+    _pitchMax: 1.47
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: ability.use
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: b5f961060a91143849225582f180ade3, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: base.ally.danger
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: 8143dbe8fa45a49c88a1020222f8dc1a, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: base.ally.hit
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: e288413b9ed9541b4996ef3a2db06441, type: 3}
+    - {fileID: 8300000, guid: c59e7675ed5dd49a1907e420322bb73c, type: 3}
+    - {fileID: 8300000, guid: 432049dfb539d43f18624ac768a4b64c, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 2
+    _minInterval: 0.1
+  - _cueId: base.enemy.hit
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: 1734e1ffa274947d7b1be70dab3aa3d6, type: 3}
+    - {fileID: 8300000, guid: 3fde841a9e8234f72969322f45e05599, type: 3}
+    - {fileID: 8300000, guid: 6d2fc693efae84ff48be2eeb94945312, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 2
+    _minInterval: 0.1
+  - _cueId: bgm.ending
+    _channel: 2
+    _clips:
+    - {fileID: 8300000, guid: c954fa35aed684c5a99f2b416236cc18, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 1
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: bgm.lobby
+    _channel: 2
+    _clips:
+    - {fileID: 8300000, guid: f586d41e1e6de4bbf8e8eb9a3509707e, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 1
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: bgm.story
+    _channel: 2
+    _clips:
+    - {fileID: 8300000, guid: 01db3b25c30284b3db19db1415e1fae1, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 1
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: bgm.title
+    _channel: 2
+    _clips:
+    - {fileID: 8300000, guid: 92c69037a7d134f2282da23ecca03961, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 1
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: draft.choose
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: 9b4a38fc040174936abfc6e04d4c4e14, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: draft.open
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: 28debaf002861415694779c1f7360ed6, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: economy.emitter.craft
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: 1b71f21b4a5e44d60ba1b65a7629b586, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: economy.emitter.done
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: 990173875d6984ad58dc6e65c1e3c0a2, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: economy.emitter.recovered
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: 6087dca1d315d46ffba7aaf7972fb5b9, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: escort.depart
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: 4ce1e6e71dff3463ca687858a1f92c08, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: escort.lantern
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: ef5ab966a6cb84bbc9245445b3987008, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: escort.lost
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: 16b969bca86ba4f49ae15127602b076b, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: escort.ready
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: b5c8360acaee348fe812bbf875e38141, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: escort.rescued
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: a4ab54f16d032439c922102f43221678, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: jingle.defeat
+    _channel: 2
+    _clips:
+    - {fileID: 8300000, guid: 87fe703a23e874217bcf0d8b6d0265f6, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: jingle.victory
+    _channel: 2
+    _clips:
+    - {fileID: 8300000, guid: 42298df97145d4abdb844d7b2646bc30, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: ui.back
+    _channel: 1
+    _clips:
+    - {fileID: 8300000, guid: 405514466f10b42e6bcd07c6f7ea542c, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: ui.reject
+    _channel: 1
+    _clips:
+    - {fileID: 8300000, guid: 9d481e3697064467aa1bd1f940140b06, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: ui.tab
+    _channel: 1
+    _clips:
+    - {fileID: 8300000, guid: 2c81e8f1f9d9141fbb17d24827545ad6, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: unit.attack
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: 1f1913fa94a36457a9b0030e6069b24c, type: 3}
+    - {fileID: 8300000, guid: ddb6f5390e4284334a98b25f4e7091b5, type: 3}
+    - {fileID: 8300000, guid: a19cbd526456847c2a50b7dabb405fe9, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 4
+    _minInterval: 0.05
+  - _cueId: unit.deploy
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: de7cfea8fc1744be3abf199192191e15, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: unit.die
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: 928da785357894998846f3ad4ecdf98c, type: 3}
+    - {fileID: 8300000, guid: ca0cbf4e9c2144033ba3ab58d1e93552, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 4
+    _minInterval: 0.05
+  - _cueId: unit.hit
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: d077fc0dce20b4e6b8380560375358b0, type: 3}
+    - {fileID: 8300000, guid: ee3c605e9b8de42399b764ebfa1add2d, type: 3}
+    - {fileID: 8300000, guid: 81218461fcc7e4749a5cb01a7ca871f1, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 4
+    _minInterval: 0.05
+  - _cueId: wave.boss
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: 5b0c02a1263954f56adee3f03e5de1e3, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0
+  - _cueId: wave.start
+    _channel: 0
+    _clips:
+    - {fileID: 8300000, guid: d28df4c4897c445d682a512572ff25e7, type: 3}
+    _volume: 1
+    _pitchMin: 1
+    _pitchMax: 1
+    _loop: 0
+    _maxConcurrent: 0
+    _minInterval: 0

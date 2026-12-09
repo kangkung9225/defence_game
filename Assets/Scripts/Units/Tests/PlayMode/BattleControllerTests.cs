@@ -147,6 +147,39 @@ namespace DefenceGame.Tests.PlayMode
         }
 
         [UnityTest]
+        public IEnumerator UnitDied_ReportsUnitIdSideAndWorldX()
+        {
+            Fixture fixture = Create();
+            Assert.That(fixture.Controller.TryDeploy(Warrior), Is.True);
+
+            UnitAgent agent = fixture.Controller.Agents[0];
+            float expectedX = agent.Runtime.X;
+            string reportedId = null;
+            BattleSide reportedSide = BattleSide.Enemy;
+            float reportedX = 0f;
+            int calls = 0;
+
+            fixture.Controller.UnitDied += (unitId, side, worldX) =>
+            {
+                calls++;
+                reportedId = unitId;
+                reportedSide = side;
+                reportedX = worldX;
+            };
+
+            agent.Runtime.ApplyDamage(9999);
+            yield return null;
+
+            Assert.That(calls, Is.EqualTo(1));
+            Assert.That(reportedId, Is.EqualTo(Warrior));
+            Assert.That(reportedSide, Is.EqualTo(BattleSide.Ally));
+            Assert.That(reportedX, Is.EqualTo(expectedX).Within(0.5f));
+
+            fixture.Dispose();
+            yield return null;
+        }
+
+        [UnityTest]
         public IEnumerator CompositionRoot_OnBattleFinished_PausesClock()
         {
             var rootObject = new GameObject("CompositionRootTest");
