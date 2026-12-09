@@ -10,11 +10,14 @@ namespace DefenceGame.Audio
     /// CompositionRoot가 만들고 OnDestroy에서 <see cref="Dispose"/>한다. UnityEngine을 쓰지 않는다.
     /// <para>
     /// BattleState 외에는 모두 선택이다. 스테이지에 호위·드래프트가 없으면 null을 넘기면 된다.
-    /// 유닛 사망음은 IBattleEvents 구현(#52) 후에 연결한다.
+    /// 유닛 사망음은 <see cref="IBattleEvents.UnitDied"/>에서 받는다(기지 HP·승패는 BattleState에서 받으므로 중복 구독하지 않는다).
     /// </para>
     /// </summary>
     public sealed class BattleAudioBinder : IDisposable
     {
+        // SoundCues.Unit(id, action)의 동작 이름. unit.{id}.die → 없으면 unit.die(CueResolver).
+        private const string DieAction = "die";
+
         private readonly IAudioOut _audio;
         private readonly BattleState _battleState;
         private readonly BattleClock _clock;
@@ -23,6 +26,7 @@ namespace DefenceGame.Audio
         private readonly DraftService _drafts;
         private readonly EscortSignal _escort;
         private readonly EscortLantern _lantern;
+        private readonly IBattleEvents _battleEvents;
         private readonly List<AbilityRuntime> _abilities = new List<AbilityRuntime>();
         private readonly string _stageMusicCueId;
         private readonly float _allyDangerHpRatio;
@@ -36,6 +40,9 @@ namespace DefenceGame.Audio
         /// <param name="battleState">필수. 승패·기지 HP.</param>
         /// <param name="stageId">있으면 <c>bgm.battle.{stageId}</c>를 먼저 찾고, 없으면 <c>bgm.battle</c>.</param>
         /// <param name="allyDangerHpRatio">아군 기지 위험 경고 비율(0~1). 0이면 끔.</param>
+        /// <param name="battleEvents">
+        /// 유닛 사망 알림(CompositionRoot). 기존 호출을 깨지 않도록 마지막 선택 인자로 둔다. null이면 사망음 없음.
+        /// </param>
         public BattleAudioBinder(
             IAudioOut audio,
             BattleState battleState,
@@ -47,7 +54,8 @@ namespace DefenceGame.Audio
             EscortLantern lantern = null,
             AbilitySet abilities = null,
             string stageId = null,
-            float allyDangerHpRatio = 0f)
+            float allyDangerHpRatio = 0f,
+            IBattleEvents battleEvents = null)
         {
             _audio = audio ?? throw new ArgumentNullException(nameof(audio));
             _battleState = battleState ?? throw new ArgumentNullException(nameof(battleState));
@@ -57,6 +65,7 @@ namespace DefenceGame.Audio
             _drafts = drafts;
             _escort = escort;
             _lantern = lantern;
+            _battleEvents = battleEvents;
             _stageMusicCueId = string.IsNullOrEmpty(stageId) ? null : $"{SoundCues.BgmBattle}.{stageId}";
             _allyDangerHpRatio = allyDangerHpRatio;
 
@@ -112,6 +121,11 @@ namespace DefenceGame.Audio
             if (_lantern != null)
             {
                 _lantern.Used -= OnLanternUsed;
+            }
+
+            if (_battleEvents != null)
+            {
+                _battleEvents.UnitDied -= OnUnitDied;
             }
 
             foreach (AbilityRuntime ability in _abilities)
@@ -172,6 +186,11 @@ namespace DefenceGame.Audio
             if (_lantern != null)
             {
                 _lantern.Used += OnLanternUsed;
+            }
+
+            if (_battleEvents != null)
+            {
+                _battleEvents.UnitDied += OnUnitDied;
             }
 
             // 생성 시점에 등록된 스킬만 구독한다. 전투 중 추가되는 스킬은 아직 없다.
@@ -307,6 +326,16 @@ namespace DefenceGame.Audio
         private void OnLanternUsed()
         {
             _audio.Play(SoundCues.EscortLantern);
+        }
+
+        /// <summary>
+        /// 유닛 사망 → <c>unit.{unitId}.die</c>(없으면 <c>unit.die</c>)를 그 위치에서 재생.
+        /// 진영은 지금 소리를 가르지 않는다(병종 id로 구분). id가 없으면 일반 사망음.
+        /// </summary>
+        private void OnUnitDied(string unitId, BattleSide side, float worldX)
+        {
+            string cueId = string.IsNullOrEmpty(unitId) ? SoundCues.UnitDie : SoundCues.Unit(unitId, DieAction);
+            _audio.PlayAt(cueId, worldX);
         }
 
         private void OnAbilityUsed(AbilityRuntime ability)

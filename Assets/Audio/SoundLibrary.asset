@@ -302,8 +302,8 @@ MonoBehaviour:
     _pitchMin: 1
     _pitchMax: 1
     _loop: 0
-    _maxConcurrent: 0
-    _minInterval: 0
+    _maxConcurrent: 4
+    _minInterval: 0.05
   - _cueId: unit.hit
     _channel: 0
     _clips:
