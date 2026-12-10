@@ -67,6 +67,16 @@ git rev-list --count HEAD..origin/dev   # behind (있으면 merge/pull 먼저)
 - 정산·저장·화면 흐름은 **경로를 분리**한다(예: 포기는 정산을 타지 않는다).
 - 숫자는 데이터(`ScriptableObject`)에 둔다. 밸런스 미확정 값은 기본 0/1로 두고 주석으로 남긴다.
 
+### 소리 연결 (모든 파트 공통)
+
+소리는 **언제 울릴지는 그 코드를 가진 쪽이, 무엇을 어떻게 울릴지는 오디오가** 정한다. 상세 계약은 `docs/architecture/unity_architecture_v1.md`의 "오디오 신호 계약"을 따른다.
+
+- 소리가 필요하면 주입받은 `ISoundOut`으로 `Play(SoundCues.X)` 또는 `PlayAt(SoundCues.X, worldX)`만 호출한다. 주입 전 기본값은 `NullSoundOut.Instance`다.
+- `AudioSource`·`AudioClip`·`AudioListener`를 직접 다루거나 `Resources.Load`로 음원을 읽지 않는다. 클립·볼륨·겹침 제한은 `Assets/Audio/SoundLibrary.asset`에서 오디오 담당이 정한다.
+- cue 이름을 문자열로 쓰지 않고 `SoundCues` 상수나 조립 함수(`SoundCues.Unit(id, action)`, `SoundCues.Ability(id)`)를 쓴다. 필요한 이름이 없으면 직접 추가하지 말고 `audio` 라벨 이슈로 요청한다.
+- 볼륨·음소거는 `ISoundSettings`만 쓴다.
+- Core에 소리와 연결될 만한 이벤트(승패·피격·생성·사망·상태 전환 등)를 추가하면 PR에 `audio` 라벨을 붙여 오디오 담당이 구독 여부를 판단할 수 있게 한다.
+
 ## 4. 검증 명령
 
 ```powershell
