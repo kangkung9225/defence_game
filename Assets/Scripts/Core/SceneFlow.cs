@@ -13,6 +13,8 @@ namespace DefenceGame.Core
         Briefing,
         Intro,
         Battle,
+        /// <summary>승리 VN. 전투 승리 직후 결과 화면 전에 한 번 거친다.</summary>
+        Victory,
         Result,
         Ending
     }
@@ -69,8 +71,13 @@ namespace DefenceGame.Core
                     // Result -> Battle: 결과 모달의 재도전.
                     return Current == SceneFlowStep.Intro || Current == SceneFlowStep.Result;
 
-                case SceneFlowStep.Result:
+                case SceneFlowStep.Victory:
+                    // 승리 VN은 전투 종료 직후에만 연다.
                     return Current == SceneFlowStep.Battle;
+
+                case SceneFlowStep.Result:
+                    // Victory -> Result: 승리 VN 종료. Battle -> Result: VN이 없는 전투의 기존 경로.
+                    return Current == SceneFlowStep.Battle || Current == SceneFlowStep.Victory;
 
                 case SceneFlowStep.Lobby:
                     // Battle -> Lobby: 전투 중 포기. Title/SignIn -> Lobby: 게스트·로그인 완료.

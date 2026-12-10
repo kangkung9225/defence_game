@@ -117,6 +117,45 @@ namespace DefenceGame.Tests.EditMode
         }
 
         [Test]
+        public void Battle_CanGoToVictoryThenResult()
+        {
+            var flow = new SceneFlow();
+            flow.TryGoTo(SceneFlowStep.Intro);
+            flow.TryGoTo(SceneFlowStep.Battle);
+
+            Assert.That(flow.TryGoTo(SceneFlowStep.Victory), Is.True);
+            Assert.That(flow.Current, Is.EqualTo(SceneFlowStep.Victory));
+            Assert.That(flow.TryGoTo(SceneFlowStep.Result), Is.True);
+            Assert.That(flow.Current, Is.EqualTo(SceneFlowStep.Result));
+        }
+
+        [Test]
+        public void Victory_CanOnlyBeEnteredFromBattle()
+        {
+            var flow = new SceneFlow();
+
+            Assert.That(flow.TryGoTo(SceneFlowStep.Victory), Is.False);
+            flow.TryGoTo(SceneFlowStep.Intro);
+            Assert.That(flow.TryGoTo(SceneFlowStep.Victory), Is.False);
+
+            flow.TryGoTo(SceneFlowStep.Battle);
+            Assert.That(flow.TryGoTo(SceneFlowStep.Victory), Is.True);
+        }
+
+        [Test]
+        public void Victory_CannotSkipResult()
+        {
+            var flow = new SceneFlow();
+            flow.TryGoTo(SceneFlowStep.Intro);
+            flow.TryGoTo(SceneFlowStep.Battle);
+            flow.TryGoTo(SceneFlowStep.Victory);
+
+            Assert.That(flow.TryGoTo(SceneFlowStep.Lobby), Is.False);
+            Assert.That(flow.TryGoTo(SceneFlowStep.Battle), Is.False);
+            Assert.That(flow.Current, Is.EqualTo(SceneFlowStep.Victory));
+        }
+
+        [Test]
         public void Intro_CannotSkipStraightToResult()
         {
             var flow = new SceneFlow();

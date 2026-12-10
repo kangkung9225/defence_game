@@ -526,8 +526,9 @@ public readonly struct UnitSpec {
 ## 8. 씬 / 프리팹 흐름
 
 - **씬 2개**: `Lobby`, `Battle`. `Bootstrap`은 씬이 아니라 **씬에 있는 CompositionRoot**로 시작한다(초기엔 단일 씬 진입이 단순).
-- `SceneFlow`(Core): 화면 전환 계약. 앱 시작은 `Title → SignIn → Lobby`, 이후 `Lobby → Briefing → Intro → Battle → Result → Lobby`, 최종 승리는 `Result → Ending → Lobby`.
+- `SceneFlow`(Core): 화면 전환 계약. 앱 시작은 `Title → SignIn → Lobby`, 이후 `Lobby → Briefing → Intro → Battle → Victory → Result → Lobby`, 최종 승리는 `Result → Ending → Lobby`.
   - 실제 씬 로딩/패널 전환은 Bootstrap/UI가 하고, Core는 전환 순서만 검증한다.
+  - `Victory`는 승리 VN 단계다. 콘텐츠가 아직 없는 전투는 기존처럼 `Battle → Result` 직행을 허용하고, VN을 연결할 때 `Battle → Victory → Result`를 사용한다.
   - **표지·로그인**: `Title`에서 `SignIn`(게스트 / Google / 크레타스 3택) 또는 `Title → Lobby`(게스트 바로 시작)를 허용한다. `Lobby → Title`은 로그아웃·타이틀 복귀 경로.
   - `Lobby → Intro`는 첫 출격(프롤로그) 경로를 위해 허용한다.
   - **포기**: `Battle → Lobby`를 허용한다. 패배 통계만 한 번 저장하고 결과 모달을 건너뛰어 전선 출격 탭을 연다. 현재 공용 전투 씬은 같은 Canvas에서 로비를 표시한다.
@@ -711,7 +712,7 @@ unity build "<project>" --target Android `
 | 유닛 기믹·처치 보상 필드 | 계약 완료 / 효과 미구현 | `Core/UnitSpec.cs`, `Data/UnitDefinition.cs` |
 | 중복 경제 단일화 | 완료 (프리뷰는 `StageEconomy` 어댑터) | `Core/Stage01EconomyManager.cs` |
 | 스테이지 경제 데이터화 | 완료 (StageDefinition → EconomyConfig) | `Data/StageDefinition.cs`, `Bootstrap/CompositionRoot.cs` |
-| 화면 흐름 계약 | 완료 + 포기(Battle→Lobby)·재도전(Result→Battle)·로비 탭 | `Core/SceneFlow.cs` |
+| 화면 흐름 계약 | 완료 + 포기(Battle→Lobby)·재도전(Result→Battle)·승리 VN(Victory→Result)·로비 탭 | `Core/SceneFlow.cs` |
 | 공격 방식 분리(근접/원거리/힐) | 계약 + 근접 1개 | `Units/IAttackBehavior.cs` |
 | 스테이지/난이도/웨이브/모드 스키마 | 완료(에셋은 미작성) | `Data/StageDefinition.cs` 등 |
 | 저장 v2 + JSON 어댑터 | 완료 (봉투 + `.bak`/`.tmp` 복구 + revision) | `Core/SaveEnvelope.cs`, `Bootstrap/JsonProgressStore.cs` |
@@ -732,7 +733,7 @@ unity build "<project>" --target Android `
 | 오디오 신호 | 계약 완료 / 구현·연결 미착수 | `Core/Audio/`, `StageEconomy.EmitterCraftCompleted` |
 | 콘텐츠 수치·에셋 | 미착수 | 기획/구현 담당 |
 
-검증(2026-12-09, dev d5700dc): EditMode **332/332**, PlayMode **153/153**, 컴파일 에러 0. (APK 빌드 확인은 최신 커밋 기준으로 다시 필요)
+검증(2026-12-10, dev 3db0fa9): EditMode **343/343**, PlayMode **169/169**, 컴파일 에러 0. (APK 빌드 확인은 최신 커밋 기준으로 다시 필요)
 
 ---
 
@@ -796,6 +797,7 @@ unity build "<project>" --target Android `
 - [x] 포기·패배 정산 분리 (`BattleSettlement`, `BattleState.Abandon`, 포인트 규칙)
 - [x] 드래프트 계약 보강 (`DraftService.Opened`/`Chosen`, `DraftOption.DisplayName`/`Description`)
 - [x] 내러티브 데이터 계약 (JSON `StoryScene`/`StorySlide`, `StoryDatabase` 로더·검증)
+- [x] 승리 VN 단계 계약 (`SceneFlowStep.Victory`, `Battle → Victory → Result`, 콘텐츠·연결은 후속)
 - [x] 모바일 가로 고정 (`ProjectSettings` 세로 회전 비활성)
 - [x] 뒤로 가기 라우터 계약 (`BackRouter`, 입력 연결은 UI)
 - [x] 호위 v2 계약 (포위·등불·전공 보너스, 표시·판정은 후속)
