@@ -504,6 +504,7 @@ public interface ISoundSettings {            // UI는 이 계약만 알고 Audio
 - `SoundCues`가 `영역.대상.동작` 이름을 소유한다(`ui.click`, `unit.attack`, `bgm.battle`). 병종·능력·음성은 `SoundCues.Unit(id, action)` 같은 조립 함수를 쓴다.
 - 구체 이름이 없으면 `CueResolver`가 한 단계 일반 이름으로 내려간다(`unit.archer.attack` → `unit.attack` → 무음 + 경고 1회). `UnitDefinition`에 사운드 필드를 추가하지 않는다.
 - `Assets/Scripts/Audio`(`DefenceGame.Audio`, Core만 참조)가 구현을 소유하고, `CompositionRoot`가 생성·주입한다. 전투 씬 범위가 1차이고, 타이틀/로비 씬이 생기면 `AppRoot`(DontDestroyOnLoad)로 올린다.
+- `Battle` 씬의 `GameRoot`(CompositionRoot) 하위에 `AudioPlayer.prefab`을 배치한다. `CompositionRoot.SetupAudio()`가 `GetComponentInChildren<AudioPlayer>()`로 찾아 `Initialize()`하고, PlayMode 통합 테스트가 `IsInitialized`를 검증한다(#52).
 - 유닛 사망음은 `CompositionRoot`가 `IBattleEvents`를 구현해 `BattleController.UnitDied(unitId, side, worldX)`를 전달한다. Audio는 Units를 참조하지 않는다.
 - `StageEconomy.EmitterCraftCompleted`(Core)가 제작 완료를 회수 주문(`EmittersRecovered`)과 구분해 알린다.
 - 볼륨은 진행 데이터가 아니라 기기 설정이다. `ProgressData` 스키마를 건드리지 않고 `PlayerPrefs` + `IAudioSettingsStore` 구현으로 저장한다.
@@ -801,7 +802,7 @@ unity build "<project>" --target Android `
 - [x] 호위 v2 계약 (포위·등불·전공 보너스, 표시·판정은 후속)
 - [x] 오디오 신호 계약 (`ISoundOut`/`NullSoundOut`/`SoundCues`/`ISoundSettings`, 제작 완료 이벤트)
 - [x] 전투 이벤트 노출 (`IBattleEvents`, 유닛 사망 id/진영/X — 아군 경로, 적군은 후속)
-- [x] 오디오 CompositionRoot 주입 (`BattleAudioBinder` 생성·해제, `AudioPlayer.Settings` 전달, 씬에 `AudioPlayer` 배치 후 동작)
+- [x] 오디오 CompositionRoot 주입 (`BattleAudioBinder` 생성·해제, `AudioPlayer.Settings` 전달, `Battle` 씬에 `AudioPlayer` 배치 완료 — PlayMode 통합 테스트)
 - [x] 유닛 사망음 연결 (`BattleAudioBinder`가 `IBattleEvents.UnitDied` 구독, #88; 적군 사망 이벤트는 `EnemySpawner` 후속)
 - [ ] 저장 스키마 소유자·변경 절차 팀 확인 (#24)
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)
