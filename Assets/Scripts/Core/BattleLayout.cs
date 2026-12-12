@@ -12,6 +12,9 @@ namespace DefenceGame.Core
         public const float DefaultAllyBaseX = 2.2f;
         public const float DefaultEnemyBaseX = 33.8f;
         public const float DefaultViewSpan = 16.5f;
+        public const float DefenseSlotSpacing = 0.55f;
+        public const int DefenseFormationBands = 5;
+        private const float MinDefenseOffsetFromBase = 0.6f;
 
         public float WorldLength { get; }
         public float AllyBaseX { get; }
@@ -44,6 +47,15 @@ namespace DefenceGame.Core
             const float rangedThreshold = 2f;
             float offset = range > rangedThreshold ? 3f : 6.4f;
             return AllyBaseX + Math.Min(offset, (EnemyBaseX - AllyBaseX) * 0.5f);
+        }
+
+        /// <summary>방어 태세에서 유닛이 한 점에 겹치지 않도록 소환 순번별로 방어선 뒤쪽에 간격을 둔다.</summary>
+        public float AllyDefenseX(float range, int formationSlot)
+        {
+            float front = AllyDefenseX(range);
+            int band = ((formationSlot % DefenseFormationBands) + DefenseFormationBands) % DefenseFormationBands;
+            float minFront = AllyBaseX + MinDefenseOffsetFromBase;
+            return Math.Max(minFront, front - band * DefenseSlotSpacing);
         }
 
         // 황금빛 국경의 접선 지점에서 성소 앞까지 이어지는 수레 귀환로.

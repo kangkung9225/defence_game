@@ -62,5 +62,26 @@ namespace DefenceGame.Tests.EditMode
 
             Assert.That(size, Is.EqualTo(4.640625f).Within(0.0001f));
         }
+
+        [Test]
+        public void AllyDefenseX_WithFormationSlot_SpreadsBehindLineAndClampsInFrontOfBase()
+        {
+            BattleLayout layout = BattleLayout.Default;
+            float front = layout.AllyDefenseX(0.9f);
+
+            float slot0 = layout.AllyDefenseX(0.9f, 0);
+            float slot1 = layout.AllyDefenseX(0.9f, 1);
+            float slot2 = layout.AllyDefenseX(0.9f, 2);
+            float slot5 = layout.AllyDefenseX(0.9f, BattleLayout.DefenseFormationBands);
+
+            Assert.That(slot0, Is.EqualTo(front).Within(0.0001f));
+            Assert.That(slot1, Is.EqualTo(front - BattleLayout.DefenseSlotSpacing).Within(0.0001f));
+            Assert.That(slot2, Is.EqualTo(front - 2f * BattleLayout.DefenseSlotSpacing).Within(0.0001f));
+            Assert.That(slot5, Is.EqualTo(slot0).Within(0.0001f));
+
+            BattleLayout shortMap = new BattleLayout(10f, 2f, 4f, 5f);
+            float clamped = shortMap.AllyDefenseX(5f, 4);
+            Assert.That(clamped, Is.EqualTo(shortMap.AllyBaseX + 0.6f).Within(0.0001f));
+        }
     }
 }
