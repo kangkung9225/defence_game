@@ -14,6 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: DefenceGame.Data::DefenceGame.Data.WaveTable
   _enemyDefinitions:
   - {fileID: 11400000, guid: 485da56f295b480f9e0d9981b65b8656, type: 2}
+  - {fileID: 11400000, guid: 1423a121a08844118e4abc110f1d902b, type: 2}
+  - {fileID: 11400000, guid: 668099e2077a46d7a6c31cecc81e7b87, type: 2}
   _scriptedWaves:
   - _atSeconds: 2
     _unitId: clockwork
@@ -21,8 +23,37 @@ MonoBehaviour:
   - _atSeconds: 2.3
     _unitId: clockwork
     _count: 1
+  - _atSeconds: 11
+    _unitId: clockwork
+    _count: 2
+  - _atSeconds: 11
+    _unitId: shield
+    _count: 1
+  - _atSeconds: 23
+    _unitId: clockwork
+    _count: 2
+  - _atSeconds: 23
+    _unitId: rifle
+    _count: 1
+  - _atSeconds: 36
+    _unitId: clockwork
+    _count: 3
+  - _atSeconds: 36
+    _unitId: shield
+    _count: 1
+  - _atSeconds: 52
+    _unitId: clockwork
+    _count: 2
+  - _atSeconds: 52
+    _unitId: shield
+    _count: 1
+  - _atSeconds: 52
+    _unitId: rifle
+    _count: 1
   _baseSpawnIntervalSeconds: 6.4
-  _eliteUnitIds: []
+  _eliteUnitIds:
+  - shield
+  - rifle
   _periodicUnitId: clockwork
   _bossUnitId:
   _bossAtSeconds: 95

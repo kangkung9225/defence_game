@@ -1,0 +1,39 @@
+﻿%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 48c878054af4972489b8641b26449bbd, type: 3}
+  m_Name: Stage01
+  m_EditorClassIdentifier: DefenceGame.Data::DefenceGame.Data.StageDefinition
+  _stageId: 1
+  _displayName: 황금빛 국경
+  _durationSeconds: 300
+  _allyBaseHp: 1200
+  _enemyBaseHp: 1950
+  _basePoints: 150
+  _initialMaterial: 150
+  _materialPerSecond: 5
+  _initialEmitters: 9
+  _emitterCraftCost: 60
+  _emitterCraftSeconds: 8
+  _emitterRecoverySeconds: 5
+  _waveTable: {fileID: 11400000, guid: 268401da57274d7096a10ba2ec5d0e8a, type: 2}
+  _defaultDifficulty: {fileID: 11400000, guid: 9459ba3b07744bc596b34b12091c8b7b, type: 2}
+  _draftTimesSeconds: []
+  _hasEscort: 1
+  _escortContactAtSeconds: 12
+  _escortDurationSeconds: 20
+  _escortHp: 100
+  _escortMaterialReward: 75
+  _escortManaReward: 35
+  _escortBaseHeal: 220
+  _escortLanternManaCost: 8
+  _escortLanternCooldownSeconds: 12
+  _escortPointBonusRatio: 0.2
