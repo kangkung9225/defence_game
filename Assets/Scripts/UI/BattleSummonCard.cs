@@ -1,5 +1,6 @@
 using DefenceGame.Core;
 using DefenceGame.Core.Economy;
+using DefenceGame.Data;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -49,6 +50,42 @@ namespace DefenceGame.UI
             _emitterCost = spec.EmitterCost;
             _materialLabel.text = _materialCost.ToString();
             _emitterLabel.text = _emitterCost.ToString();
+            ApplyPortrait(spec.Id);
+        }
+
+        /// <summary>카드 초상이 비어 있으면 웹 v21 병종 아트로 채운다. 이미 지정된 초상은 건드리지 않는다.</summary>
+        public void ApplyPortrait(string unitId)
+        {
+            if (_portrait == null)
+            {
+                Transform portraitTransform = transform.Find("Portrait");
+                if (portraitTransform != null)
+                {
+                    _portrait = portraitTransform.GetComponent<Image>();
+                }
+            }
+
+            if (_portrait == null || _portrait.sprite != null)
+            {
+                return;
+            }
+
+            Sprite art = GameArt.Unit(unitId);
+            if (art == null)
+            {
+                return;
+            }
+
+            _portrait.sprite = art;
+            _portrait.enabled = true;
+            _portrait.preserveAspect = true;
+
+            // 실제 아트로 초상을 채웠을 때만 ID 대체 라벨을 숨긴다(아트가 없으면 위에서 반환되어 라벨 유지).
+            Transform idLabel = transform.Find("UnitId");
+            if (idLabel != null)
+            {
+                idLabel.gameObject.SetActive(false);
+            }
         }
 
         private void Awake()
