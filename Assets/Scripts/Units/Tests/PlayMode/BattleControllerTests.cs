@@ -14,6 +14,18 @@ namespace DefenceGame.Tests.PlayMode
     {
         private const string Warrior = "warrior";
 
+        [SetUp]
+        public void SkipTitleOnBoot()
+        {
+            CompositionRoot.SkipTitleOnBootForTests = true;
+        }
+
+        [TearDown]
+        public void RestoreTitleOnBoot()
+        {
+            CompositionRoot.SkipTitleOnBootForTests = false;
+        }
+
         private sealed class Fixture : IDisposable
         {
             public GameObject EconomyHost;

@@ -24,6 +24,7 @@ namespace DefenceGame.Tests.Core.PlayMode
         [UnitySetUp]
         public IEnumerator LoadBattle()
         {
+            CompositionRoot.SkipTitleOnBootForTests = true;
             _saveDirectory = Path.Combine(
                 Application.temporaryCachePath,
                 "battle-audio-" + System.Guid.NewGuid().ToString("N"));
@@ -39,6 +40,7 @@ namespace DefenceGame.Tests.Core.PlayMode
         [UnityTearDown]
         public IEnumerator UnloadBattle()
         {
+            CompositionRoot.SkipTitleOnBootForTests = false;
             CompositionRoot.EditorProgressStoreOverride = null;
 
             if (_scene.IsValid() && _scene.isLoaded)

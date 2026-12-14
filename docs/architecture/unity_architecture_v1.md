@@ -537,6 +537,7 @@ public readonly struct UnitSpec {
   - **재도전**: `Result → Battle`을 허용한다.
   - **로비 탭**: `TryGoToLobby(LobbyTab)`이 `RequestedLobbyTab`(`Frontline`·`Squad`·`Sanctum`·`Records`)을 남긴다. 결과 모달의 "성소 공방 / 전선 지도" 이동에 쓴다.
   - 기본 상태는 `Lobby`이며, 앱 진입 시 Bootstrap이 `Resume(Title)`로 표지부터 시작한다. `Resume(step)`은 씬 직접 실행·재도전처럼 이미 로드된 상태에서 흐름을 맞출 때 쓴다(이벤트 없음). `Reset()`은 `Resume(Lobby)`이다.
+  - **전투 진입 = 세션 마킹**: 재도전(`BattleReloadRequested`) 또는 로비 출격으로 전투에 진입할 때 `CompositionRoot.MarkBattleEnteredInSession()`을 호출해, 이후 전투 씬 재로드 시 Title이 아니라 Battle로 직행하도록 한다.
 - `Battle` 씬의 고정 구조:
   ```
   [CompositionRoot]  (빈 오브젝트, 모든 시스템 조립)
