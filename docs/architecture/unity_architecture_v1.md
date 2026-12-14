@@ -343,11 +343,12 @@ public sealed class StoryScene {
 **전투 씬 배선**
 
 - `CompositionRoot`가 `StoryOverlayView`를 전투 메뉴 계층(`BattlePauseNavigation`) 아래에 조립하고, `StoryDatabase.LoadAll()` 결과에서 장면을 찾는다.
-- **부팅**: `Start()`에서 `stageNN_intro`를 `EnqueueOnce`로 1회 큐잉해 재생하고, 재생 동안 `BattleClock`을 멈춘다. 이미 본 장면(`IsSeen`)이면 바로 전투를 시작한다.
+- **부팅**: `Start()`에서 `stageNN_intro`를 `EnqueueOnce`로 1회 큐잉해 재생하고, 재생 동안 `BattleClock`을 멈춘다. 이미 본 장면(`IsSeen`)이면 바로 전투를 시작한다. Flow가 `Battle`일 때만 재생한다(첫 실행 Title 부팅과 분리).
+- **프롤로그**: 첫 진입 `Title → Lobby`(게스트 시작) 전환에서 `prologue_01`을 1회 재생한다. 이미 본 장면이면 생략하고, 완료 후에도 로비에 남는다.
 - **승리**: `BattleState.Finished`가 승리면 `SceneFlowStep.Victory`로 전이한 뒤 `stageNN_victory`를 재생하고, 완료·건너뛰기 시 `Result`로 넘어간다. 이미 본 장면이면 Victory 단계를 생략한다.
 - 장면 id는 `stage{스테이지 번호 2자리}_{intro|victory}` 규칙을 쓴다(예: Stage 1 → `stage01_intro`).
 - `BackRouter`는 연결하지 않는다. VN은 `건너뛰기` 버튼으로만 닫는다(ESC 연결은 후속).
-- 씬 통합 테스트는 `CompositionRoot.SkipStoryOnBootForTests`로 부팅 VN을 끄고 원하는 시점만 검증한다.
+- 씬 통합 테스트는 `CompositionRoot.SkipStoriesForTests`로 VN을 끄고 원하는 시점만 검증한다.
 
 **호위 계약**
 

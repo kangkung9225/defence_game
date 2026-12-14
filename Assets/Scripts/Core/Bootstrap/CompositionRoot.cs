@@ -1,4 +1,5 @@
 using System;
+using System.Collections;
 using System.Collections.Generic;
 using DefenceGame.Audio;
 using DefenceGame.Core;
@@ -46,6 +47,8 @@ namespace DefenceGame.Bootstrap
         private StoryOverlayView _storyView;
         private StoryDatabase _storyDatabase;
         private bool _resumeClockAfterStory;
+
+        private const string PrologueSceneId = "prologue_01";
 
         public StageEconomyBehaviour EconomyBehaviour => _economyBehaviour;
         public StageEconomy Economy => _economyBehaviour != null ? _economyBehaviour.Economy : null;
@@ -440,12 +443,39 @@ namespace DefenceGame.Bootstrap
             }
         }
 
-        private void HandleFlowChanged(SceneFlowStep _, SceneFlowStep next)
+        private void HandleFlowChanged(SceneFlowStep previous, SceneFlowStep next)
         {
             if (next == SceneFlowStep.Lobby)
             {
                 BattleLaunch.Clear();
+
+                // 프롤로그는 첫 진입(Title → Lobby)에서 한 번만. 로비 메뉴가 만들어진 다음 프레임에 띄워
+                // 스토리 오버레이가 로비 위에 오도록 한다.
+                if (previous == SceneFlowStep.Title)
+                {
+                    StartCoroutine(PlayPrologueAfterLobby());
+                }
             }
+        }
+
+        /// <summary>프롤로그를 재생한다. 이미 봤으면 아무 것도 하지 않는다.</summary>
+        private void TryPlayPrologue()
+        {
+            if (StoriesAreSkipped || _storyView == null || Story == null)
+            {
+                return;
+            }
+
+            if (Story.EnqueueOnce(PrologueSceneId))
+            {
+                TryPlayNextStory();
+            }
+        }
+
+        private IEnumerator PlayPrologueAfterLobby()
+        {
+            yield return null;
+            TryPlayPrologue();
         }
 
         private void HandleBaseHpChanged(BattleSide side, int hp)
@@ -485,6 +515,12 @@ namespace DefenceGame.Bootstrap
         private void TryPlayBootStory()
         {
             if (StoriesAreSkipped)
+            {
+                return;
+            }
+
+            // 첫 실행은 Title에서 시작한다. 인트로는 전투에 실제로 들어왔을 때만 재생한다.
+            if (Flow == null || Flow.Current != SceneFlowStep.Battle)
             {
                 return;
             }

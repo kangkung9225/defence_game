@@ -163,5 +163,86 @@ namespace DefenceGame.Tests.UI
             Assert.That(root.Clock.IsPaused, Is.False, "인트로가 끝나면 전투 시계가 다시 흐른다.");
         }
     }
+    /// <summary>
+    /// #80: 프롤로그는 첫 진입(Title → Lobby)에서 한 번 재생되고, 건너뛰면 로비에 그대로 남는다.
+    /// </summary>
+    public class StoryPrologueWiringTests
+    {
+        private const string BattleScene = "Assets/Scenes/Battle.unity";
+
+        private Scene _scene;
+        private string _saveDirectory;
+
+        [UnitySetUp]
+        public IEnumerator LoadBattle()
+        {
+            CompositionRoot.SkipStoriesForTests = false;
+            CompositionRoot.SkipTitleOnBootForTests = false;
+            CompositionRoot.ForceTitleOnBootForTests = true;
+            _saveDirectory = Path.Combine(
+                Application.temporaryCachePath, "story-prologue-" + System.Guid.NewGuid().ToString("N"));
+            CompositionRoot.EditorProgressStoreOverride = new JsonProgressStore(_saveDirectory);
+
+            yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
+                BattleScene, new LoadSceneParameters(LoadSceneMode.Additive));
+
+            _scene = SceneManager.GetSceneByPath(BattleScene);
+            yield return null;
+            yield return null;
+        }
+
+        [UnityTearDown]
+        public IEnumerator UnloadBattle()
+        {
+            CompositionRoot.SkipStoriesForTests = false;
+            CompositionRoot.SkipTitleOnBootForTests = false;
+            CompositionRoot.ForceTitleOnBootForTests = false;
+            CompositionRoot.EditorProgressStoreOverride = null;
+
+            if (_scene.IsValid() && _scene.isLoaded)
+            {
+                if (SceneManager.sceneCount == 1)
+                {
+                    SceneManager.CreateScene("StoryPrologueTests cleanup");
+                }
+
+                yield return SceneManager.UnloadSceneAsync(_scene);
+            }
+
+            if (Directory.Exists(_saveDirectory))
+            {
+                Directory.Delete(_saveDirectory, true);
+            }
+        }
+
+        [UnityTest]
+        public IEnumerator GuestStart_PlaysPrologueOnceThenLeavesLobby()
+        {
+            var root = Object.FindFirstObjectByType<CompositionRoot>();
+            var overlay = Object.FindFirstObjectByType<StoryOverlayView>();
+            Assert.That(root, Is.Not.Null);
+            Assert.That(overlay, Is.Not.Null);
+            Assert.That(root.Flow.Current, Is.EqualTo(SceneFlowStep.Title));
+            Assert.That(overlay.IsShown, Is.False, "타이틀에서는 프롤로그를 아직 띄우지 않는다.");
+
+            var start = Object.FindFirstObjectByType<TitleView>(FindObjectsInactive.Include)
+                .transform.Find(TitleView.PanelName + "/" + TitleView.GuestStartName);
+            Assert.That(start, Is.Not.Null);
+            start.GetComponent<Button>().onClick.Invoke();
+            yield return null;
+            yield return null;
+
+            Assert.That(root.Flow.Current, Is.EqualTo(SceneFlowStep.Lobby));
+            Assert.That(overlay.IsShown, Is.True, "게스트 시작 후 프롤로그가 떠야 한다.");
+            Assert.That(overlay.CurrentSceneId, Is.EqualTo("prologue_01"));
+
+            var skip = overlay.transform.Find("Panel/DialogueBox/SkipButton");
+            skip.GetComponent<Button>().onClick.Invoke();
+            yield return null;
+
+            Assert.That(overlay.IsShown, Is.False);
+            Assert.That(root.Flow.Current, Is.EqualTo(SceneFlowStep.Lobby), "프롤로그가 끝나도 로비에 남는다.");
+        }
+    }
 }
 #endif
