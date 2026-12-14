@@ -1,0 +1,17 @@
+{
+  "id": "stage01_intro",
+  "slides": [
+    {
+      "speaker": "",
+      "text": "[임시 시연용] STAGE 01 · 황금빛 국경 — 증기 정찰 요새의 태엽병들이 전선을 향해 전진하기 시작한다.",
+      "portrait": "",
+      "background": "Stage01"
+    },
+    {
+      "speaker": "이리스",
+      "text": "출력기를 늘려 재료를 확보하고, 빛의 전사를 앞세워 적 정찰 요새를 돌파합시다.",
+      "portrait": "iris",
+      "background": "Stage01"
+    }
+  ]
+}
