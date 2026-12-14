@@ -539,6 +539,7 @@ public readonly struct UnitSpec {
   - **재도전**: `Result → Battle`을 허용한다.
   - **로비 탭**: `TryGoToLobby(LobbyTab)`이 `RequestedLobbyTab`(`Frontline`·`Squad`·`Sanctum`·`Records`)을 남긴다. 결과 모달의 "성소 공방 / 전선 지도" 이동에 쓴다.
   - 기본 상태는 `Lobby`이며, 앱 진입 시 Bootstrap이 `Resume(Title)`로 표지부터 시작한다. `Resume(step)`은 씬 직접 실행·재도전처럼 이미 로드된 상태에서 흐름을 맞출 때 쓴다(이벤트 없음). `Reset()`은 `Resume(Lobby)`이다.
+  - **전투 진입 = 세션 마킹**: 재도전(`BattleReloadRequested`) 또는 로비 출격으로 전투에 진입할 때 `CompositionRoot.MarkBattleEnteredInSession()`을 호출해, 이후 전투 씬 재로드 시 Title이 아니라 Battle로 직행하도록 한다.
 - `Battle` 씬의 고정 구조:
   ```
   [CompositionRoot]  (빈 오브젝트, 모든 시스템 조립)
@@ -718,7 +719,7 @@ unity build "<project>" --target Android `
 | 스테이지 경제 데이터화 | 완료 (StageDefinition → EconomyConfig) | `Data/StageDefinition.cs`, `Bootstrap/CompositionRoot.cs` |
 | 화면 흐름 계약 | 완료 + 포기(Battle→Lobby)·재도전(Result→Battle)·승리 VN(Victory→Result)·로비 탭 | `Core/SceneFlow.cs` |
 | 공격 방식 분리(근접/원거리/힐) | 계약 + 근접 1개 | `Units/IAttackBehavior.cs` |
-| 스테이지/난이도/웨이브/모드 스키마 | 완료(에셋은 미작성) | `Data/StageDefinition.cs` 등 |
+| 스테이지/난이도/웨이브/모드 스키마 | 완료(Stage01~05·Wave·Difficulty 에셋 포함) | `Data/StageDefinition.cs`, `Data/BattleLaunch.cs` |
 | 저장 v2 + JSON 어댑터 | 완료 (봉투 + `.bak`/`.tmp` 복구 + revision) | `Core/SaveEnvelope.cs`, `Bootstrap/JsonProgressStore.cs` |
 | 클라우드 동기화 | 계약·스텁 완료 (Google/크레타스 어댑터 미구현) | `Core/ICloudSaveProvider.cs`, `SaveSyncPolicy.cs`, `Bootstrap/SyncProgressStore.cs` |
 | 스키마 마이그레이션 | 완료 (v1→v2) | `Core/ProgressMigrations.cs` |
@@ -755,6 +756,7 @@ unity build "<project>" --target Android `
 
 ### 5·6번 실행 메모
 
+- **전투 스테이지·난이도 선택(`BattleLaunch`)**: `CompositionRoot.Awake`의 `ApplyLaunchSelection()`이 로비에서 설정한 `BattleLaunch` 선택값(`Resources/Data/Stages/Stage{id:00}`, `Difficulties/{id}`)을 씬 직렬화 기본값보다 우선 적용한다. 재도전 중에는 유지하고, `SceneFlowStep.Lobby` 전환 시 `BattleLaunch.Clear()`로 비운다. (`GameArt.BattleScale`은 표시 전용 스프라이트 배율로 밸런스 수치를 변경하지 않는다.)
 - **호위**: `CompositionRoot`가 `EscortRunner`를 만들어 매 프레임 `EscortSignal.Tick(dt, elapsed, escorted)`를 호출한다. `escorted`는 현재 "아군이 한 명 이상 생존"으로 근사하며, 위치 기반 근접 판정은 호위 표시(#23/콘텐츠)와 함께 붙인다. 구출 보상(재료·마나·기지 HP)은 `EscortRunner`가 **1회만** 적용한다.
 - **마나/스킬**: `ManaPool`과 `AbilitySet`을 `CompositionRoot`가 소유하고 같은 전투 시계로 틱한다. 공용 전투 씬은 저장된 `skill_blast` 레벨이 1 이상이면 `blast`를 등록한다. HUD와 `TryUse`는 같은 발동 조건을 사용하며, 적이 없거나 전투가 멈추면 비용을 쓰지 않는다. 포격은 전투 시계로 0.55초 후 고정된 조준 지점에 피해와 넉백을 적용한다. `HeroManifest`는 저장된 편성(기본 이리스)과 강화 수치를 읽어 마나 55의 `manifest`를 등록한다. 라울은 아군, 나머지는 적이 있어야 발동한다. 이리스는 발동 시 마나와 태세에 따라 아군 페널티를 확정한다. 전투 시간 0.34초 뒤 같은 틱에서 발사 연출과 현재 전장의 유닛에 대한 피해·넉백을 처리한다. 컷인과 베라의 지연 포격은 전투 시계를 따르며 유닛의 방벽·방호·정지는 해당 유닛의 전투 틱에서 만료된다.
 - **TMP 한글 폰트**: `Assets/Resources/Fonts/NanumGothic-Regular.ttf`(OFL) + 동적 `NanumGothic SDF.asset`을 저장소에 포함했다. 에셋 재생성은 `Tools/DefenceGame/Setup TMP Korean Font` 또는 `unity run <project> -- -executeMethod DefenceGame.EditorTools.TmpKoreanFontSetup.Setup`.

@@ -18,11 +18,46 @@ namespace DefenceGame.Tests.PlayMode
     {
         private GameObject _host;
 
+        [UnitySetUp]
+        public IEnumerator SetUpEntryOverride()
+        {
+            CompositionRoot.SkipTitleOnBootForTests = true;
+            yield return null;
+        }
+
         [UnityTearDown]
         public IEnumerator Cleanup()
         {
-            Object.Destroy(_host);
+            CompositionRoot.ForceTitleOnBootForTests = false;
+            CompositionRoot.SkipTitleOnBootForTests = false;
+            if (_host != null) Object.Destroy(_host);
             yield return null;
+        }
+
+        [Test]
+        public void Boot_WhenTitleFirstEnabled_StartsOnTitleAndNavigatesToLobby()
+        {
+            CompositionRoot.SkipTitleOnBootForTests = false;
+            CompositionRoot.ForceTitleOnBootForTests = true;
+            _host = new GameObject("Title first boot test");
+            _host.SetActive(false);
+            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/BattleHud.prefab");
+            var hud = Object.Instantiate(prefab, _host.transform);
+            var root = _host.AddComponent<CompositionRoot>();
+            _host.SetActive(true);
+
+            var title = hud.GetComponentInChildren<TitleView>(true);
+            var lobby = hud.GetComponentInChildren<LobbyView>(true);
+            Assert.That(root.Flow.Current, Is.EqualTo(SceneFlowStep.Title));
+            Assert.That(root.Clock.IsPaused, Is.True);
+            Assert.That(title.IsShown, Is.True);
+            Assert.That(lobby.IsShown, Is.False);
+
+            title.transform.Find(TitleView.PanelName + "/" + TitleView.GuestStartName).GetComponent<Button>().onClick.Invoke();
+
+            Assert.That(root.Flow.Current, Is.EqualTo(SceneFlowStep.Lobby));
+            Assert.That(title.IsShown, Is.False);
+            Assert.That(lobby.IsShown, Is.True);
         }
 
         [TestCase(true)]
@@ -427,6 +462,46 @@ namespace DefenceGame.Tests.PlayMode
             yield return null;
             Assert.That(root.DeployBar.IsInteractable(spec.Id), Is.False);
             Assert.That(root.Hud.ResultDisplay, Is.EqualTo("승리"));
+        }
+
+        [UnityTest]
+        public IEnumerator CardsWithoutTemplateHideFallbackLabelWhenArtExistsAndKeepItWithoutArt()
+        {
+            _host = new GameObject("Card fallback label test");
+            _host.SetActive(false);
+            var hudPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/BattleHud.prefab");
+            var hud = Object.Instantiate(hudPrefab, _host.transform);
+            var root = _host.AddComponent<CompositionRoot>();
+            _host.SetActive(true);
+            root.Clock.Pause();
+
+            var priest = AssetDatabase.LoadAssetAtPath<UnitDefinition>("Assets/Data/Units/Priest.asset");
+            var noArt = ScriptableObject.CreateInstance<UnitDefinition>();
+            noArt.Configure(new UnitSpec("no_art_unit", 100, 10, 1f, 1f, 1f, 10, 1, 2f));
+            try
+            {
+                root.RegisterDefinition(priest);
+                root.RegisterDefinition(noArt);
+                yield return null;
+
+                Transform priestCard = hud.transform.Find("Dock/Slot1/priest");
+                Assert.That(priestCard, Is.Not.Null);
+                var priestPortrait = priestCard.Find("Portrait").GetComponent<Image>();
+                Assert.That(priestPortrait.enabled, Is.True);
+                Assert.That(priestPortrait.sprite, Is.Not.Null);
+                Assert.That(priestCard.Find("UnitId").gameObject.activeSelf, Is.False);
+
+                Transform noArtCard = hud.transform.Find("Dock/Slot2/no_art_unit");
+                Assert.That(noArtCard, Is.Not.Null);
+                var noArtPortrait = noArtCard.Find("Portrait").GetComponent<Image>();
+                Assert.That(noArtPortrait.enabled, Is.False);
+                Assert.That(noArtPortrait.sprite, Is.Null);
+                Assert.That(noArtCard.Find("UnitId").gameObject.activeSelf, Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(noArt);
+            }
         }
     }
 }
