@@ -19,6 +19,7 @@ namespace DefenceGame.Core
 
         public event Action<int> EmittersRecovered;
         public event Action<string> ActionRejected;
+        public event Action<ActionRejectReason> ActionRejectedWithReason;
         public event Action EmitterCraftCompleted;
 
         private void Awake()
@@ -44,6 +45,7 @@ namespace DefenceGame.Core
             _economy = new StageEconomy(config);
             _economy.EmittersRecovered += HandleEmittersRecovered;
             _economy.ActionRejected += HandleActionRejected;
+            _economy.ActionRejectedWithReason += HandleActionRejectedWithReason;
             _economy.EmitterCraftCompleted += HandleEmitterCraftCompleted;
         }
 
@@ -97,6 +99,7 @@ namespace DefenceGame.Core
 
             _economy.EmittersRecovered -= HandleEmittersRecovered;
             _economy.ActionRejected -= HandleActionRejected;
+            _economy.ActionRejectedWithReason -= HandleActionRejectedWithReason;
             _economy.EmitterCraftCompleted -= HandleEmitterCraftCompleted;
             _economy = null;
         }
@@ -109,6 +112,11 @@ namespace DefenceGame.Core
         private void HandleActionRejected(string reason)
         {
             ActionRejected?.Invoke(reason);
+        }
+
+        private void HandleActionRejectedWithReason(ActionRejectReason reason)
+        {
+            ActionRejectedWithReason?.Invoke(reason);
         }
 
         private void HandleEmitterCraftCompleted()

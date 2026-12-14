@@ -60,6 +60,8 @@ namespace DefenceGame.Core.Economy
 
         public event Action<int> EmittersRecovered;
         public event Action<string> ActionRejected;
+        /// <summary>거절 사유 코드. 기존 문자열 이벤트는 표시용으로 유지한다.</summary>
+        public event Action<ActionRejectReason> ActionRejectedWithReason;
         /// <summary>출력기 제작이 완료됐다. 회수 주문(<see cref="EmittersRecovered"/>)과 구분한다.</summary>
         public event Action EmitterCraftCompleted;
 
@@ -108,31 +110,31 @@ namespace DefenceGame.Core.Economy
         {
             if (string.IsNullOrWhiteSpace(unitId))
             {
-                Reject("유닛 id가 비어 있습니다.");
+                Reject(ActionRejectReason.InvalidUnit, "유닛 id가 비어 있습니다.");
                 return false;
             }
 
             if (cooldownSeconds < 0f)
             {
-                Reject("쿨다운이 올바르지 않습니다.");
+                Reject(ActionRejectReason.InvalidCooldown, "쿨다운이 올바르지 않습니다.");
                 return false;
             }
 
             if (GetCooldownRemaining(unitId) > 0f)
             {
-                Reject("카드가 아직 재사용 대기 중입니다.");
+                Reject(ActionRejectReason.UnitCoolingDown, "카드가 아직 재사용 대기 중입니다.");
                 return false;
             }
 
             if (Material < materialCost)
             {
-                Reject("광학 재료가 부족합니다.");
+                Reject(ActionRejectReason.InsufficientMaterial, "광학 재료가 부족합니다.");
                 return false;
             }
 
             if (AvailableEmitters < emitterCost)
             {
-                Reject("가용 출력기가 부족합니다.");
+                Reject(ActionRejectReason.InsufficientEmitters, "가용 출력기가 부족합니다.");
                 return false;
             }
 
@@ -168,13 +170,13 @@ namespace DefenceGame.Core.Economy
 
             if (Material < materialCost)
             {
-                Reject("광학 재료가 부족합니다.");
+                Reject(ActionRejectReason.InsufficientMaterial, "광학 재료가 부족합니다.");
                 return false;
             }
 
             if (AvailableEmitters < emitterCost)
             {
-                Reject("가용 출력기가 부족합니다.");
+                Reject(ActionRejectReason.InsufficientEmitters, "가용 출력기가 부족합니다.");
                 return false;
             }
 
@@ -224,7 +226,7 @@ namespace DefenceGame.Core.Economy
 
             if (Material < _config.EmitterCraftCost)
             {
-                Reject("출력기 제작 재료가 부족합니다.");
+                Reject(ActionRejectReason.InsufficientCraftMaterial, "출력기 제작 재료가 부족합니다.");
                 return false;
             }
 
@@ -271,9 +273,10 @@ namespace DefenceGame.Core.Economy
             }
         }
 
-        private void Reject(string reason)
+        private void Reject(ActionRejectReason reason, string message)
         {
-            ActionRejected?.Invoke(reason);
+            ActionRejected?.Invoke(message);
+            ActionRejectedWithReason?.Invoke(reason);
         }
     }
 }
