@@ -27,6 +27,7 @@ namespace DefenceGame.Tests.UI
         public IEnumerator LoadBattle()
         {
             CompositionRoot.SkipStoriesForTests = true;
+            CompositionRoot.SkipTitleOnBootForTests = true;
             _saveDirectory = Path.Combine(
                 Application.temporaryCachePath, "story-victory-" + System.Guid.NewGuid().ToString("N"));
             CompositionRoot.EditorProgressStoreOverride = new JsonProgressStore(_saveDirectory);
@@ -42,6 +43,7 @@ namespace DefenceGame.Tests.UI
         public IEnumerator UnloadBattle()
         {
             CompositionRoot.SkipStoriesForTests = false;
+            CompositionRoot.SkipTitleOnBootForTests = false;
             CompositionRoot.EditorProgressStoreOverride = null;
 
             if (_scene.IsValid() && _scene.isLoaded)
@@ -103,6 +105,7 @@ namespace DefenceGame.Tests.UI
         public IEnumerator LoadBattle()
         {
             CompositionRoot.SkipStoriesForTests = false;
+            CompositionRoot.SkipTitleOnBootForTests = true;
             _saveDirectory = Path.Combine(
                 Application.temporaryCachePath, "story-intro-" + System.Guid.NewGuid().ToString("N"));
             CompositionRoot.EditorProgressStoreOverride = new JsonProgressStore(_saveDirectory);
@@ -120,6 +123,7 @@ namespace DefenceGame.Tests.UI
         public IEnumerator UnloadBattle()
         {
             CompositionRoot.SkipStoriesForTests = false;
+            CompositionRoot.SkipTitleOnBootForTests = false;
             CompositionRoot.EditorProgressStoreOverride = null;
 
             if (_scene.IsValid() && _scene.isLoaded)
