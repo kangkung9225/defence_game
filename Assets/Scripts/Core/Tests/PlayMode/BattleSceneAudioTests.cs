@@ -28,6 +28,7 @@ namespace DefenceGame.Tests.Core.PlayMode
                 Application.temporaryCachePath,
                 "battle-audio-" + System.Guid.NewGuid().ToString("N"));
             CompositionRoot.EditorProgressStoreOverride = new JsonProgressStore(_saveDirectory);
+            CompositionRoot.SkipStoriesForTests = true;
 
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(
                 BattleScene,
@@ -40,6 +41,7 @@ namespace DefenceGame.Tests.Core.PlayMode
         public IEnumerator UnloadBattle()
         {
             CompositionRoot.EditorProgressStoreOverride = null;
+            CompositionRoot.SkipStoriesForTests = false;
 
             if (_scene.IsValid() && _scene.isLoaded)
             {

@@ -36,10 +36,16 @@ namespace DefenceGame.Bootstrap
 #if UNITY_EDITOR
         // Scene integration tests supply a temporary store before Awake runs.
         public static IProgressStore EditorProgressStoreOverride { private get; set; }
+
+        // 씬 통합 테스트가 부팅/승리 VN을 띄우지 않게 한다(#80 배선). 배선 테스트는 필요한 시점에만 false로 되돌린다.
+        public static bool SkipStoriesForTests { private get; set; }
 #endif
 
         private BattleClockBehaviour _clockBehaviour;
         private BattlePauseNavigation _navigation;
+        private StoryOverlayView _storyView;
+        private StoryDatabase _storyDatabase;
+        private bool _resumeClockAfterStory;
 
         public StageEconomyBehaviour EconomyBehaviour => _economyBehaviour;
         public StageEconomy Economy => _economyBehaviour != null ? _economyBehaviour.Economy : null;
@@ -290,7 +296,41 @@ namespace DefenceGame.Bootstrap
                 _navigation = BattlePauseNavigation.Attach(header, BattleState, Clock, Flow, Progress,
                     _stageDefinition != null ? _stageDefinition.StageId : "1",
                     difficulty != null ? difficulty.Id : "normal", ProgressStore);
+                CreateStoryOverlay();
             }
+        }
+
+        /// <summary>
+        /// 부팅 스토리. 로비에서 전투로 들어오면 씬 로드 직후 한 번 재생하고,
+        /// 이미 본 장면이면 <see cref="StoryService.EnqueueOnce"/>가 false를 돌려 아무 것도 하지 않는다.
+        /// </summary>
+        private void Start()
+        {
+            TryPlayBootStory();
+        }
+
+        /// <summary>
+        /// 스토리 오버레이는 전투 메뉴와 같은 Canvas 계층에 만들고, 완료 시 다음 큐/결과 화면으로 잇는다.
+        /// UI 파일을 고치지 않고 조립 지점(Bootstrap)에서만 붙인다.
+        /// </summary>
+        private void CreateStoryOverlay()
+        {
+            if (_navigation == null)
+            {
+                return;
+            }
+
+            var host = new GameObject("StoryOverlay", typeof(RectTransform));
+            var rect = (RectTransform)host.transform;
+            rect.SetParent(_navigation.transform, false);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = Vector2.zero;
+            rect.offsetMax = Vector2.zero;
+
+            _storyDatabase = StoryDatabase.LoadAll();
+            _storyView = host.AddComponent<StoryOverlayView>();
+            _storyView.Completed += HandleStoryCompleted;
         }
 
         /// <summary>
@@ -335,6 +375,11 @@ namespace DefenceGame.Bootstrap
 
         private void OnDestroy()
         {
+            if (_storyView != null)
+            {
+                _storyView.Completed -= HandleStoryCompleted;
+            }
+
             if (DeployBar != null)
             {
                 DeployBar.DeployRequested -= HandleDeployRequested;
@@ -373,13 +418,128 @@ namespace DefenceGame.Bootstrap
             BattleEnded?.Invoke(result);
         }
 
-        /// <summary>전투 종료 결과를 진행 데이터에 기록하고 저장한다. 포기는 이 경로로 오지 않는다.</summary>
+        /// <summary>
+        /// 전투 종료 결과를 진행 데이터에 기록하고 저장한다. 포기는 이 경로로 오지 않는다.
+        /// 승리하면 결과 화면 전에 승리 VN(<c>SceneFlowStep.Victory</c>)을 거친다.
+        /// </summary>
         private void HandleBattleFinished(BattleResult result)
         {
             Clock?.Pause();
             Waves?.Stop();
+
+            if (result.Outcome == BattleOutcome.Victory && !StoriesAreSkipped && TryPlayVictoryStory())
+            {
+                RecordBattle(result);
+                return;
+            }
+
             Flow?.TryGoTo(SceneFlowStep.Result);
             RecordBattle(result);
+        }
+
+        private void TryPlayBootStory()
+        {
+            if (StoriesAreSkipped)
+            {
+                return;
+            }
+
+            if (_storyView == null || Story == null || BattleState == null || BattleState.IsFinished)
+            {
+                return;
+            }
+
+            string sceneId = StageStorySceneId("intro");
+            if (sceneId == null || !Story.EnqueueOnce(sceneId) || !TryPlayNextStory())
+            {
+                return;
+            }
+
+            Clock?.Pause();
+            _resumeClockAfterStory = true;
+        }
+
+        /// <summary>테스트에서 VN을 끌 수 있는 스위치. 플레이어 빌드에서는 항상 false다.</summary>
+        private static bool StoriesAreSkipped
+        {
+            get
+            {
+#if UNITY_EDITOR
+                return SkipStoriesForTests;
+#else
+                return false;
+#endif
+            }
+        }
+
+        /// <summary>
+        /// 승리 VN을 재생한다. 장면이 없거나 이미 봤으면 Victory 단계를 건너뛰고 바로 결과로 간다.
+        /// </summary>
+        private bool TryPlayVictoryStory()
+        {
+            if (_storyView == null || Flow == null || !Flow.TryGoTo(SceneFlowStep.Victory))
+            {
+                return false;
+            }
+
+            string sceneId = StageStorySceneId("victory");
+            if (sceneId == null || !Story.EnqueueOnce(sceneId) || !TryPlayNextStory())
+            {
+                Flow.TryGoTo(SceneFlowStep.Result);
+                return false;
+            }
+
+            return true;
+        }
+
+        private bool TryPlayNextStory()
+        {
+            if (_storyView == null || !_storyView.isActiveAndEnabled || Story == null || _storyDatabase == null)
+            {
+                return false;
+            }
+
+            while (Story.TryConsumeNext(out string sceneId))
+            {
+                if (_storyDatabase.TryGet(sceneId, out StoryScene scene))
+                {
+                    return _storyView.Show(scene);
+                }
+
+                Debug.LogWarning("스토리 장면을 찾지 못해 건너뜁니다: " + sceneId);
+            }
+
+            return false;
+        }
+
+        private void HandleStoryCompleted(string sceneId)
+        {
+            if (TryPlayNextStory())
+            {
+                return;
+            }
+
+            if (_resumeClockAfterStory)
+            {
+                _resumeClockAfterStory = false;
+                Clock?.Resume();
+            }
+
+            if (Flow != null && Flow.Current == SceneFlowStep.Victory)
+            {
+                Flow.TryGoTo(SceneFlowStep.Result);
+            }
+        }
+
+        /// <summary>스테이지 id 규칙으로 스토리 장면 id를 만든다(예: "1" → "stage01_intro"). 숫자가 아니면 null.</summary>
+        private string StageStorySceneId(string suffix)
+        {
+            if (_stageDefinition == null || !int.TryParse(_stageDefinition.StageId, out int stageId) || stageId <= 0)
+            {
+                return null;
+            }
+
+            return "stage" + stageId.ToString("00") + "_" + suffix;
         }
 
         private void RecordBattle(BattleResult result)
