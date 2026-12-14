@@ -170,6 +170,56 @@ namespace DefenceGame.UI
             _menu.BattleStartRequested += HandleSortie;
             _menu.ShopPurchaseRequested += HandlePurchase;
             _menu.HeroEquipRequested += EquipHero;
+            _menu.QuestClaimRequested += HandleQuestClaim;
+            _menu.QuestClaimAllRequested += HandleQuestClaimAll;
+        }
+
+        // LobbyView.RefreshRecords가 수령 버튼을 켜는 조건(진행도 >= 목표, 미수령)과 같은 판정이다.
+        private bool IsQuestClaimable(QuestInfo quest) =>
+            !QuestClaim.IsClaimed(_progress, quest.Id) &&
+            MainMenuCatalog.EvaluateQuestProgress(_progress, quest) >= quest.Target;
+
+        private void HandleQuestClaim(string questId)
+        {
+            var found = MainMenuCatalog.FindQuest(questId);
+            if (!found.HasValue || _store == null) return;
+            var quest = found.Value;
+            if (!IsQuestClaimable(quest)) return;
+            try
+            {
+                QuestClaim.TryClaim(_progress, _store, quest.Id, quest.Reward);
+            }
+            catch (System.Exception ex)
+            {
+                Debug.LogWarning("퀘스트 보상 저장 실패: " + ex.Message);
+                _menu.Lobby.ShowInfoPopup("보상 수령 실패", "전공을 돌려드렸습니다. 다시 시도해 주세요.");
+                return;
+            }
+            _menu.Lobby.Refresh();
+        }
+
+        private void HandleQuestClaimAll()
+        {
+            if (_store == null) return;
+            int claimed = 0;
+            foreach (var quest in MainMenuCatalog.Quests)
+            {
+                if (!IsQuestClaimable(quest)) continue;
+                try
+                {
+                    if (QuestClaim.TryClaim(_progress, _store, quest.Id, quest.Reward)) claimed++;
+                }
+                catch (System.Exception ex)
+                {
+                    Debug.LogWarning("퀘스트 보상 저장 실패(" + quest.Id + "): " + ex.Message);
+                    // 이미 저장된 보상은 화면에 반영한 뒤 안내한다.
+                    if (claimed > 0) _menu.Lobby.Refresh();
+                    _menu.Lobby.ShowInfoPopup("보상 수령 실패",
+                        $"{claimed}개까지 받았습니다. 「{quest.Title}」부터 다시 시도해 주세요.");
+                    return;
+                }
+            }
+            if (claimed > 0) _menu.Lobby.Refresh();
         }
 
         private void HandlePurchase(string itemId)
@@ -260,6 +310,8 @@ namespace DefenceGame.UI
                 _menu.BattleStartRequested -= HandleSortie;
                 _menu.ShopPurchaseRequested -= HandlePurchase;
                 _menu.HeroEquipRequested -= EquipHero;
+                _menu.QuestClaimRequested -= HandleQuestClaim;
+                _menu.QuestClaimAllRequested -= HandleQuestClaimAll;
             }
             if (_state != null) _state.Finished -= OnFinished;
             if (Result != null)
