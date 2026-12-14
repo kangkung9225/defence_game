@@ -26,6 +26,8 @@ namespace DefenceGame.UI
         private string _difficultyId;
         private bool _loading;
 
+        public event System.Action BattleReloadRequested;
+
         public ResultModalView Result { get; private set; }
 
         public static BattlePauseNavigation Attach(BattleHeaderView header, BattleState state, BattleClock clock,
@@ -67,6 +69,10 @@ namespace DefenceGame.UI
             nav._pause.QuitRequested += nav.HidePauseForConfirmation;
             nav._confirm.Cancelled += nav.RestorePause;
             flow.Changed += nav.HandleFlowChanged;
+            if (flow.Current == SceneFlowStep.Title || flow.Current == SceneFlowStep.Lobby)
+            {
+                nav.OpenMainMenu();
+            }
             return nav;
         }
 
@@ -145,9 +151,15 @@ namespace DefenceGame.UI
             if (next != SceneFlowStep.Lobby ||
                 (previous != SceneFlowStep.Battle && previous != SceneFlowStep.Result)) return;
 
+            OpenMainMenu();
+        }
+
+        private void OpenMainMenu()
+        {
+            if (_menu != null) return;
             Result.gameObject.SetActive(false);
 
-            // 전투 HUD의 버튼은 로비에서 키보드 포커스도 받지 않는다.
+            // 전투 HUD의 버튼은 로비/타이틀에서 키보드 포커스도 받지 않는다.
             foreach (Transform child in _header.transform)
                 if (child != transform) child.gameObject.SetActive(false);
             EventSystem.current?.SetSelectedGameObject(null);
@@ -226,6 +238,7 @@ namespace DefenceGame.UI
         {
             if (_loading) return;
             _loading = true;
+            BattleReloadRequested?.Invoke();
             var scene = gameObject.scene;
 #if UNITY_EDITOR
             if (scene.buildIndex < 0 && !string.IsNullOrEmpty(scene.path))

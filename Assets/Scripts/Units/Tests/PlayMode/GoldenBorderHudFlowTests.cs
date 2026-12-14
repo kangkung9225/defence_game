@@ -30,6 +30,7 @@ namespace DefenceGame.Tests.PlayMode
         public IEnumerator LoadBattle()
         {
             _previousCaptureDelta = Time.captureDeltaTime;
+            CompositionRoot.SkipTitleOnBootForTests = true;
             _saveDirectory = Path.Combine(Application.temporaryCachePath, "golden-border-" + System.Guid.NewGuid().ToString("N"));
             _store = new JsonProgressStore(_saveDirectory);
             CompositionRoot.EditorProgressStoreOverride = _store;
@@ -45,6 +46,7 @@ namespace DefenceGame.Tests.PlayMode
         public IEnumerator UnloadBattle()
         {
             Time.captureDeltaTime = _previousCaptureDelta;
+            CompositionRoot.SkipTitleOnBootForTests = false;
             CompositionRoot.EditorProgressStoreOverride = null;
             CompositionRoot.SkipStoriesForTests = false;
             if (_scene.isLoaded)
