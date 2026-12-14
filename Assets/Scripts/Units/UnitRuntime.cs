@@ -44,6 +44,11 @@ namespace DefenceGame.Units
         public bool IsAlive => State != UnitState.Dead;
         public bool IsDead => !IsAlive;
 
+        /// <summary>공격을 실제로 발동한 순간 대상의 X 좌표와 함께 발생한다(표현 계층 연출용).</summary>
+        public event Action<float> Attacked;
+
+        internal void NotifyAttacked(float targetX) => Attacked?.Invoke(targetX);
+
         /// <summary>공격 쿨다운이 준비됐으면 소모하고 true.</summary>
         public bool TryConsumeAttackCooldown()
         {
