@@ -44,6 +44,7 @@ namespace DefenceGame.Units
             _battlefield = battlefield;
             _clock = clock;
             _layout = layout;
+            _factory?.ConfigureProjectileCombat(battleState, battlefield, clock);
             _allyBase = new BaseTarget(battleState, BattleSide.Ally, layout.AllyBaseX);
             SpawnedCount = 0;
         }
