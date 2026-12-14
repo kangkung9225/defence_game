@@ -79,6 +79,13 @@ namespace DefenceGame.UI
             _portrait.sprite = art;
             _portrait.enabled = true;
             _portrait.preserveAspect = true;
+
+            // 실제 아트로 초상을 채웠을 때만 ID 대체 라벨을 숨긴다(아트가 없으면 위에서 반환되어 라벨 유지).
+            Transform idLabel = transform.Find("UnitId");
+            if (idLabel != null)
+            {
+                idLabel.gameObject.SetActive(false);
+            }
         }
 
         private void Awake()

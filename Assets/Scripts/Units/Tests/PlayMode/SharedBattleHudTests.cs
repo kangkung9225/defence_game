@@ -428,6 +428,46 @@ namespace DefenceGame.Tests.PlayMode
             Assert.That(root.DeployBar.IsInteractable(spec.Id), Is.False);
             Assert.That(root.Hud.ResultDisplay, Is.EqualTo("승리"));
         }
+
+        [UnityTest]
+        public IEnumerator CardsWithoutTemplateHideFallbackLabelWhenArtExistsAndKeepItWithoutArt()
+        {
+            _host = new GameObject("Card fallback label test");
+            _host.SetActive(false);
+            var hudPrefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/BattleHud.prefab");
+            var hud = Object.Instantiate(hudPrefab, _host.transform);
+            var root = _host.AddComponent<CompositionRoot>();
+            _host.SetActive(true);
+            root.Clock.Pause();
+
+            var priest = AssetDatabase.LoadAssetAtPath<UnitDefinition>("Assets/Data/Units/Priest.asset");
+            var noArt = ScriptableObject.CreateInstance<UnitDefinition>();
+            noArt.Configure(new UnitSpec("no_art_unit", 100, 10, 1f, 1f, 1f, 10, 1, 2f));
+            try
+            {
+                root.RegisterDefinition(priest);
+                root.RegisterDefinition(noArt);
+                yield return null;
+
+                Transform priestCard = hud.transform.Find("Dock/Slot1/priest");
+                Assert.That(priestCard, Is.Not.Null);
+                var priestPortrait = priestCard.Find("Portrait").GetComponent<Image>();
+                Assert.That(priestPortrait.enabled, Is.True);
+                Assert.That(priestPortrait.sprite, Is.Not.Null);
+                Assert.That(priestCard.Find("UnitId").gameObject.activeSelf, Is.False);
+
+                Transform noArtCard = hud.transform.Find("Dock/Slot2/no_art_unit");
+                Assert.That(noArtCard, Is.Not.Null);
+                var noArtPortrait = noArtCard.Find("Portrait").GetComponent<Image>();
+                Assert.That(noArtPortrait.enabled, Is.False);
+                Assert.That(noArtPortrait.sprite, Is.Null);
+                Assert.That(noArtCard.Find("UnitId").gameObject.activeSelf, Is.True);
+            }
+            finally
+            {
+                Object.DestroyImmediate(noArt);
+            }
+        }
     }
 }
 #endif
