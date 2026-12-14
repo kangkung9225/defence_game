@@ -161,7 +161,7 @@ namespace DefenceGame.Bootstrap
             if (MainMenuCatalog.IsSkillUnlocked(Progress, MainMenuCatalog.SkillBlastId))
                 RegisterSanctuaryBlast();
 
-            bool startInTitle = ForceTitleOnBootForTests || (!_enteredBattleInSession && !SkipTitleOnBootForTests && !Application.isBatchMode);
+            bool startInTitle = ForceTitleOnBootForTests || (!_enteredBattleInSession && !SkipTitleOnBootForTests);
             Flow = new SceneFlow();
             if (startInTitle)
             {

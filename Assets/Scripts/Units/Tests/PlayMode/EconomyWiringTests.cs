@@ -11,6 +11,18 @@ namespace DefenceGame.Tests.PlayMode
 {
     public class EconomyWiringTests
     {
+        [SetUp]
+        public void SkipTitleOnBoot()
+        {
+            CompositionRoot.SkipTitleOnBootForTests = true;
+        }
+
+        [TearDown]
+        public void RestoreTitleOnBoot()
+        {
+            CompositionRoot.SkipTitleOnBootForTests = false;
+        }
+
         [UnityTest]
         public IEnumerator CompositionRoot_CreatesEconomyAndTicks()
         {
