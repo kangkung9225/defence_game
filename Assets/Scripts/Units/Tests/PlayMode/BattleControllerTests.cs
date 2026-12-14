@@ -197,5 +197,24 @@ namespace DefenceGame.Tests.PlayMode
             UnityEngine.Object.Destroy(rootObject);
             yield return null;
         }
+
+        [UnityTest]
+        public IEnumerator DefenseOrder_MultipleAllies_HoldDistinctFormationPositions()
+        {
+            var fastSpec = new UnitSpec(Warrior, 100, 10, 1.2f, 0.5f, 20f, 0, 0, 0.05f);
+            using Fixture fixture = Create(spec: fastSpec);
+            fixture.State.ToggleOrder();
+            Assert.That(fixture.State.IsDefending, Is.True);
+
+            Assert.That(fixture.Controller.TryDeploy(Warrior), Is.True);
+            yield return new WaitForSeconds(0.15f);
+            Assert.That(fixture.Controller.TryDeploy(Warrior), Is.True);
+
+            yield return new WaitForSeconds(0.8f);
+
+            UnitAgent first = fixture.Controller.Agents[0];
+            UnitAgent second = fixture.Controller.Agents[1];
+            Assert.That(first.Runtime.X - second.Runtime.X, Is.EqualTo(BattleLayout.DefenseSlotSpacing).Within(0.05f));
+        }
     }
 }
