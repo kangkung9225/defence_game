@@ -6,7 +6,9 @@
         "UnityEditor.TestRunner",
         "DefenceGame.Core",
         "DefenceGame.Bootstrap",
-        "DefenceGame.Audio"
+        "DefenceGame.Audio",
+        "DefenceGame.UI",
+        "UnityEngine.UI"
     ],
     "includePlatforms": [],
     "excludePlatforms": [],
