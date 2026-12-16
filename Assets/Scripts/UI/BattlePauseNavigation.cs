@@ -30,6 +30,9 @@ namespace DefenceGame.UI
 
         public ResultModalView Result { get; private set; }
 
+        /// <summary>드래프트 선택 모달. <see cref="BindDraft"/> 전에는 null이다.</summary>
+        public DraftModalView Draft { get; private set; }
+
         public static BattlePauseNavigation Attach(BattleHeaderView header, BattleState state, BattleClock clock,
             SceneFlow flow, ProgressData progress, string stageId, string difficultyId, IProgressStore store = null)
         {
@@ -81,6 +84,25 @@ namespace DefenceGame.UI
             var host = MainMenuWidgets.CreateRectBox(transform, name,
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             return host.gameObject.AddComponent<T>();
+        }
+
+        /// <summary>
+        /// 드래프트 선택 모달을 전투 메뉴 계층에 붙인다. 뒤로 가기는 기존 전투 메뉴와 같은 라우터를 공유한다.
+        /// drafts가 null이면 아무 것도 하지 않고, 같은 서비스로 다시 호출해도 안전하다.
+        /// </summary>
+        public void BindDraft(DraftService drafts)
+        {
+            if (drafts == null)
+            {
+                return;
+            }
+
+            if (Draft == null)
+            {
+                Draft = AddView<DraftModalView>("BattleDraft");
+            }
+
+            Draft.Bind(drafts, _back);
         }
 
         private void OpenPause() => _pause.Open();
