@@ -20,6 +20,8 @@ namespace DefenceGame.Units
         private float _enemyStopX;
         private BattleState _orders;
         private float _defenseX;
+        private float _spawnY;
+        private int _lastHp;
 
         public void FollowOrders(BattleState orders, float defenseX)
         {
@@ -68,10 +70,13 @@ namespace DefenceGame.Units
             }
 
             _view.Bind(spec);
+            _lastHp = Runtime.Hp;
+            Runtime.Attacked += HandleAttacked;
             _battlefield?.Register(Runtime);
 
             Vector3 position = transform.position;
-            transform.position = new Vector3(startX, position.y, position.z);
+            _spawnY = position.y;
+            transform.position = new Vector3(startX, _spawnY, position.z);
         }
 
         /// <summary>풀에 넣기 전에 런타임 참조와 이벤트를 정리한다.</summary>
@@ -79,6 +84,7 @@ namespace DefenceGame.Units
         {
             if (Runtime != null)
             {
+                Runtime.Attacked -= HandleAttacked;
                 _battlefield?.Unregister(Runtime);
             }
 
@@ -100,22 +106,35 @@ namespace DefenceGame.Units
             float? defenseX = _orders != null && _orders.IsDefending ? _defenseX : (float?)null;
             Runtime.Tick(deltaTime, _battlefield, _enemyStopX, _enemyBase, defenseX);
 
+            bool tookDamage = Runtime.Hp < _lastHp;
+            _lastHp = Runtime.Hp;
+            _view?.SyncMotion(Runtime.State, deltaTime, tookDamage);
+
             Vector3 position = transform.position;
-            transform.position = new Vector3(Runtime.X, position.y, position.z);
+            float ox = _view != null ? _view.VisualOffsetX : 0f;
+            float oy = _view != null ? _view.VisualOffsetY : 0f;
+            transform.position = new Vector3(Runtime.X + ox, _spawnY + oy, position.z);
 
             if (Runtime.IsDead && !_deathReported)
             {
                 _deathReported = true;
+                _view?.SpawnDeathGhost();
                 _battlefield?.Unregister(Runtime);
                 Died?.Invoke(this);
                 enabled = false;
             }
         }
 
+        private void HandleAttacked(float targetX)
+        {
+            _view?.OnAttackFired(targetX);
+        }
+
         private void OnDestroy()
         {
             if (Runtime != null)
             {
+                Runtime.Attacked -= HandleAttacked;
                 _battlefield?.Unregister(Runtime);
             }
         }

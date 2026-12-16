@@ -26,7 +26,9 @@ namespace DefenceGame.Units
                 return false;
             }
 
+            float targetX = target.X;
             _projectiles.Launch(self, target);
+            self.NotifyAttacked(targetX);
             return true;
         }
     }
