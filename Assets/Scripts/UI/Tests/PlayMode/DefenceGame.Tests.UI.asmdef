@@ -6,6 +6,7 @@
         "UnityEditor.TestRunner",
         "DefenceGame.Core",
         "DefenceGame.UI",
+        "DefenceGame.Bootstrap",
         "Unity.TextMeshPro"
     ],
     "includePlatforms": [],

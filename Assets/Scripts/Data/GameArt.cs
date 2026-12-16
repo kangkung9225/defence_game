@@ -59,7 +59,7 @@ namespace DefenceGame.Data
                 case "clockwork": return 0.86f;
                 case "rifle": return 0.95f;
                 case "archer": return 0.95f;
-                case "priest": return 0.95f;
+                case "priest": return 1.30f;
                 case "spitter": return 0.95f;
                 case "cannon": return 1.1f;
                 case "shield": return 1f;

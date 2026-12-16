@@ -20,6 +20,7 @@ namespace DefenceGame.Units
                 return false;
             }
 
+            float targetX = target.X;
             if (target is IBattleUnit battleUnit)
             {
                 CombatRules.ApplyAttack(
@@ -28,10 +29,12 @@ namespace DefenceGame.Units
                     self.Side,
                     self.Spec.SplashRadius,
                     battlefield);
+                self.NotifyAttacked(targetX);
                 return true;
             }
 
             target.ApplyDamage(self.Spec.Attack);
+            self.NotifyAttacked(targetX);
             return true;
         }
     }

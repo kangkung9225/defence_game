@@ -34,6 +34,7 @@ namespace DefenceGame.Tests.PlayMode
             _saveDirectory = Path.Combine(Application.temporaryCachePath, "golden-border-" + System.Guid.NewGuid().ToString("N"));
             _store = new JsonProgressStore(_saveDirectory);
             CompositionRoot.EditorProgressStoreOverride = _store;
+            CompositionRoot.SkipStoriesForTests = true;
             yield return EditorSceneManager.LoadSceneAsyncInPlayMode(BattleScene, new LoadSceneParameters(LoadSceneMode.Additive));
             _scene = SceneManager.GetSceneByPath(BattleScene);
             _root = _scene.GetRootGameObjects().SelectMany(go => go.GetComponentsInChildren<CompositionRoot>()).Single();
@@ -47,6 +48,7 @@ namespace DefenceGame.Tests.PlayMode
             Time.captureDeltaTime = _previousCaptureDelta;
             CompositionRoot.SkipTitleOnBootForTests = false;
             CompositionRoot.EditorProgressStoreOverride = null;
+            CompositionRoot.SkipStoriesForTests = false;
             if (_scene.isLoaded)
             {
                 if (SceneManager.sceneCount == 1) SceneManager.CreateScene("Test cleanup");
