@@ -40,6 +40,9 @@ namespace DefenceGame.Bootstrap
 
         // 씬 통합 테스트가 부팅/승리 VN을 띄우지 않게 한다(#80 배선). 배선 테스트는 필요한 시점에만 false로 되돌린다.
         public static bool SkipStoriesForTests { private get; set; }
+
+        // PlayMode 배선 테스트가 드래프트 풀·스테이지 데이터 없이도 모달 연결을 검증할 수 있게 서비스를 주입한다.
+        public static DraftService EditorDraftOverride { private get; set; }
 #endif
 
         private BattleClockBehaviour _clockBehaviour;
@@ -326,6 +329,7 @@ namespace DefenceGame.Bootstrap
                     _stageDefinition != null ? _stageDefinition.StageId : "1",
                     difficulty != null ? difficulty.Id : "normal", ProgressStore);
                 CreateStoryOverlay();
+                BindDraftUi();
                 _navigation.BattleReloadRequested += MarkBattleEnteredInSession;
             }
         }
@@ -408,6 +412,11 @@ namespace DefenceGame.Bootstrap
             if (_storyView != null)
             {
                 _storyView.Completed -= HandleStoryCompleted;
+            }
+
+            if (_navigation != null && _navigation.Draft != null)
+            {
+                _navigation.Draft.OptionSelected -= HandleDraftSelected;
             }
 
             if (DeployBar != null)
@@ -755,6 +764,24 @@ namespace DefenceGame.Bootstrap
 
         private void CreateDrafts()
         {
+#if UNITY_EDITOR
+            if (EditorDraftOverride != null)
+            {
+                Drafts = EditorDraftOverride;
+                DraftDirector = GetComponent<DraftDirector>();
+                if (DraftDirector == null)
+                {
+                    DraftDirector = gameObject.AddComponent<DraftDirector>();
+                }
+
+                IReadOnlyList<float> testTimes = _stageDefinition != null
+                    ? _stageDefinition.DraftTimesSeconds
+                    : Array.Empty<float>();
+                DraftDirector.Initialize(Drafts, Clock, testTimes);
+                return;
+            }
+#endif
+
             if (_draftPool == null || _draftPool.Length < DraftService.DefaultChoicesPerDraft)
             {
                 return;
@@ -838,6 +865,31 @@ namespace DefenceGame.Bootstrap
         private void HandleDeployRequested(string unitId)
         {
             Controller?.TryDeploy(unitId);
+        }
+
+        /// <summary>
+        /// 드래프트 모달을 전투 메뉴에 연결한다. 선택 적용은 UI가 직접 하지 않고
+        /// <see cref="DraftDirector.Choose"/>로 넘겨 배율 반영과 시계 재개를 한 곳에서 처리한다.
+        /// 드래프트 풀이 비어 있으면(Drafts == null) 연결하지 않는다.
+        /// </summary>
+        private void BindDraftUi()
+        {
+            if (_navigation == null || Drafts == null)
+            {
+                return;
+            }
+
+            _navigation.BindDraft(Drafts);
+
+            if (_navigation.Draft != null)
+            {
+                _navigation.Draft.OptionSelected += HandleDraftSelected;
+            }
+        }
+
+        private void HandleDraftSelected(string optionId)
+        {
+            DraftDirector?.Choose(optionId);
         }
     }
 }

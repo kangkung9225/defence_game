@@ -299,6 +299,8 @@ public readonly struct DraftOption {
 `EnemySpawner`는 `IUnitSpawner` 구현으로, `WaveRunner`가 요청한 적 id를 `UnitDefinition`에서 찾아 오른쪽 끝(28)에서 소환한다. `DraftDirector`는 스테이지의 드래프트 시간이 되면 `BattleClock`을 멈추고, 선택이 끝나면 재개한다.
 카드 이름·설명은 `ModDefinition.DisplayName`/`Description`이 `ToDraftOption()`을 거쳐 `DraftOption`으로 전달된다.
 
+전투 씬 조립은 `CompositionRoot`가 맡는다. `BattlePauseNavigation.BindDraft(DraftService)`가 `DraftModalView`를 전투 메뉴 계층에 붙이고, 모달의 `OptionSelected`는 `DraftDirector.Choose`로 전달되어 배율 반영과 시계 재개가 한 경로에서 끝난다. `Drafts`가 null이면(모드 풀·드래프트 시간 데이터 없음) 모달을 만들지 않는다.
+
 ### 스토리·호위 계약 (P2 준비)
 
 ```csharp

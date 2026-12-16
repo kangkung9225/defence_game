@@ -24,7 +24,7 @@ MonoBehaviour:
   _damageReduction: 0
   _splashRadius: 1.35
   _knockback: 0
-  _projectileSpeed: 0
+  _projectileSpeed: 9
   _hpRegenPerSecond: 0
   _barrierHp: 0
   _barrierDurationSeconds: 0
