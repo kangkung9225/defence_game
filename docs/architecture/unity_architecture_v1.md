@@ -347,7 +347,7 @@ public sealed class StoryScene {
 - **프롤로그**: 첫 진입 `Title → Lobby`(게스트 시작) 전환에서 `prologue_01`을 1회 재생한다. 이미 본 장면이면 생략하고, 완료 후에도 로비에 남는다.
 - **승리**: `BattleState.Finished`가 승리면 `SceneFlowStep.Victory`로 전이한 뒤 `stageNN_victory`를 재생하고, 완료·건너뛰기 시 `Result`로 넘어간다. 이미 본 장면이면 Victory 단계를 생략한다.
 - 장면 id는 `stage{스테이지 번호 2자리}_{intro|victory}` 규칙을 쓴다(예: Stage 1 → `stage01_intro`).
-- `BackRouter`는 연결하지 않는다. VN은 `건너뛰기` 버튼으로만 닫는다(ESC 연결은 후속).
+- 뒤로 가기: `BattlePauseNavigation.Back` 라우터를 공유한다. VN이 열려 있으면 ESC/뒤로 가기를 먼저 소비해 건너뛰고, 닫히면 핸들러를 해제한다.
 - 씬 통합 테스트는 `CompositionRoot.SkipStoriesForTests`로 VN을 끄고 원하는 시점만 검증한다.
 
 **호위 계약**
@@ -747,7 +747,7 @@ unity build "<project>" --target Android `
 | 콘텐츠 수치·에셋 | 미착수 | 기획/구현 담당 |
 
 검증(2026-12-14, dev d7175a9): EditMode **359/359**, PlayMode **203/203**, 컴파일 에러 0.
-스토리 배선 PR에서 PlayMode **206/206**(프롤로그·인트로·승리 VN 통합 3건 추가), 드래프트 배선 PR에서 **204/204**(배선 1건 추가). (APK 빌드 확인은 최신 커밋 기준으로 다시 필요)
+스토리 배선 PR에서 PlayMode **207/207**(프롤로그·인트로·승리 VN 통합 3건 + 뒤로 가기 1건 추가), 드래프트 배선 PR에서 **204/204**(배선 1건 추가). (APK 빌드 확인은 최신 커밋 기준으로 다시 필요)
 
 ---
 

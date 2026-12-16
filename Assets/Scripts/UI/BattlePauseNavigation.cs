@@ -30,6 +30,11 @@ namespace DefenceGame.UI
 
         public ResultModalView Result { get; private set; }
 
+        /// <summary>
+        /// 전투 메뉴가 공유하는 뒤로 가기 라우터. ESC를 먼저 소비해야 하는 뷰(스토리 오버레이)가 쓴다.
+        /// </summary>
+        public BackRouter Back => _back;
+
         public static BattlePauseNavigation Attach(BattleHeaderView header, BattleState state, BattleClock clock,
             SceneFlow flow, ProgressData progress, string stageId, string difficultyId, IProgressStore store = null)
         {

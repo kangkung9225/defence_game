@@ -162,6 +162,23 @@ namespace DefenceGame.Tests.UI
             Assert.That(overlay.IsShown, Is.False);
             Assert.That(root.Clock.IsPaused, Is.False, "인트로가 끝나면 전투 시계가 다시 흐른다.");
         }
+
+        [UnityTest]
+        public IEnumerator BackKey_SkipsIntroStoryAndResumesClock()
+        {
+            var root = Object.FindFirstObjectByType<CompositionRoot>();
+            var overlay = Object.FindFirstObjectByType<StoryOverlayView>();
+            var navigation = Object.FindFirstObjectByType<BattlePauseNavigation>();
+            Assert.That(navigation, Is.Not.Null);
+            Assert.That(overlay.IsShown, Is.True);
+            Assert.That(navigation.Back, Is.Not.Null);
+
+            Assert.That(navigation.Back.HandleBack(), Is.True, "VN이 열려 있으면 뒤로 가기를 소비한다.");
+            yield return null;
+
+            Assert.That(overlay.IsShown, Is.False);
+            Assert.That(root.Clock.IsPaused, Is.False, "뒤로 가기로 닫아도 전투 시계는 재개된다.");
+        }
     }
     /// <summary>
     /// #80: 프롤로그는 첫 진입(Title → Lobby)에서 한 번 재생되고, 건너뛰면 로비에 그대로 남는다.

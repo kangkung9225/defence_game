@@ -584,7 +584,8 @@ namespace DefenceGame.Bootstrap
             {
                 if (_storyDatabase.TryGet(sceneId, out StoryScene scene))
                 {
-                    return _storyView.Show(scene);
+                    // ESC/뒤로 가기는 전투 메뉴가 쓰는 라우터를 공유해 VN이 먼저 소비한다.
+                    return _storyView.Show(scene, _navigation != null ? _navigation.Back : null);
                 }
 
                 Debug.LogWarning("스토리 장면을 찾지 못해 건너뜁니다: " + sceneId);
