@@ -172,7 +172,8 @@ namespace DefenceGame.UI
         public const string HeroUnlockPrefix = "hero_";
         public const string HeroEquipPrefix = "equip_hero_";
         public const string HeroRelicPrefix = "relic_";
-        public const string QuestClaimedPrefix = "quest_";
+        /// <summary>퀘스트 수령 플래그 접두사. 값은 Core <see cref="QuestClaim.ClaimedPrefix"/>를 따른다.</summary>
+        public const string QuestClaimedPrefix = QuestClaim.ClaimedPrefix;
         public const string SkillBlastId = "skill_blast";
 
         public const string MetricWins = "wins";
@@ -404,7 +405,7 @@ namespace DefenceGame.UI
 
         public static bool IsQuestClaimed(ProgressData progress, string questId)
         {
-            return progress != null && progress.Flags != null && progress.Flags.HasScene(QuestClaimedPrefix + questId);
+            return QuestClaim.IsClaimed(progress, questId);
         }
 
         public static List<string> GetDeckOrder(ProgressData progress)
