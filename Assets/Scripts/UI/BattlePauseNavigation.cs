@@ -30,6 +30,11 @@ namespace DefenceGame.UI
 
         public ResultModalView Result { get; private set; }
 
+        /// <summary>
+        /// 전투 메뉴가 공유하는 뒤로 가기 라우터. ESC를 먼저 소비해야 하는 뷰(스토리 오버레이)가 쓴다.
+        /// </summary>
+        public BackRouter Back => _back;
+
         /// <summary>드래프트 선택 모달. <see cref="BindDraft"/> 전에는 null이다.</summary>
         public DraftModalView Draft { get; private set; }
 

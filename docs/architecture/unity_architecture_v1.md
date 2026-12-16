@@ -342,6 +342,16 @@ public sealed class StoryScene {
 - `StoryService`는 장면 id만 다룬다(1회 기록·대기열). 표시·연출은 UI 담당.
 - 선택지·연출 지시(흔들림/페이드)는 2차. 다국어는 필드 추가로 확장한다.
 
+**전투 씬 배선**
+
+- `CompositionRoot`가 `StoryOverlayView`를 전투 메뉴 계층(`BattlePauseNavigation`) 아래에 조립하고, `StoryDatabase.LoadAll()` 결과에서 장면을 찾는다.
+- **부팅**: `Start()`에서 `stageNN_intro`를 `EnqueueOnce`로 1회 큐잉해 재생하고, 재생 동안 `BattleClock`을 멈춘다. 이미 본 장면(`IsSeen`)이면 바로 전투를 시작한다. Flow가 `Battle`일 때만 재생한다(첫 실행 Title 부팅과 분리).
+- **프롤로그**: 첫 진입 `Title → Lobby`(게스트 시작) 전환에서 `prologue_01`을 1회 재생한다. 이미 본 장면이면 생략하고, 완료 후에도 로비에 남는다.
+- **승리**: `BattleState.Finished`가 승리면 `SceneFlowStep.Victory`로 전이한 뒤 `stageNN_victory`를 재생하고, 완료·건너뛰기 시 `Result`로 넘어간다. 이미 본 장면이면 Victory 단계를 생략한다.
+- 장면 id는 `stage{스테이지 번호 2자리}_{intro|victory}` 규칙을 쓴다(예: Stage 1 → `stage01_intro`).
+- 뒤로 가기: `BattlePauseNavigation.Back` 라우터를 공유한다. VN이 열려 있으면 ESC/뒤로 가기를 먼저 소비해 건너뛰고, 닫히면 핸들러를 해제한다.
+- 씬 통합 테스트는 `CompositionRoot.SkipStoriesForTests`로 VN을 끄고 원하는 시점만 검증한다.
+
 **호위 계약**
 
 ```csharp
@@ -731,14 +741,15 @@ unity build "<project>" --target Android `
 | 뒤로 가기 | 규칙 + 라우터 계약 완료 / 입력 연결은 UI | `Core/BackRouter.cs` |
 | 웨이브 실행기 | 완료(데이터 미작성) | `Core/WaveRunner.cs`, `Units/WaveDirector.cs` |
 | 적 소환 어댑터 | 완료 | `Units/EnemySpawner.cs` |
-| 드래프트 규칙 | 완료 (배율·열림/선택 이벤트·카드 이름/설명 계약, UI 미착수) | `Core/DraftService.cs`, `DraftOption.cs`, `Units/DraftDirector.cs` |
+| 드래프트 규칙 | 완료 (배율·열림/선택 이벤트·카드 계약 + `DraftModalView` 배선 / 모드·스테이지 데이터 미작성) | `Core/DraftService.cs`, `DraftOption.cs`, `Units/DraftDirector.cs`, `UI/DraftModalView.cs` |
 | 마나·스킬 | 공방 포격 해금·마나 HUD·실전 타격 연결 / 편성 영웅 4종의 컷인과 실전 효과 연결 | `Core/ManaPool.cs`, `AbilitySet.cs`, `AbilityRuntime.cs` |
-| 내러티브 | 데이터 형식(JSON)+계약 완료 / 콘텐츠·연출 미착수 | `Core/StoryScene.cs`, `StorySlide.cs`, `StoryService.cs`, `Data/StoryDatabase.cs` |
+| 내러티브 | 데이터 형식(JSON)·계약 + `StoryOverlayView` 배선(인트로/승리 VN) 완료 / 실제 대사·연출 미착수 | `Core/StoryScene.cs`, `StorySlide.cs`, `StoryService.cs`, `Data/StoryDatabase.cs`, `UI/StoryOverlayView.cs` |
 | 호위 신호 | 호위 v2 계약(포위·등불·전공 보너스) / 표시·자동 포위 판정 미착수 | `Core/EscortSignal.cs`, `EscortLantern.cs`, `EscortRunner.cs` |
 | 오디오 신호 | 계약 완료 / 구현·연결 미착수 | `Core/Audio/`, `StageEconomy.EmitterCraftCompleted` |
 | 콘텐츠 수치·에셋 | 미착수 | 기획/구현 담당 |
 
-검증(2026-12-10, dev 3db0fa9): EditMode **347/347**, PlayMode **169/169**, 컴파일 에러 0. (APK 빌드 확인은 최신 커밋 기준으로 다시 필요)
+검증(2026-12-14, dev d7175a9): EditMode **359/359**, PlayMode **203/203**, 컴파일 에러 0.
+스토리 배선 PR에서 PlayMode **207/207**(프롤로그·인트로·승리 VN 통합 3건 + 뒤로 가기 1건 추가), 드래프트 배선 PR에서 **204/204**(배선 1건 추가). (APK 빌드 확인은 최신 커밋 기준으로 다시 필요)
 
 ---
 
@@ -817,4 +828,4 @@ unity build "<project>" --target Android `
 - [ ] 스테이지 1 웨이브/드래프트 데이터 (기획)
 - [ ] 아군 4종 / 적 5종 프리팹·에셋 (구현 담당)
 - [ ] 마나·스킬 UI (구현 담당); 드래프트는 `DraftModalView` + `CompositionRoot` 배선 완료 — 모드 풀/스테이지 데이터(기획)만 남음
-- [ ] 내러티브 콘텐츠(VN/저널/엔딩)·호위 표시 (구현 담당)
+- [ ] 내러티브 콘텐츠(대사·저널·엔딩)·호위 표시 (구현 담당); 인트로/승리 VN은 `StoryOverlayView` + `CompositionRoot` 배선 완료

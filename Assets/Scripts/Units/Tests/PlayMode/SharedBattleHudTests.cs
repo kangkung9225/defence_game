@@ -30,6 +30,7 @@ namespace DefenceGame.Tests.PlayMode
         {
             CompositionRoot.ForceTitleOnBootForTests = false;
             CompositionRoot.SkipTitleOnBootForTests = false;
+            CompositionRoot.SkipStoriesForTests = false;
             if (_host != null) Object.Destroy(_host);
             yield return null;
         }
@@ -39,6 +40,7 @@ namespace DefenceGame.Tests.PlayMode
         {
             CompositionRoot.SkipTitleOnBootForTests = false;
             CompositionRoot.ForceTitleOnBootForTests = true;
+            CompositionRoot.SkipStoriesForTests = true;
             _host = new GameObject("Title first boot test");
             _host.SetActive(false);
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/Prefabs/UI/BattleHud.prefab");
