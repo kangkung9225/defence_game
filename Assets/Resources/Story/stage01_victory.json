@@ -2,20 +2,32 @@
   "id": "stage01_victory",
   "slides": [
     {
-      "speaker": "",
-      "text": "[임시 시연용] 증기 정찰 요새가 무너지며 국경 초소의 봉쇄가 풀렸다.",
-      "portrait": "",
+      "speaker": "라울",
+      "text": "전투가 멈췄습니다. 다친 사람들을 옮기다가 교단 장비와 제국 장비의 부서진 조각도 주웠습니다.",
+      "portrait": "raul",
       "background": "Stage01"
     },
     {
       "speaker": "이리스",
-      "text": "부서진 태엽병 잔해에서 교단 문양이 찍힌 부품이 나왔어요… 단순한 국경 충돌이 아니네요.",
+      "text": "이상하네요. 교단 교란기 조각에도, 제국 병사 장비에도 똑같이 기계로 깎은 세 줄 홈이 파여 있어요. 챙겨 두고 출처를 알아봐야겠어요.",
       "portrait": "iris",
       "background": "Stage01"
     },
     {
+      "speaker": "다래",
+      "text": "엄마는 괜찮을까요? 다리 쪽에 연락할 방법이 없어요?",
+      "portrait": "",
+      "background": "Stage01"
+    },
+    {
+      "speaker": "라울",
+      "text": "철교로 이어지는 통신선이 녹슨 송전탑을 지나갑니다. 지금은 끊겨 있지만 그곳으로 가면 다시 연결할 수 있을 겁니다.",
+      "portrait": "raul",
+      "background": "Stage01"
+    },
+    {
       "speaker": "이리스",
-      "text": "단서를 확보했으니 성소로 돌아가 다음 전선 출격을 준비하겠습니다.",
+      "text": "좋아. 다래야, 철교에 연락할 수 있게 송전탑으로 가 보자. 편지도 내가 잘 가지고 있을게.",
       "portrait": "iris",
       "background": "Stage01"
     }
