@@ -210,6 +210,27 @@ namespace DefenceGame.Tests.PlayMode
             yield return null;
         }
 
+        private sealed class RecordingSoundOut : ISoundOut
+        {
+            public readonly System.Collections.Generic.List<string> Played = new System.Collections.Generic.List<string>();
+            public void Play(string cueId) => Played.Add(cueId);
+            public void PlayAt(string cueId, float worldX) => Played.Add(cueId);
+        }
+
+        [UnityTest]
+        public IEnumerator TryDeploy_PlaysUnitDeployCue()
+        {
+            using Fixture fixture = Create();
+            var sound = new RecordingSoundOut();
+            fixture.Controller.SetSoundOut(sound);
+
+            bool deployed = fixture.Controller.TryDeploy(Warrior);
+            yield return null;
+
+            Assert.That(deployed, Is.True);
+            Assert.That(sound.Played, Contains.Item(SoundCues.Unit(Warrior, "deploy")));
+        }
+
         [UnityTest]
         public IEnumerator DefenseOrder_MultipleAllies_HoldDistinctFormationPositions()
         {

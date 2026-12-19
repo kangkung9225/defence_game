@@ -22,6 +22,12 @@ namespace DefenceGame.Units
         private float _defenseX;
         private float _spawnY;
         private int _lastHp;
+        private ISoundOut _sound = NullSoundOut.Instance;
+
+        public void SetSoundOut(ISoundOut sound)
+        {
+            _sound = sound ?? NullSoundOut.Instance;
+        }
 
         public void FollowOrders(BattleState orders, float defenseX)
         {
@@ -89,6 +95,7 @@ namespace DefenceGame.Units
             }
 
             _orders = null;
+            _sound = NullSoundOut.Instance;
             Runtime = null;
             Died = null;
             _deathReported = false;
@@ -108,6 +115,13 @@ namespace DefenceGame.Units
 
             bool tookDamage = Runtime.Hp < _lastHp;
             _lastHp = Runtime.Hp;
+            if (tookDamage)
+            {
+                string unitId = Runtime.Spec.Id;
+                string cueId = string.IsNullOrEmpty(unitId) ? SoundCues.UnitHit : SoundCues.Unit(unitId, "hit");
+                _sound.PlayAt(cueId, Runtime.X);
+            }
+
             _view?.SyncMotion(Runtime.State, deltaTime, tookDamage);
 
             Vector3 position = transform.position;
@@ -127,6 +141,13 @@ namespace DefenceGame.Units
 
         private void HandleAttacked(float targetX)
         {
+            if (Runtime != null)
+            {
+                string unitId = Runtime.Spec.Id;
+                string cueId = string.IsNullOrEmpty(unitId) ? SoundCues.UnitAttack : SoundCues.Unit(unitId, "attack");
+                _sound.PlayAt(cueId, Runtime.X);
+            }
+
             _view?.OnAttackFired(targetX);
         }
 

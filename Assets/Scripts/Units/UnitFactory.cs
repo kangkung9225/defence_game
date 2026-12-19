@@ -22,6 +22,12 @@ namespace DefenceGame.Units
         private IClock _projectileClock;
         private ProjectileSystem _projectiles;
         private ProjectileAttackBehavior _projectileAttack;
+        private ISoundOut _sound = NullSoundOut.Instance;
+
+        public void SetSoundOut(ISoundOut sound)
+        {
+            _sound = sound ?? NullSoundOut.Instance;
+        }
 
         internal void ConfigureProjectileCombat(BattleState battle, IBattlefield battlefield, IClock clock)
         {
@@ -102,6 +108,7 @@ namespace DefenceGame.Units
             }
 
             agent.SourcePrefab = prefab;
+            agent.SetSoundOut(_sound);
             agent.Initialize(spec, side, lane, position.x, enemyStopX, enemyBase, battlefield, behavior, clock);
             return agent;
         }

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using DefenceGame.Core;
 using DefenceGame.Data;
@@ -21,8 +22,17 @@ namespace DefenceGame.Units
         private IClock _clock;
         private StatModifiers _modifiers = StatModifiers.Identity;
         private BattleLayout _layout = BattleLayout.Default;
+        private ISoundOut _sound = NullSoundOut.Instance;
 
         public int SpawnedCount { get; private set; }
+
+        /// <summary>적 유닛이 죽었을 때 (유닛 id, 진영, 전장 X 좌표)를 알린다. 사망음 등 표현 계층 연결용.</summary>
+        public event Action<string, BattleSide, float> UnitDied;
+
+        public void SetSoundOut(ISoundOut sound)
+        {
+            _sound = sound ?? NullSoundOut.Instance;
+        }
 
         public void Initialize(
             UnitFactory factory,
@@ -94,13 +104,28 @@ namespace DefenceGame.Units
                 _clock);
 
             agent.Died += HandleAgentDied;
+            if (spec.IsBoss)
+            {
+                _sound.Play(SoundCues.WaveBoss);
+            }
+            else if (SpawnedCount == 0)
+            {
+                _sound.Play(SoundCues.WaveStart);
+            }
+
             SpawnedCount++;
         }
 
         private void HandleAgentDied(UnitAgent agent)
         {
+            string unitId = agent.Runtime.Spec.Id;
+            BattleSide side = agent.Runtime.Side;
+            float worldX = agent.Runtime.X;
+
             agent.Died -= HandleAgentDied;
             _factory?.Despawn(agent);
+
+            UnitDied?.Invoke(unitId, side, worldX);
         }
     }
 }
