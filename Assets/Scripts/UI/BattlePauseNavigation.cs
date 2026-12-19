@@ -1,5 +1,6 @@
 using System.Collections;
 using DefenceGame.Core;
+using DefenceGame.Data;
 using UnityEngine;
 using UnityEngine.EventSystems;
 using UnityEngine.InputSystem;
@@ -305,6 +306,14 @@ namespace DefenceGame.UI
 
         private void HandleSortie(int stageId, string difficultyId)
         {
+            BattleLaunch.Select(stageId, difficultyId);
+            if (BattleLaunch.LoadStage() != null && BattleLaunch.LoadDifficulty() != null)
+            {
+                ReloadBattle();
+                return;
+            }
+
+            BattleLaunch.Clear();
             if (int.TryParse(_stageId, out int currentStage) && stageId == currentStage && difficultyId == _difficultyId)
                 ReloadBattle();
             else
