@@ -316,6 +316,28 @@ namespace DefenceGame.Tests.UI
             Assert.That(_sceneFlow.Current, Is.EqualTo(SceneFlowStep.Lobby));
         }
 
+        [Test]
+        public void Lobby_SquadTab_DisplaysHeroPortraitAndDeckUnitSprites()
+        {
+            BindDefault();
+            _sceneFlow.TryGoTo(SceneFlowStep.Lobby);
+            _lobby.SelectTab(LobbyTab.Squad);
+
+            Transform portrait = _lobby.transform.Find(
+                $"{LobbyView.PanelName}/Content/{LobbyView.SquadPanelName}/{LobbyView.HeroDetailName}/HeroPortraitFrame/HeroPortrait");
+            Assert.That(portrait, Is.Not.Null, "HeroPortrait object missing in Squad tab.");
+            var portraitImg = portrait.GetComponent<Image>();
+            Assert.That(portraitImg, Is.Not.Null);
+            Assert.That(portraitImg.sprite, Is.Not.Null, "Hero portrait sprite should load from Resources/Sprites/Heroes/.");
+
+            Transform warriorIcon = _lobby.transform.Find(
+                $"{LobbyView.PanelName}/Content/{LobbyView.SquadPanelName}/DeckSection/{LobbyView.DeckRowName}/Slot_warrior/UnitIcon");
+            Assert.That(warriorIcon, Is.Not.Null, "Warrior UnitIcon missing in Squad deck row.");
+            var warriorImg = warriorIcon.GetComponent<Image>();
+            Assert.That(warriorImg, Is.Not.Null);
+            Assert.That(warriorImg.sprite, Is.Not.Null, "Warrior sprite should load from Resources/Sprites/Units/.");
+        }
+
         private void BindDefault()
         {
             _flowCoordinator.Bind(_sceneFlow, _backRouter, new ProgressData(), _title, _lobby);

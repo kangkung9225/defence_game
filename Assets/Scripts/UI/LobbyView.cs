@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using DefenceGame.Core;
+using DefenceGame.Data;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -116,6 +117,7 @@ namespace DefenceGame.UI
         private TMP_Text _stageTitleText;
         private TMP_Text _stageGoalText;
         private TMP_Text _difficultyDescText;
+        private Image _heroDetailPortrait;
         private TMP_Text _heroDetailTitle;
         private TMP_Text _heroDetailBody;
         private Button _heroRelicButton;
@@ -493,6 +495,30 @@ namespace DefenceGame.UI
                     heroList, HeroCardPrefix + hero.Id, hero.Name,
                     new Vector2(0.04f, row), new Vector2(0.96f, row + 0.21f),
                     Vector2.zero, Vector2.zero, 17f, SubCardColor, ButtonLabelName);
+
+                Sprite heroSprite = GameArt.Hero(hero.Id);
+                if (heroSprite != null)
+                {
+                    RectTransform thumbRt = MainMenuWidgets.CreateRectBox(
+                        btn.transform, "Portrait",
+                        new Vector2(0.03f, 0.08f), new Vector2(0.22f, 0.92f),
+                        Vector2.zero, Vector2.zero, Color.white);
+                    Image thumbImg = thumbRt.GetComponent<Image>();
+                    thumbImg.sprite = heroSprite;
+                    thumbImg.preserveAspect = true;
+                    thumbImg.raycastTarget = false;
+
+                    TMP_Text lbl = btn.transform.Find(ButtonLabelName)?.GetComponent<TMP_Text>();
+                    if (lbl != null)
+                    {
+                        lbl.alignment = TextAlignmentOptions.MidlineLeft;
+                        lbl.rectTransform.anchorMin = new Vector2(0.26f, 0f);
+                        lbl.rectTransform.anchorMax = new Vector2(0.97f, 1f);
+                        lbl.rectTransform.offsetMin = Vector2.zero;
+                        lbl.rectTransform.offsetMax = Vector2.zero;
+                    }
+                }
+
                 string capturedHeroId = hero.Id;
                 btn.onClick.AddListener(() => SelectHero(capturedHeroId));
                 _heroButtons[hero.Id] = btn;
@@ -502,23 +528,33 @@ namespace DefenceGame.UI
                 panel, HeroDetailName, new Vector2(0.39f, 0.42f), new Vector2(1f, 0.98f),
                 new Vector2(6f, 0f), Vector2.zero, CardColor);
 
+            RectTransform portraitFrame = MainMenuWidgets.CreateRectBox(
+                detail, "HeroPortraitFrame", new Vector2(0.03f, 0.06f), new Vector2(0.35f, 0.94f),
+                Vector2.zero, Vector2.zero, SubCardColor);
+            RectTransform portraitRt = MainMenuWidgets.CreateRectBox(
+                portraitFrame, "HeroPortrait", new Vector2(0.04f, 0.04f), new Vector2(0.96f, 0.96f),
+                Vector2.zero, Vector2.zero, Color.white);
+            _heroDetailPortrait = portraitRt.GetComponent<Image>();
+            _heroDetailPortrait.preserveAspect = true;
+            _heroDetailPortrait.raycastTarget = false;
+
             _heroDetailTitle = MainMenuWidgets.CreateAnchoredText(
-                detail, "HeroTitle", 24f, new Vector2(0f, 0.78f), new Vector2(1f, 0.96f),
-                new Vector2(20f, 0f), new Vector2(-20f, 0f), TextAlignmentOptions.MidlineLeft);
+                detail, "HeroTitle", 24f, new Vector2(0.37f, 0.78f), new Vector2(1f, 0.96f),
+                new Vector2(12f, 0f), new Vector2(-20f, 0f), TextAlignmentOptions.MidlineLeft);
 
             _heroDetailBody = MainMenuWidgets.CreateAnchoredText(
-                detail, "HeroBody", 16f, new Vector2(0f, 0.22f), new Vector2(1f, 0.76f),
-                new Vector2(20f, 0f), new Vector2(-20f, 0f), TextAlignmentOptions.TopLeft, MutedTextColor, true);
+                detail, "HeroBody", 16f, new Vector2(0.37f, 0.22f), new Vector2(1f, 0.76f),
+                new Vector2(12f, 0f), new Vector2(-20f, 0f), TextAlignmentOptions.TopLeft, MutedTextColor, true);
 
             _heroRelicButton = MainMenuWidgets.CreateAnchoredButton(
                 detail, HeroRelicButtonName, "전용 장비 연마 +1",
-                new Vector2(0f, 0.04f), new Vector2(0.48f, 0.20f),
-                new Vector2(20f, 0f), new Vector2(-6f, 0f), 15f, GoldButtonColor, ButtonLabelName);
+                new Vector2(0.37f, 0.04f), new Vector2(0.67f, 0.20f),
+                new Vector2(12f, 0f), new Vector2(-6f, 0f), 15f, GoldButtonColor, ButtonLabelName);
             _heroRelicButton.onClick.AddListener(() => HeroRelicUpgradeRequested?.Invoke(SelectedHeroId));
 
             _heroEquipButton = MainMenuWidgets.CreateAnchoredButton(
                 detail, HeroEquipButtonName, "편성하기",
-                new Vector2(0.52f, 0.04f), new Vector2(1f, 0.20f),
+                new Vector2(0.69f, 0.04f), new Vector2(1f, 0.20f),
                 new Vector2(6f, 0f), new Vector2(-20f, 0f), 15f, ActiveColor, ButtonLabelName);
             _heroEquipButton.onClick.AddListener(() => HeroEquipRequested?.Invoke(SelectedHeroId));
 
@@ -767,6 +803,14 @@ namespace DefenceGame.UI
                 }
             }
 
+            if (_heroDetailPortrait != null)
+            {
+                Sprite heroSprite = GameArt.Hero(hero.Id);
+                _heroDetailPortrait.sprite = heroSprite;
+                _heroDetailPortrait.enabled = heroSprite != null;
+                _heroDetailPortrait.color = unlocked ? Color.white : new Color(0.65f, 0.65f, 0.65f, 0.85f);
+            }
+
             _heroDetailTitle.text = $"{hero.Name} · {hero.FactionTitle}";
             _heroDetailBody.text =
                 $"스킬: {hero.SkillName}\n{hero.SkillSummary}\n\n" +
@@ -802,9 +846,26 @@ namespace DefenceGame.UI
                     new Vector2(i * step, 0.04f), new Vector2((i + 1) * step, 0.96f),
                     new Vector2(4f, 0f), new Vector2(-4f, 0f), SubCardColor);
 
+                Sprite unitSprite = GameArt.Unit(unit.Id);
+                if (unitSprite != null)
+                {
+                    RectTransform iconRt = MainMenuWidgets.CreateRectBox(
+                        slot, "UnitIcon",
+                        new Vector2(0.06f, 0.38f), new Vector2(0.42f, 0.92f),
+                        Vector2.zero, Vector2.zero,
+                        unitUnlocked ? Color.white : new Color(1f, 1f, 1f, 0.45f));
+                    Image iconImg = iconRt.GetComponent<Image>();
+                    iconImg.sprite = unitSprite;
+                    iconImg.preserveAspect = true;
+                    iconImg.raycastTarget = false;
+                }
+
                 TMP_Text slotTitle = MainMenuWidgets.CreateAnchoredText(
-                    slot, "Title", 16f, new Vector2(0f, 0.42f), new Vector2(1f, 0.94f),
-                    new Vector2(8f, 0f), new Vector2(-8f, 0f), TextAlignmentOptions.Center,
+                    slot, "Title", 15f,
+                    new Vector2(unitSprite != null ? 0.43f : 0f, 0.38f),
+                    new Vector2(1f, 0.94f),
+                    new Vector2(6f, 0f), new Vector2(-8f, 0f),
+                    unitSprite != null ? TextAlignmentOptions.MidlineLeft : TextAlignmentOptions.Center,
                     unitUnlocked ? Color.white : MutedTextColor, true);
                 slotTitle.text = $"슬롯 {i + 1}\n{unit.Name}\n({unit.Role}{(unitUnlocked ? "" : $" · {unit.UnlockCost}P")})";
 
