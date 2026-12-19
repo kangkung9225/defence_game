@@ -1,29 +1,377 @@
 <!DOCTYPE html>
-<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
-<title>전투/유닛 SFX 미리 듣기 (PR #101)</title>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>전투·유닛 효과음 v2 사운드보드 — 오늘도 평화로운 전쟁</title>
 <style>
-body{margin:0;padding:28px;background:#0f1219;color:#eef1f7;font-family:"Pretendard","Malgun Gothic",sans-serif}
-.wrap{max-width:780px;margin:0 auto}
-h1{font-size:22px;margin:0 0 6px;color:#f0c465}
-p{color:#9aa5b9;font-size:13.5px;margin:0 0 18px}
-.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#171c26;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px 16px;margin-bottom:10px}
-code{color:#6bd5f7;font-size:13px;font-weight:700}
-small{display:block;color:#9aa5b9;margin-top:3px;font-size:12px}
-audio{height:34px;max-width:280px}
-a{color:#f0c465}
-</style></head><body><div class="wrap">
-<h1>⚔️ 전투·유닛 효과음(SFX) 미리 듣기 (PR #101)</h1>
-<p><code>dev</code>에 포함된 기존 1차 합성 음원 중 PR #101에서 실제 코드 신호를 연결한 항목입니다. · <a href="./">← 스토리 HTML 플레이어로 돌아가기</a></p>
-<div class="row"><div><code>배치 (unit.deploy)</code><small>BattleController.SpawnAlly → 신규 연결</small></div><audio controls preload="none" src="unit.deploy.wav"></audio></div>
-<div class="row"><div><code>공격 1 (unit.attack_01)</code><small>UnitAgent.HandleAttacked → 신규 연결</small></div><audio controls preload="none" src="unit.attack_01.wav"></audio></div>
-<div class="row"><div><code>공격 2 (unit.attack_02)</code><small>UnitAgent.HandleAttacked → 신규 연결</small></div><audio controls preload="none" src="unit.attack_02.wav"></audio></div>
-<div class="row"><div><code>공격 3 (unit.attack_03)</code><small>UnitAgent.HandleAttacked → 신규 연결</small></div><audio controls preload="none" src="unit.attack_03.wav"></audio></div>
-<div class="row"><div><code>피격 1 (unit.hit_01)</code><small>UnitAgent.Update(tookDamage) → 신규 연결</small></div><audio controls preload="none" src="unit.hit_01.wav"></audio></div>
-<div class="row"><div><code>피격 2 (unit.hit_02)</code><small>UnitAgent.Update(tookDamage) → 신규 연결</small></div><audio controls preload="none" src="unit.hit_02.wav"></audio></div>
-<div class="row"><div><code>피격 3 (unit.hit_03)</code><small>UnitAgent.Update(tookDamage) → 신규 연결</small></div><audio controls preload="none" src="unit.hit_03.wav"></audio></div>
-<div class="row"><div><code>사망 1 (unit.die_01)</code><small>EnemySpawner.UnitDied 신규 추가 (아군+적군)</small></div><audio controls preload="none" src="unit.die_01.wav"></audio></div>
-<div class="row"><div><code>사망 2 (unit.die_02)</code><small>EnemySpawner.UnitDied 신규 추가 (아군+적군)</small></div><audio controls preload="none" src="unit.die_02.wav"></audio></div>
-<div class="row"><div><code>웨이브 시작 (wave.start)</code><small>EnemySpawner.Spawn 첫 적 등장 → 신규 연결</small></div><audio controls preload="none" src="wave.start.wav"></audio></div>
-<div class="row"><div><code>보스 등장 (wave.boss)</code><small>EnemySpawner.Spawn(IsBoss) → 신규 연결</small></div><audio controls preload="none" src="wave.boss.wav"></audio></div>
-<div class="row"><div><code>스킬/기믹 (ability.use)</code><small>BattleAudioBinder.OnAbilityUsed (기존 연결)</small></div><audio controls preload="none" src="ability.use.wav"></audio></div>
-</div></body></html>
+:root{
+  --bg:#0d111a; --card:#151b28; --card2:#1b2334; --line:rgba(255,255,255,.09);
+  --txt:#edf1f8; --muted:#95a2b8; --gold:#f2c665; --cyan:#59d4ff; --amber:#ffaa4c;
+  --green:#6ee38a; --red:#ff6b7a; --violet:#b89cff;
+}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 18% 0%,#1c2540 0%,#0d111a 48%);color:var(--txt);font-family:"Pretendard","Malgun Gothic",system-ui,sans-serif;line-height:1.45}
+.wrap{max-width:1200px;margin:0 auto;padding:22px 20px 64px}
+.topbar{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:14px;padding-bottom:16px;border-bottom:1px solid var(--line)}
+h1{font-size:24px;margin:0 0 6px;color:var(--gold);letter-spacing:-.3px}
+.sub{margin:0;color:var(--muted);font-size:13.5px}
+.sub a{color:var(--cyan);text-decoration:none}
+.sub a:hover{text-decoration:underline}
+.badges{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.badge{font-size:11.5px;padding:3px 9px;border-radius:999px;background:rgba(255,255,255,.06);border:1px solid var(--line);color:#d7e1f2}
+.badge.gold{border-color:rgba(242,198,101,.4);color:var(--gold);background:rgba(242,198,101,.1)}
+.controls{position:sticky;top:0;z-index:20;margin:14px 0 18px;padding:12px 14px;border-radius:14px;background:rgba(15,20,31,.92);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);display:flex;flex-wrap:wrap;align-items:center;gap:12px;justify-content:space-between}
+.tabs{display:flex;flex-wrap:wrap;gap:6px}
+.tab{border:1px solid var(--line);background:var(--card2);color:#cfd9ea;padding:6px 12px;border-radius:999px;font-size:12.5px;font-weight:700;cursor:pointer;transition:.15s}
+.tab:hover{border-color:rgba(255,255,255,.28)}
+.tab.active{background:var(--gold);color:#141821;border-color:var(--gold)}
+.mixer{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.vol{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--muted)}
+input[type=range]{width:95px;accent-color:var(--gold)}
+.sim-btn{background:linear-gradient(135deg,#2a8eff,#59d4ff);color:#09131e;border:0;border-radius:10px;padding:8px 14px;font-weight:800;font-size:12.5px;cursor:pointer;box-shadow:0 4px 16px rgba(89,212,255,.25)}
+.sim-btn:hover{filter:brightness(1.08)}
+.sim-btn.boss{background:linear-gradient(135deg,#ff5f6d,#f2c665);color:#1b0b0e;box-shadow:0 4px 16px rgba(255,95,109,.28)}
+#vizWrap{margin-bottom:18px;background:#090c13;border:1px solid var(--line);border-radius:12px;padding:8px 12px;display:flex;align-items:center;gap:14px}
+#nowLabel{min-width:220px;font-size:12.5px;color:var(--cyan);font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#viz{flex:1;height:46px;width:100%;display:block}
+.sec-title{display:flex;align-items:center;gap:8px;font-size:16px;margin:24px 0 10px;font-weight:800;letter-spacing:-.2px}
+.sec-title .dot{width:9px;height:9px;border-radius:50%}
+.unit-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.unit-grid.cols3{grid-template-columns:repeat(3,minmax(0,1fr))}
+@media(max-width:960px){.unit-grid,.unit-grid.cols3{grid-template-columns:1fr}}
+.u-card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.u-card.ally{border-color:rgba(89,212,255,.24)}
+.u-card.steam{border-color:rgba(255,170,76,.26)}
+.u-card.spore{border-color:rgba(110,227,138,.26)}
+.u-card.boss{border-color:rgba(255,107,122,.42);background:linear-gradient(160deg,#1d1722 0%,#151b28 100%)}
+.u-head{display:flex;align-items:center;gap:12px}
+.u-head img{width:60px;height:60px;object-fit:contain;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);padding:4px;flex-shrink:0}
+.u-head h3{margin:0;font-size:15.5px;color:#fff}
+.u-role{font-size:11.5px;color:var(--gold);margin-top:2px;font-weight:700}
+.u-desc{font-size:11.5px;color:var(--muted);margin-top:2px}
+.burst{margin-left:auto;background:rgba(255,255,255,.07);border:1px solid var(--line);color:#e6edf8;border-radius:8px;padding:5px 8px;font-size:11px;font-weight:700;cursor:pointer;flex-shrink:0}
+.burst:hover{background:rgba(242,198,101,.2);border-color:var(--gold);color:var(--gold)}
+.sfx-row{display:flex;align-items:center;justify-content:space-between;gap:8px;background:rgba(255,255,255,.03);border:1px solid rgba(255,255,255,.06);border-radius:9px;padding:7px 10px}
+.sfx-info{min-width:0;flex:1}
+.sfx-info b{display:block;font-size:12px;color:#e7eefb;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sfx-info code{font-size:10.5px;color:#7fb4d9;white-space:nowrap}
+.sfx-info span{display:block;font-size:10.5px;color:var(--muted);margin-left:0;margin-top:1px}
+.btns{display:flex;align-items:center;gap:5px;flex-shrink:0}
+.play-new,.play-old{border:0;border-radius:7px;padding:5px 9px;font-size:11.5px;font-weight:800;cursor:pointer;transition:.12s}
+.play-new{background:var(--cyan);color:#081620}
+.play-new:hover{filter:brightness(1.1)}
+.play-new.playing{background:var(--gold);color:#141821;transform:scale(.97)}
+.play-old{background:rgba(255,255,255,.09);color:#b9c4d6;border:1px solid rgba(255,255,255,.12)}
+.play-old:hover{background:rgba(255,107,122,.22);color:#ffd5da;border-color:var(--red)}
+.dl{color:var(--muted);font-size:11px;text-decoration:none;padding:3px 5px}
+.dl:hover{color:var(--gold)}
+.list-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(360px,1fr));gap:10px}
+.item-card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px}
+.item-card .hero-thumb{width:44px;height:44px;object-fit:cover;object-position:top;border-radius:9px;border:1px solid rgba(242,198,101,.35);flex-shrink:0}
+.item-meta{min-width:0;flex:1}
+.item-meta b{display:block;font-size:12.5px;color:#fff}
+.item-meta small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.item-meta code{font-size:10.5px;color:#7fb4d9}
+.hidden{display:none!important}
+footer{margin-top:34px;padding-top:16px;border-top:1px solid var(--line);color:var(--muted);font-size:12px}
+footer a{color:var(--cyan)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar">
+    <div>
+      <h1>⚔️ 전투·유닛 효과음 v2 사운드보드</h1>
+      <p class="sub">실사 스튜디오 녹음 WAV (Mixkit Free License) 다중 레이어링 · 44.1kHz 16-bit PCM 모노 · <a href="../">← 스토리 HTML 플레이어</a> · <a href="CREDITS.md">라이선스·출처 표</a></p>
+      <div class="badges">
+        <span class="badge gold">신규 95종 · 73개 Unity Cue</span>
+        <span class="badge">총 4.63 MB</span>
+        <span class="badge">유닛 13종 + 보스 2종 + 영웅 현현 4종</span>
+        <span class="badge">상업적 무료 (Mixkit Free)</span>
+      </div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="tabs" id="tabs">
+      <button class="tab active" data-cat="all">전체 (95)</button>
+      <button class="tab" data-cat="ally">광휘 교단 아군</button>
+      <button class="tab" data-cat="steam">증기 제국 적군</button>
+      <button class="tab" data-cat="spore">포자 협곡 적군</button>
+      <button class="tab" data-cat="boss">보스 (베라·브루노)</button>
+      <button class="tab" data-cat="tension">웨이브·기지·위기</button>
+      <button class="tab" data-cat="ability">성소포격·영웅 현현</button>
+      <button class="tab" data-cat="fallback">범용 폴백</button>
+      <button class="tab" data-cat="system">경제·호위·징글·UI</button>
+    </div>
+    <div class="mixer">
+      <label class="vol">🔊 <input type="range" id="vol" min="0" max="1" step="0.02" value="0.82"></label>
+      <button class="sim-btn" id="btnBattle">▶ 전투 믹스 테스트</button>
+      <button class="sim-btn boss" id="btnBoss">⚠ 보스 강림 시퀀스</button>
+    </div>
+  </div>
+
+  <div id="vizWrap">
+    <div id="nowLabel">재생할 효과음을 클릭하세요</div>
+    <canvas id="viz" width="760" height="46"></canvas>
+  </div>
+
+  <div id="sections"></div>
+
+  <footer>
+    💡 <b>비교 팁</b>: <code>◀ 이전</code> 버튼은 기존 <code>dev</code>의 1차 Python 합성음(<code>Assets/Audio/</code>), <code>▶ 신규</code> 버튼은 새로 제작한 스튜디오 레이어링 WAV입니다.
+    모든 파일명은 Unity <code>SoundLibrarySync</code> 규격을 그대로 따르며, <code>CueResolver</code>가 유닛별 ID(<code>unit.archer.attack</code> 등)를 우선 재생합니다.
+    · <a href="https://github.com/kangkung9225/defence_game/pull/101" target="_blank">PR #101 (코드 배선)</a>
+  </footer>
+</div>
+
+<script>
+const DATA = {"units": [{"id": "warrior", "group": "ally", "name": "빛의 전사", "role": "광휘 교단 · 광학 수정창 근접", "desc": "날카로운 창 스윙 + 수정 맑은 잔향"}, {"id": "archer", "group": "ally", "name": "빛의 궁수", "role": "광휘 교단 · 광학 렌즈 총 원거리", "desc": "활이 아닌 렌즈 총! 날렵한 광학 펄스 빔 사격"}, {"id": "priest", "group": "ally", "name": "프리즘 결계병", "role": "광휘 교단 · 수정 지팡이 & 방벽", "desc": "성소 수정 화음 공명 + 보호막 전개"}, {"id": "enforcer", "group": "ally", "name": "광휘 집행관", "role": "광휘 교단 · 중장갑 광학 대검", "desc": "묵직한 대검 강타 + 번개·서브베이스 충격파"}, {"id": "clockwork", "group": "steam", "name": "태엽 시계병", "role": "증기 제국 · 태엽 & 굴뚝 오토마톤", "desc": "태엽 기어 맞물림 + 증기 분출 + 황동 충돌"}, {"id": "shield", "group": "steam", "name": "증기 방패병", "role": "증기 제국 · 리벳 강철 방패 탱커", "desc": "두꺼운 철방패 강타 & 도탄(피해감소 35%)"}, {"id": "rifle", "group": "steam", "name": "제국 소총수", "role": "증기 제국 · 조준경 황동 증기 소총", "desc": "화약 단발 폭발음 + 볼트액션/증기 잔향"}, {"id": "cannon", "group": "steam", "name": "제국 포병", "role": "증기 제국 · 바퀴 황동 곡사 대포", "desc": "천둥 같은 대포 발사 & 화약고 유폭"}, {"id": "larva", "group": "spore", "name": "포자 유충", "role": "포자 협곡 · 발광 생체 유충", "desc": "빠르고 끈적한 물기 & 포자 주머니 파열"}, {"id": "creeper", "group": "spore", "name": "포자 크리퍼", "role": "포자 협곡 · 이끼 뼈낫 사마귀", "desc": "사나운 낫 난도질 + 괴수 울음 + 갑각 균열"}, {"id": "spitter", "group": "spore", "name": "포자 사수", "role": "포자 협곡 · 산성 박격포 두꺼비", "desc": "압축 산성 기포 발사 + 포자 탱크 폭발"}, {"id": "vera", "group": "boss", "name": "베라 (보스)", "role": "증기 제국 · 포병 지휘관", "desc": "정지 호루라기 + 회중시계 틱 + 황동 포격!"}, {"id": "bruno", "group": "boss", "name": "브루노 9호 (보스)", "role": "증기 제국 · 철교 증기 기관차 골렘", "desc": "지축을 울리는 충각 강타 + 보일러 대폭발!"}], "items": [{"file": "unit.warrior.deploy.wav", "cue": "unit.warrior.deploy", "category": "ally", "label": "빛의 전사 · 소환", "desc": "광학 창 전개 + 수정 공명", "dur": 0.378, "kb": 33, "rms": -16.86, "ids": ["2350", "2857", "3108"], "legacy": "unit.deploy.wav", "legacyExact": false}, {"file": "unit.warrior.attack_01.wav", "cue": "unit.warrior.attack_01", "category": "ally", "label": "빛의 전사 · 공격 1", "desc": "광학 창 빠른 찌르기 + 수정 잔향", "dur": 0.234, "kb": 20, "rms": -12.73, "ids": ["2792", "2166", "3108"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.warrior.attack_02.wav", "cue": "unit.warrior.attack_02", "category": "ally", "label": "빛의 전사 · 공격 2", "desc": "수정창 베기 변주 (빠른 스윙)", "dur": 0.227, "kb": 20, "rms": -15.15, "ids": ["2762", "1485", "2353"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.warrior.hit.wav", "cue": "unit.warrior.hit", "category": "ally", "label": "빛의 전사 · 피격", "desc": "경갑 광학 망토/사슬 충격", "dur": 0.189, "kb": 16, "rms": -18.37, "ids": ["2776", "2183"], "legacy": "unit.hit_01.wav", "legacyExact": false}, {"file": "unit.warrior.die.wav", "cue": "unit.warrior.die", "category": "ally", "label": "빛의 전사 · 사망", "desc": "광학 창 파열 + 잔광 소멸", "dur": 0.66, "kb": 57, "rms": -16.97, "ids": ["759", "2765", "3108"], "legacy": "unit.die_01.wav", "legacyExact": false}, {"file": "unit.archer.deploy.wav", "cue": "unit.archer.deploy", "category": "ally", "label": "빛의 궁수 · 소환", "desc": "렌즈 초점 락온 + 광학 점등", "dur": 0.274, "kb": 24, "rms": -16.6, "ids": ["901", "2353"], "legacy": "unit.deploy.wav", "legacyExact": false}, {"file": "unit.archer.attack_01.wav", "cue": "unit.archer.attack_01", "category": "ally", "label": "빛의 궁수 · 공격 1", "desc": "광학 렌즈 총 단발 펄스 사격", "dur": 0.196, "kb": 17, "rms": -15.37, "ids": ["1670", "1467", "3108"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.archer.attack_02.wav", "cue": "unit.archer.attack_02", "category": "ally", "label": "빛의 궁수 · 공격 2", "desc": "프리즘 빔 라이플 변주", "dur": 0.204, "kb": 18, "rms": -12.13, "ids": ["3110", "1678", "2183"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.archer.hit.wav", "cue": "unit.archer.hit", "category": "ally", "label": "빛의 궁수 · 피격", "desc": "광학 모노클/경장비 타격", "dur": 0.191, "kb": 16, "rms": -16.48, "ids": ["2177", "2183"], "legacy": "unit.hit_01.wav", "legacyExact": false}, {"file": "unit.archer.die.wav", "cue": "unit.archer.die", "category": "ally", "label": "빛의 궁수 · 사망", "desc": "렌즈 파손 + 광학 방전 정지", "dur": 0.46, "kb": 40, "rms": -13.93, "ids": ["2183", "759", "2941"], "legacy": "unit.die_01.wav", "legacyExact": false}, {"file": "unit.priest.deploy.wav", "cue": "unit.priest.deploy", "category": "ally", "label": "프리즘 결계병 · 소환", "desc": "성소 수정 종 + 결계 전개", "dur": 0.49, "kb": 42, "rms": -18.95, "ids": ["3109", "2583"], "legacy": "unit.deploy.wav", "legacyExact": false}, {"file": "unit.priest.attack_01.wav", "cue": "unit.priest.attack_01", "category": "ally", "label": "프리즘 결계병 · 공격 1", "desc": "수정 공명구 발사 + 방벽 파동", "dur": 0.339, "kb": 29, "rms": -18.82, "ids": ["3108", "2586", "2350"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.priest.attack_02.wav", "cue": "unit.priest.attack_02", "category": "ally", "label": "프리즘 결계병 · 공격 2", "desc": "프리즘 화음 변주 (+2반음)", "dur": 0.303, "kb": 26, "rms": -18.77, "ids": ["3108", "2353", "2609"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.priest.hit.wav", "cue": "unit.priest.hit", "category": "ally", "label": "프리즘 결계병 · 피격", "desc": "유리 결계 반사 울림", "dur": 0.17, "kb": 15, "rms": -17.69, "ids": ["2609", "2183"], "legacy": "unit.hit_01.wav", "legacyExact": false}, {"file": "unit.priest.die.wav", "cue": "unit.priest.die", "category": "ally", "label": "프리즘 결계병 · 사망", "desc": "성당 유리 파열 + 저음 종 잔향", "dur": 0.708, "kb": 61, "rms": -17.97, "ids": ["619", "759", "2583"], "legacy": "unit.die_01.wav", "legacyExact": false}, {"file": "unit.enforcer.deploy.wav", "cue": "unit.enforcer.deploy", "category": "ally", "label": "광휘 집행관 · 소환", "desc": "중장갑 착지 + 성소 징 울림", "dur": 0.65, "kb": 56, "rms": -11.74, "ids": ["3057", "619", "2775"], "legacy": "unit.deploy.wav", "legacyExact": false}, {"file": "unit.enforcer.attack_01.wav", "cue": "unit.enforcer.attack_01", "category": "ally", "label": "광휘 집행관 · 공격 1", "desc": "거대 광학 대검 강타 + 충격파", "dur": 0.458, "kb": 39, "rms": -11.51, "ids": ["2795", "2793", "557"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.enforcer.attack_02.wav", "cue": "unit.enforcer.attack_02", "category": "ally", "label": "광휘 집행관 · 공격 2", "desc": "대검 번개 파쇄 + 넉백 울림", "dur": 0.427, "kb": 37, "rms": -13.49, "ids": ["2794", "2601", "565"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.enforcer.hit.wav", "cue": "unit.enforcer.hit", "category": "ally", "label": "광휘 집행관 · 피격", "desc": "두꺼운 황금 판금 둔탁한 울림", "dur": 0.28, "kb": 24, "rms": -11.98, "ids": ["2775", "833"], "legacy": "unit.hit_01.wav", "legacyExact": false}, {"file": "unit.enforcer.die.wav", "cue": "unit.enforcer.die", "category": "ally", "label": "광휘 집행관 · 사망", "desc": "중장갑 붕괴 + 수정 대검 파열", "dur": 0.661, "kb": 57, "rms": -12.24, "ids": ["2958", "2765", "759"], "legacy": "unit.die_01.wav", "legacyExact": false}, {"file": "unit.clockwork.attack_01.wav", "cue": "unit.clockwork.attack_01", "category": "steam", "label": "태엽 시계병 · 공격 1", "desc": "태엽 기어 맞물림 + 증기 + 황동 타격", "dur": 0.234, "kb": 20, "rms": -17.22, "ids": ["2857", "2177", "1458"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.clockwork.attack_02.wav", "cue": "unit.clockwork.attack_02", "category": "steam", "label": "태엽 시계병 · 공격 2", "desc": "태엽 스프링 튕김 + 금속 박치기", "dur": 0.244, "kb": 21, "rms": -11.16, "ids": ["1064", "2302", "1458"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.clockwork.hit.wav", "cue": "unit.clockwork.hit", "category": "steam", "label": "태엽 시계병 · 피격", "desc": "속 빈 황동 껍질/스프링 반향", "dur": 0.163, "kb": 14, "rms": -20.4, "ids": ["2302", "2856"], "legacy": "unit.hit_01.wav", "legacyExact": false}, {"file": "unit.clockwork.die.wav", "cue": "unit.clockwork.die", "category": "steam", "label": "태엽 시계병 · 사망", "desc": "태엽 붕괴 + 증기 분출 정지", "dur": 0.517, "kb": 45, "rms": -13.99, "ids": ["3153", "1458", "2858"], "legacy": "unit.die_01.wav", "legacyExact": false}, {"file": "unit.shield.attack_01.wav", "cue": "unit.shield.attack_01", "category": "steam", "label": "증기 방패병 · 공격 1", "desc": "리벳 강철 방패 강타", "dur": 0.343, "kb": 30, "rms": -11.39, "ids": ["833", "2774"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.shield.attack_02.wav", "cue": "unit.shield.attack_02", "category": "steam", "label": "증기 방패병 · 공격 2", "desc": "철문형 방패 밀치기 + 증기", "dur": 0.349, "kb": 30, "rms": -14.9, "ids": ["2980", "1458"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.shield.hit.wav", "cue": "unit.shield.hit", "category": "steam", "label": "증기 방패병 · 피격", "desc": "강철 방패 도탄음 (피해감소 35% 체감)", "dur": 0.26, "kb": 22, "rms": -17.02, "ids": ["2765", "2177"], "legacy": "unit.hit_01.wav", "legacyExact": false}, {"file": "unit.shield.die.wav", "cue": "unit.shield.die", "category": "steam", "label": "증기 방패병 · 사망", "desc": "철방패 추락 + 갑옷 파열 증기", "dur": 0.588, "kb": 51, "rms": -13.62, "ids": ["2980", "1458", "2958"], "legacy": "unit.die_01.wav", "legacyExact": false}, {"file": "unit.rifle.attack_01.wav", "cue": "unit.rifle.attack_01", "category": "steam", "label": "제국 소총수 · 공격 1", "desc": "화약 황동 소총 단발 + 노리쇠 클릭", "dur": 0.292, "kb": 25, "rms": -14.37, "ids": ["1700", "1665", "1674"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.rifle.attack_02.wav", "cue": "unit.rifle.attack_02", "category": "steam", "label": "제국 소총수 · 공격 2", "desc": "증기 소총 격발 변주", "dur": 0.267, "kb": 23, "rms": -13.53, "ids": ["1700", "1458", "1664"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.rifle.hit.wav", "cue": "unit.rifle.hit", "category": "steam", "label": "제국 소총수 · 피격", "desc": "강철 헬멧/가죽 탄피 타격", "dur": 0.165, "kb": 14, "rms": -12.69, "ids": ["2775", "1668"], "legacy": "unit.hit_01.wav", "legacyExact": false}, {"file": "unit.rifle.die.wav", "cue": "unit.rifle.die", "category": "steam", "label": "제국 소총수 · 사망", "desc": "소총 낙하 + 증기 팩 방출", "dur": 0.429, "kb": 37, "rms": -18.81, "ids": ["1664", "2980", "1458"], "legacy": "unit.die_01.wav", "legacyExact": false}, {"file": "unit.cannon.attack_01.wav", "cue": "unit.cannon.attack_01", "category": "steam", "label": "제국 포병 · 공격 1", "desc": "묵직한 황동 곡사 대포 발사!", "dur": 0.72, "kb": 62, "rms": -10.35, "ids": ["2801", "2777", "1458"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.cannon.attack_02.wav", "cue": "unit.cannon.attack_02", "category": "steam", "label": "제국 포병 · 공격 2", "desc": "황동 박격포 폭발 변주", "dur": 0.718, "kb": 62, "rms": -11.95, "ids": ["2800", "565", "1458"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.cannon.hit.wav", "cue": "unit.cannon.hit", "category": "steam", "label": "제국 포병 · 피격", "desc": "황동 포신/차륜 묵직한 타격", "dur": 0.32, "kb": 28, "rms": -12.29, "ids": ["2795", "2302"], "legacy": "unit.hit_01.wav", "legacyExact": false}, {"file": "unit.cannon.die.wav", "cue": "unit.cannon.die", "category": "steam", "label": "제국 포병 · 사망", "desc": "화약고 유폭 + 황동 잔해 붕괴", "dur": 0.927, "kb": 80, "rms": -10.43, "ids": ["1687", "2958"], "legacy": "unit.die_01.wav", "legacyExact": false}, {"file": "unit.larva.attack_01.wav", "cue": "unit.larva.attack_01", "category": "spore", "label": "포자 유충 · 공격 1", "desc": "빠른 생체 깨물기/점액질 타격", "dur": 0.163, "kb": 14, "rms": -18.42, "ids": ["324", "2184", "3192"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.larva.attack_02.wav", "cue": "unit.larva.attack_02", "category": "spore", "label": "포자 유충 · 공격 2", "desc": "꿈틀 돌진 + 포자 톡", "dur": 0.139, "kb": 12, "rms": -17.1, "ids": ["3155", "3192", "2651"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.larva.hit.wav", "cue": "unit.larva.hit", "category": "spore", "label": "포자 유충 · 피격", "desc": "말랑한 외피 스퀄치", "dur": 0.143, "kb": 12, "rms": -18.77, "ids": ["3155", "324"], "legacy": "unit.hit_01.wav", "legacyExact": false}, {"file": "unit.larva.die.wav", "cue": "unit.larva.die", "category": "spore", "label": "포자 유충 · 사망", "desc": "포자 주머니 펑 파열", "dur": 0.322, "kb": 28, "rms": -19.5, "ids": ["3192", "263", "324"], "legacy": "unit.die_01.wav", "legacyExact": false}, {"file": "unit.creeper.attack_01.wav", "cue": "unit.creeper.attack_01", "category": "spore", "label": "포자 크리퍼 · 공격 1", "desc": "톱니 뼈낫 난도질 + 괴수 울음", "dur": 0.272, "kb": 23, "rms": -12.43, "ids": ["2788", "1957", "2651"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.creeper.attack_02.wav", "cue": "unit.creeper.attack_02", "category": "spore", "label": "포자 크리퍼 · 공격 2", "desc": "키틴질 낫 찢기 + 뼈 파열", "dur": 0.254, "kb": 22, "rms": -16.16, "ids": ["2766", "2937", "324"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.creeper.hit.wav", "cue": "unit.creeper.hit", "category": "spore", "label": "포자 크리퍼 · 피격", "desc": "단단한 갑각 균열 + 점액", "dur": 0.214, "kb": 18, "rms": -15.54, "ids": ["2937", "3155"], "legacy": "unit.hit_01.wav", "legacyExact": false}, {"file": "unit.creeper.die.wav", "cue": "unit.creeper.die", "category": "spore", "label": "포자 크리퍼 · 사망", "desc": "사마귀 괴수 단말마 + 체액 파열", "dur": 0.529, "kb": 46, "rms": -15.09, "ids": ["2208", "263", "2937"], "legacy": "unit.die_01.wav", "legacyExact": false}, {"file": "unit.spitter.attack_01.wav", "cue": "unit.spitter.attack_01", "category": "spore", "label": "포자 사수 · 공격 1", "desc": "압축 산성 포자 박격포 발사", "dur": 0.277, "kb": 24, "rms": -12.64, "ids": ["3000", "3192", "1458"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.spitter.attack_02.wav", "cue": "unit.spitter.attack_02", "category": "spore", "label": "포자 사수 · 공격 2", "desc": "점액 포자탄 뱉기 변주", "dur": 0.309, "kb": 27, "rms": -15.51, "ids": ["3155", "3000", "263"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.spitter.hit.wav", "cue": "unit.spitter.hit", "category": "spore", "label": "포자 사수 · 피격", "desc": "탄력 있는 두꺼비 피부 타격", "dur": 0.24, "kb": 21, "rms": -20.33, "ids": ["3155"], "legacy": "unit.hit_01.wav", "legacyExact": false}, {"file": "unit.spitter.die.wav", "cue": "unit.spitter.die", "category": "spore", "label": "포자 사수 · 사망", "desc": "괴수 비명 + 포자 탱크 대폭발", "dur": 0.76, "kb": 66, "rms": -13.3, "ids": ["307", "263", "3000"], "legacy": "unit.die_01.wav", "legacyExact": false}, {"file": "unit.vera.attack_01.wav", "cue": "unit.vera.attack_01", "category": "boss", "label": "베라(보스) · 공격 1", "desc": "정지 호루라기 + 황동 포격 탄착!", "dur": 0.779, "kb": 67, "rms": -9.37, "ids": ["615", "2809", "1066"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.vera.attack_02.wav", "cue": "unit.vera.attack_02", "category": "boss", "label": "베라(보스) · 공격 2", "desc": "회중시계 초침 신호 + 금속 포격", "dur": 0.711, "kb": 61, "rms": -11.51, "ids": ["1061", "1687", "1458"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.vera.hit.wav", "cue": "unit.vera.hit", "category": "boss", "label": "베라(보스) · 피격", "desc": "지휘관 제복 장갑 + 회중시계 울림", "dur": 0.247, "kb": 21, "rms": -19.7, "ids": ["2765", "1061"], "legacy": "unit.hit_01.wav", "legacyExact": false}, {"file": "unit.vera.die.wav", "cue": "unit.vera.die", "category": "boss", "label": "베라(보스) · 사망", "desc": "회중시계 종 파열 + 지휘 포대 폭발", "dur": 1.536, "kb": 132, "rms": -13.81, "ids": ["1067", "1687", "1458"], "legacy": "unit.die_01.wav", "legacyExact": false}, {"file": "unit.bruno.attack_01.wav", "cue": "unit.bruno.attack_01", "category": "boss", "label": "브루노 9호(보스) · 공격 1", "desc": "기관차 충각 강타 + 대지 진동 + 증기 폭발!", "dur": 0.742, "kb": 64, "rms": -10.45, "ids": ["3057", "2980", "1458"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.bruno.attack_02.wav", "cue": "unit.bruno.attack_02", "category": "boss", "label": "브루노 9호(보스) · 공격 2", "desc": "유압 피스톤 강타 + 중저음 드럼", "dur": 0.673, "kb": 58, "rms": -11.95, "ids": ["2795", "557", "1458"], "legacy": "unit.attack_01.wav", "legacyExact": false}, {"file": "unit.bruno.hit.wav", "cue": "unit.bruno.hit", "category": "boss", "label": "브루노 9호(보스) · 피격", "desc": "두꺼운 기관차 장갑판 중저음 울림", "dur": 0.359, "kb": 31, "rms": -11.58, "ids": ["783", "833"], "legacy": "unit.hit_01.wav", "legacyExact": false}, {"file": "unit.bruno.die.wav", "cue": "unit.bruno.die", "category": "boss", "label": "브루노 9호(보스) · 사망", "desc": "거대 증기 보일러 대폭발 + 철교 골렘 붕괴!", "dur": 1.799, "kb": 155, "rms": -11.79, "ids": ["2777", "2958", "1630", "1654"], "legacy": "unit.die_01.wav", "legacyExact": false}, {"file": "unit.deploy.wav", "cue": "unit.deploy", "category": "fallback", "label": "범용 배치 (unit.deploy)", "desc": "광학 소환 공명 (미지정 병종 폴백)", "dur": 0.392, "kb": 34, "rms": -16.78, "ids": ["2350", "2857", "3108"], "legacy": "unit.deploy.wav", "legacyExact": true}, {"file": "unit.attack_01.wav", "cue": "unit.attack_01", "category": "fallback", "label": "범용 공격 1", "desc": "강철+광학 타격 (폴백 변주 1)", "dur": 0.27, "kb": 23, "rms": -14.42, "ids": ["2792", "2765"], "legacy": "unit.attack_01.wav", "legacyExact": true}, {"file": "unit.attack_02.wav", "cue": "unit.attack_02", "category": "fallback", "label": "범용 공격 2", "desc": "강철+광학 타격 (폴백 변주 2)", "dur": 0.254, "kb": 22, "rms": -12.09, "ids": ["2166", "1485"], "legacy": "unit.attack_02.wav", "legacyExact": true}, {"file": "unit.attack_03.wav", "cue": "unit.attack_03", "category": "fallback", "label": "범용 공격 3", "desc": "강철+광학 타격 (폴백 변주 3)", "dur": 0.25, "kb": 22, "rms": -14.62, "ids": ["1506", "2762"], "legacy": "unit.attack_03.wav", "legacyExact": true}, {"file": "unit.hit_01.wav", "cue": "unit.hit_01", "category": "fallback", "label": "범용 피격 1", "desc": "갑옷 충격 (폴백 변주 1)", "dur": 0.2, "kb": 17, "rms": -13.5, "ids": ["2775"], "legacy": "unit.hit_01.wav", "legacyExact": true}, {"file": "unit.hit_02.wav", "cue": "unit.hit_02", "category": "fallback", "label": "범용 피격 2", "desc": "갑옷 충격 (폴백 변주 2)", "dur": 0.218, "kb": 19, "rms": -16.87, "ids": ["2776"], "legacy": "unit.hit_02.wav", "legacyExact": true}, {"file": "unit.hit_03.wav", "cue": "unit.hit_03", "category": "fallback", "label": "범용 피격 3", "desc": "갑옷 충격 (폴백 변주 3)", "dur": 0.191, "kb": 16, "rms": -19.57, "ids": ["2177"], "legacy": "unit.hit_03.wav", "legacyExact": true}, {"file": "unit.die_01.wav", "cue": "unit.die_01", "category": "fallback", "label": "범용 사망 1", "desc": "파열 + 쓰러짐 (폴백 변주 1)", "dur": 0.511, "kb": 44, "rms": -15.25, "ids": ["2765", "2958", "759"], "legacy": "unit.die_01.wav", "legacyExact": true}, {"file": "unit.die_02.wav", "cue": "unit.die_02", "category": "fallback", "label": "범용 사망 2", "desc": "증기 붕괴 (폴백 변주 2)", "dur": 0.48, "kb": 41, "rms": -17.95, "ids": ["2980", "1458", "3153"], "legacy": "unit.die_02.wav", "legacyExact": true}, {"file": "wave.start.wav", "cue": "wave.start", "category": "tension", "label": "웨이브 개시 (wave.start)", "desc": "전쟁 호른 + 출격 북소리 — 긴장감 개막!", "dur": 2.007, "kb": 173, "rms": -11.94, "ids": ["2289", "2780", "549"], "legacy": "wave.start.wav", "legacyExact": true}, {"file": "wave.boss.wav", "cue": "wave.boss", "category": "tension", "label": "보스 출현 (wave.boss)", "desc": "압도적 저음 종말 호른 + 기관차 경적 + 전함 경보!", "dur": 2.65, "kb": 228, "rms": -10.75, "ids": ["724", "2908", "1654", "1001"], "legacy": "wave.boss.wav", "legacyExact": true}, {"file": "base.ally.hit_01.wav", "cue": "base.ally.hit_01", "category": "base", "label": "광학 성소 피격 1", "desc": "성소 방벽 균열 + 유리 파편 + 종 공명", "dur": 0.66, "kb": 57, "rms": -16.55, "ids": ["759", "619", "565"], "legacy": "base.ally.hit_01.wav", "legacyExact": true}, {"file": "base.ally.hit_02.wav", "cue": "base.ally.hit_02", "category": "base", "label": "광학 성소 피격 2", "desc": "성소 피격 변주 (저음 유리)", "dur": 0.516, "kb": 45, "rms": -12.93, "ids": ["759", "2609", "557"], "legacy": "base.ally.hit_02.wav", "legacyExact": true}, {"file": "base.ally.hit_03.wav", "cue": "base.ally.hit_03", "category": "base", "label": "광학 성소 피격 3", "desc": "성소 피격 변주 (파열 잔향)", "dur": 0.64, "kb": 55, "rms": -13.0, "ids": ["2183", "619", "559"], "legacy": "base.ally.hit_03.wav", "legacyExact": true}, {"file": "base.enemy.hit_01.wav", "cue": "base.enemy.hit_01", "category": "base", "label": "증기 요새 피격 1", "desc": "강철 장갑판 대폭발 + 증기 압력 새는 소리", "dur": 0.614, "kb": 53, "rms": -10.99, "ids": ["1687", "2980", "1458"], "legacy": "base.enemy.hit_01.wav", "legacyExact": true}, {"file": "base.enemy.hit_02.wav", "cue": "base.enemy.hit_02", "category": "base", "label": "증기 요새 피격 2", "desc": "요새 강타 변주", "dur": 0.611, "kb": 53, "rms": -11.24, "ids": ["2809", "783", "1458"], "legacy": "base.enemy.hit_02.wav", "legacyExact": true}, {"file": "base.enemy.hit_03.wav", "cue": "base.enemy.hit_03", "category": "base", "label": "증기 요새 피격 3", "desc": "요새 철골 파손 변주", "dur": 0.572, "kb": 49, "rms": -10.47, "ids": ["2958", "2774", "1458"], "legacy": "base.enemy.hit_03.wav", "legacyExact": true}, {"file": "base.ally.danger.wav", "cue": "base.ally.danger", "category": "tension", "label": "성소 위험 경보 (HP≤30%)", "desc": "긴박한 심장박동 + 성소 침해 사이렌 + 경종!", "dur": 1.45, "kb": 125, "rms": -12.35, "ids": ["559", "994", "619"], "legacy": "base.ally.danger.wav", "legacyExact": true}, {"file": "ability.use.wav", "cue": "ability.use", "category": "ability", "label": "성소 광학 포격 (ability.use)", "desc": "프리즘 집광 → 광학 벼락 대폭발!", "dur": 1.29, "kb": 111, "rms": -10.36, "ids": ["2602", "1287", "2599"], "legacy": "ability.use.wav", "legacyExact": true}, {"file": "ability.iris.wav", "cue": "ability.iris", "category": "ability", "label": "이리스 · 관통 사격", "desc": "초정밀 락온 → 전장 직선 광학 하이퍼 빔!", "dur": 0.797, "kb": 69, "rms": -15.78, "ids": ["901", "2614", "1678", "1467", "3108"], "legacy": null, "legacyExact": false}, {"file": "ability.raul.wav", "cue": "ability.raul", "category": "ability", "label": "라울 · 아군 구조", "desc": "성소 수호종 + 치유의 광휘 결계 전개", "dur": 1.114, "kb": 96, "rms": -15.68, "ids": ["619", "3109", "2586", "2350"], "legacy": null, "legacyExact": false}, {"file": "ability.vera.wav", "cue": "ability.vera", "category": "ability", "label": "베라 · 정지 신호 · 황동 포격", "desc": "호루라기 → 회중시계 틱 → 황동 3연발 포격!", "dur": 1.631, "kb": 140, "rms": -12.17, "ids": ["615", "1063", "2800", "2809", "2777"], "legacy": null, "legacyExact": false}, {"file": "ability.bruno.wav", "cue": "ability.bruno", "category": "ability", "label": "브루노 9호 · 철교 돌파", "desc": "기관차 기적 → 압도적 충각 돌진 → 대지 충격파!", "dur": 1.478, "kb": 127, "rms": -9.72, "ids": ["1654", "1458", "3057", "2980"], "legacy": null, "legacyExact": false}, {"file": "economy.emitter.craft.wav", "cue": "economy.emitter.craft", "category": "system", "label": "출력기 제작 시작", "desc": "황동 기어 결합 + 광학 충전", "dur": 0.369, "kb": 32, "rms": -16.78, "ids": ["2858", "2602"], "legacy": "economy.emitter.craft.wav", "legacyExact": true}, {"file": "economy.emitter.done.wav", "cue": "economy.emitter.done", "category": "system", "label": "출력기 제작 완료", "desc": "수정 완료 공명 + 기계 잠금", "dur": 0.381, "kb": 33, "rms": -19.4, "ids": ["3108", "266", "2857"], "legacy": "economy.emitter.done.wav", "legacyExact": true}, {"file": "economy.emitter.recovered.wav", "cue": "economy.emitter.recovered", "category": "system", "label": "출력기 회수", "desc": "기계 복귀 락 + 상승 차임", "dur": 0.379, "kb": 33, "rms": -15.51, "ids": ["2857", "2353"], "legacy": "economy.emitter.recovered.wav", "legacyExact": true}, {"file": "draft.open.wav", "cue": "draft.open", "category": "system", "label": "드래프트 개방", "desc": "카드 전개 스월 + 신비 광휘", "dur": 0.585, "kb": 50, "rms": -18.22, "ids": ["2350", "549"], "legacy": "draft.open.wav", "legacyExact": true}, {"file": "draft.choose.wav", "cue": "draft.choose", "category": "system", "label": "드래프트 선택", "desc": "명쾌한 종소리 + 기계 확정 클릭", "dur": 0.491, "kb": 42, "rms": -16.96, "ids": ["600", "2857"], "legacy": "draft.choose.wav", "legacyExact": true}, {"file": "escort.ready.wav", "cue": "escort.ready", "category": "system", "label": "호위 준비 (수레 대기)", "desc": "맑은 출발 종 예고", "dur": 0.689, "kb": 59, "rms": -20.19, "ids": ["3109", "2858"], "legacy": "escort.ready.wav", "legacyExact": true}, {"file": "escort.depart.wav", "cue": "escort.depart", "category": "system", "label": "호위 출발", "desc": "철문 해정 + 증기 출발", "dur": 0.68, "kb": 59, "rms": -19.9, "ids": ["2858", "1458", "2289"], "legacy": "escort.depart.wav", "legacyExact": true}, {"file": "escort.rescued.wav", "cue": "escort.rescued", "category": "system", "label": "호위 성공 (구출)", "desc": "따뜻한 구출 팡파르 차임!", "dur": 1.15, "kb": 99, "rms": -18.16, "ids": ["2015", "3109", "2350"], "legacy": "escort.rescued.wav", "legacyExact": true}, {"file": "escort.lost.wav", "cue": "escort.lost", "category": "system", "label": "호위 실패", "desc": "무거운 저음 실패 공명", "dur": 1.25, "kb": 108, "rms": -14.09, "ids": ["2028", "619"], "legacy": "escort.lost.wav", "legacyExact": true}, {"file": "escort.lantern.wav", "cue": "escort.lantern", "category": "system", "label": "호위 등불 점화", "desc": "등불 점화 불꽃 + 따뜻한 광휘 종", "dur": 0.561, "kb": 48, "rms": -18.03, "ids": ["1326", "2350"], "legacy": "escort.lantern.wav", "legacyExact": true}, {"file": "jingle.victory.wav", "cue": "jingle.victory", "category": "jingle", "label": "승리 팡파르 (jingle.victory)", "desc": "승전 황동 호른 팡파르 + 찬란한 차임!", "dur": 2.25, "kb": 194, "rms": -13.81, "ids": ["722", "2015", "619"], "legacy": "jingle.victory.wav", "legacyExact": true}, {"file": "jingle.defeat.wav", "cue": "jingle.defeat", "category": "jingle", "label": "패배 징글 (jingle.defeat)", "desc": "침통한 시계탑 종 + 패배의 북소리", "dur": 2.3, "kb": 198, "rms": -15.77, "ids": ["2028", "2023", "1067"], "legacy": "jingle.defeat.wav", "legacyExact": true}, {"file": "ui.click.wav", "cue": "ui.click", "category": "ui", "label": "UI 클릭 (ui.click)", "desc": "맑은 황동/광학 기계 버튼 틱", "dur": 0.107, "kb": 9, "rms": -17.1, "ids": ["900", "2577"], "legacy": "ui.click.wav", "legacyExact": true}, {"file": "ui.back.wav", "cue": "ui.back", "category": "ui", "label": "UI 뒤로 (ui.back)", "desc": "부드러운 기계 레버 복귀", "dur": 0.14, "kb": 12, "rms": -15.82, "ids": ["2577", "900"], "legacy": "ui.back.wav", "legacyExact": true}, {"file": "ui.reject.wav", "cue": "ui.reject", "category": "ui", "label": "UI 거절 (ui.reject)", "desc": "단호한 잠금 거부 경고", "dur": 0.233, "kb": 20, "rms": -17.43, "ids": ["896", "2856"], "legacy": "ui.reject.wav", "legacyExact": true}, {"file": "ui.tab.wav", "cue": "ui.tab", "category": "ui", "label": "UI 탭 전환 (ui.tab)", "desc": "가벼운 황동 스위치 전환음", "dur": 0.138, "kb": 12, "rms": -19.98, "ids": ["1132", "2577"], "legacy": "ui.tab.wav", "legacyExact": true}]};
+let ctx, masterGain, analyser;
+const audioBufCache = new Map();
+
+function ensureCtx(){
+  if(!ctx){
+    ctx = new (window.AudioContext || window.webkitAudioContext)();
+    masterGain = ctx.createGain();
+    masterGain.gain.value = parseFloat(document.getElementById('vol').value);
+    analyser = ctx.createAnalyser();
+    analyser.fftSize = 256;
+    masterGain.connect(analyser);
+    analyser.connect(ctx.destination);
+    drawViz();
+  }
+  if(ctx.state === 'suspended') ctx.resume();
+}
+document.getElementById('vol').addEventListener('input', e => {
+  if(masterGain) masterGain.gain.value = parseFloat(e.target.value);
+});
+
+async function playWav(url, label, btn){
+  ensureCtx();
+  document.getElementById('nowLabel').textContent = label;
+  if(btn){
+    btn.classList.add('playing');
+    setTimeout(()=>btn.classList.remove('playing'), 260);
+  }
+  try{
+    let buf = audioBufCache.get(url);
+    if(!buf){
+      const res = await fetch(url);
+      if(!res.ok) throw new Error('HTTP ' + res.status);
+      const ab = await res.arrayBuffer();
+      buf = await ctx.decodeAudioData(ab);
+      audioBufCache.set(url, buf);
+    }
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(masterGain);
+    src.start();
+  }catch(err){
+    document.getElementById('nowLabel').textContent = '재생 오류: ' + err.message;
+  }
+}
+
+function drawViz(){
+  const canvas = document.getElementById('viz');
+  const g = canvas.getContext('2d');
+  const buf = new Uint8Array(analyser.frequencyBinCount);
+  function loop(){
+    requestAnimationFrame(loop);
+    analyser.getByteTimeDomainData(buf);
+    g.fillStyle = '#090c13';
+    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.strokeStyle = 'rgba(255,255,255,0.08)';
+    g.beginPath(); g.moveTo(0, canvas.height/2); g.lineTo(canvas.width, canvas.height/2); g.stroke();
+    g.lineWidth = 2;
+    g.strokeStyle = '#59d4ff';
+    g.beginPath();
+    const slice = canvas.width / buf.length;
+    let x = 0;
+    for(let i=0;i<buf.length;i++){
+      const y = (buf[i]/128.0) * canvas.height/2;
+      if(i===0) g.moveTo(x,y); else g.lineTo(x,y);
+      x += slice;
+    }
+    g.stroke();
+  }
+  loop();
+}
+
+function actionShort(file){
+  const p = file.replace('.wav','').split('.');
+  const a = p[2] || p[1];
+  return a.replace('deploy','소환').replace('attack_01','공격 1').replace('attack_02','공격 2').replace('hit','피격').replace('die','사망');
+}
+
+function mkRow(item){
+  const row = document.createElement('div');
+  row.className = 'sfx-row';
+  const info = document.createElement('div');
+  info.className = 'sfx-info';
+  info.innerHTML = `<b>${actionShort(item.file)}</b><code>${item.file}</code><span>${item.dur.toFixed(2)}s · ${item.kb}KB</span>`;
+  const btns = document.createElement('div');
+  btns.className = 'btns';
+  if(item.legacy){
+    const bo = document.createElement('button');
+    bo.className = 'play-old';
+    bo.title = item.legacyExact ? '기존 1차 합성음 재생 ('+item.legacy+')' : '기존 공용 폴백 재생 ('+item.legacy+')';
+    bo.textContent = item.legacyExact ? '◀ 이전' : '◀ 공용';
+    bo.onclick = () => playWav('legacy/' + item.legacy, '[이전] ' + item.legacy, bo);
+    btns.appendChild(bo);
+  }
+  const bn = document.createElement('button');
+  bn.className = 'play-new';
+  bn.textContent = '▶ 신규';
+  bn.onclick = () => playWav(item.file, '[신규] ' + item.label, bn);
+  btns.appendChild(bn);
+  const dl = document.createElement('a');
+  dl.className = 'dl'; dl.href = item.file; dl.download = item.file; dl.textContent = '⬇'; dl.title = 'WAV 다운로드';
+  btns.appendChild(dl);
+  row.appendChild(info); row.appendChild(btns);
+  return row;
+}
+
+function mkItemCard(item){
+  const card = document.createElement('div');
+  card.className = 'item-card';
+  const heroId = item.file.startsWith('ability.') && !item.file.startsWith('ability.use') ? item.file.split('.')[1] : null;
+  if(heroId){
+    const img = document.createElement('img');
+    img.className = 'hero-thumb';
+    img.src = 'sprites/' + heroId + '.png';
+    img.alt = heroId;
+    card.appendChild(img);
+  }
+  const meta = document.createElement('div');
+  meta.className = 'item-meta';
+  meta.innerHTML = `<b>${item.label}</b><small>${item.desc}</small><code>${item.file}</code> <small style="display:inline;margin-left:4px">(${item.dur.toFixed(2)}s · ${item.kb}KB)</small>`;
+  const btns = document.createElement('div');
+  btns.className = 'btns';
+  if(item.legacy){
+    const bo = document.createElement('button');
+    bo.className = 'play-old';
+    bo.textContent = '◀ 이전';
+    bo.onclick = () => playWav('legacy/' + item.legacy, '[이전] ' + item.legacy, bo);
+    btns.appendChild(bo);
+  }
+  const bn = document.createElement('button');
+  bn.className = 'play-new';
+  bn.textContent = '▶ 신규';
+  bn.onclick = () => playWav(item.file, '[신규] ' + item.label, bn);
+  btns.appendChild(bn);
+  const dl = document.createElement('a');
+  dl.className = 'dl'; dl.href = item.file; dl.download = item.file; dl.textContent = '⬇';
+  btns.appendChild(dl);
+  card.appendChild(meta); card.appendChild(btns);
+  return card;
+}
+
+function render(cat){
+  const root = document.getElementById('sections');
+  root.innerHTML = '';
+
+  const unitGroups = [
+    {key:'ally', title:'광휘 교단 아군 (4종)', color:'#59d4ff'},
+    {key:'steam', title:'증기 제국 적군 (4종)', color:'#ffaa4c'},
+    {key:'spore', title:'포자 협곡 생체 적군 (3종)', color:'#6ee38a'},
+    {key:'boss', title:'보스 유닛 (2종)', color:'#ff6b7a'},
+  ];
+  for(const g of unitGroups){
+    if(cat !== 'all' && cat !== g.key) continue;
+    const h = document.createElement('h2');
+    h.className = 'sec-title';
+    h.innerHTML = `<span class="dot" style="background:${g.color}"></span>${g.title}`;
+    root.appendChild(h);
+    const grid = document.createElement('div');
+    grid.className = 'unit-grid' + (g.key === 'spore' ? ' cols3' : '');
+    for(const u of DATA.units.filter(x=>x.group===g.key)){
+      const uItems = DATA.items.filter(it => it.file.startsWith('unit.' + u.id + '.'));
+      const card = document.createElement('div');
+      card.className = 'u-card ' + g.key;
+      const head = document.createElement('div');
+      head.className = 'u-head';
+      head.innerHTML = `<img src="sprites/${u.id}.png" alt="${u.name}"><div><h3>${u.name}</h3><div class="u-role">${u.role}</div><div class="u-desc">${u.desc}</div></div>`;
+      const bb = document.createElement('button');
+      bb.className = 'burst';
+      bb.textContent = '⚡ 연타';
+      bb.onclick = () => {
+        const atks = uItems.filter(it => it.file.includes('.attack'));
+        [0, 190, 390, 620].forEach((ms, i) => setTimeout(()=>{
+          const pick = atks[i % atks.length] || uItems[0];
+          if(pick) playWav(pick.file, '[연타] ' + pick.label);
+        }, ms));
+      };
+      head.appendChild(bb);
+      card.appendChild(head);
+      for(const it of uItems) card.appendChild(mkRow(it));
+      grid.appendChild(card);
+    }
+    root.appendChild(grid);
+  }
+
+  const listGroups = [
+    {key:'tension', cats:['tension','base'], title:'웨이브 · 보스 경보 · 기지 피격 · 위기 (9종)', color:'#ff6b7a'},
+    {key:'ability', cats:['ability'], title:'성소 광학 포격 · 영웅 현현 4종 (5종)', color:'#b89cff'},
+    {key:'fallback', cats:['fallback'], title:'범용 폴백 (미지정 병종용 · 9종)', color:'#95a2b8'},
+    {key:'system', cats:['system','jingle','ui'], title:'경제 · 드래프트 · 호위 · 승패 징글 · UI (16종)', color:'#f2c665'},
+  ];
+  for(const g of listGroups){
+    if(cat !== 'all' && cat !== g.key) continue;
+    const h = document.createElement('h2');
+    h.className = 'sec-title';
+    h.innerHTML = `<span class="dot" style="background:${g.color}"></span>${g.title}`;
+    root.appendChild(h);
+    const grid = document.createElement('div');
+    grid.className = 'list-grid';
+    for(const it of DATA.items.filter(x => g.cats.includes(x.category))){
+      grid.appendChild(mkItemCard(it));
+    }
+    root.appendChild(grid);
+  }
+}
+
+document.querySelectorAll('#tabs .tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#tabs .tab').forEach(b=>b.classList.remove('active'));
+    btn.classList.add('active');
+    render(btn.dataset.cat);
+  });
+});
+
+// Mini Battle Mix Sequence
+document.getElementById('btnBattle').addEventListener('click', () => {
+  const seq = [
+    [0, 'wave.start.wav', '웨이브 개시 호른!'],
+    [700, 'unit.warrior.deploy.wav', '빛의 전사 소환'],
+    [1050, 'unit.archer.deploy.wav', '빛의 궁수 소환'],
+    [1400, 'unit.warrior.attack_01.wav', '광학 창 찌르기'],
+    [1620, 'unit.clockwork.hit.wav', '태엽 시계병 피격'],
+    [1860, 'unit.archer.attack_01.wav', '광학 렌즈 총 사격'],
+    [2120, 'unit.rifle.attack_01.wav', '제국 소총수 반격'],
+    [2420, 'unit.enforcer.attack_01.wav', '광휘 집행관 대검 강타!'],
+    [2750, 'unit.cannon.attack_01.wav', '제국 대포 포격!'],
+    [3200, 'unit.clockwork.die.wav', '태엽 시계병 붕괴'],
+    [3600, 'ability.iris.wav', '이리스 · 관통 사격!!'],
+    [4550, 'jingle.victory.wav', '승리 팡파르!'],
+  ];
+  seq.forEach(([ms, fn, lbl]) => setTimeout(() => playWav(fn, '⚔️ 전투 믹스: ' + lbl), ms));
+});
+
+document.getElementById('btnBoss').addEventListener('click', () => {
+  const seq = [
+    [0, 'wave.boss.wav', '⚠ 보스 브루노 9호 강림!'],
+    [1950, 'unit.bruno.attack_01.wav', '브루노 9호 기관차 충각 강타!'],
+    [2800, 'base.ally.hit_01.wav', '광학 성소 피격!'],
+    [3350, 'base.ally.danger.wav', '성소 HP 30% 위험 경보!'],
+    [4600, 'ability.bruno.wav', '브루노 9호 · 철교 돌파!'],
+    [6050, 'unit.bruno.die.wav', '보일러 대폭발 — 격파!'],
+  ];
+  seq.forEach(([ms, fn, lbl]) => setTimeout(() => playWav(fn, '⚠ 보스 시퀀스: ' + lbl), ms));
+});
+
+render('all');
+</script>
+</body>
+</html>
