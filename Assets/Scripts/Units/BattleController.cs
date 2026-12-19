@@ -129,10 +129,11 @@ namespace DefenceGame.Units
                 return;
             }
 
+            float microY = ((_defenseFormationSlot % 5) - 2) * 0.025f;
             UnitAgent agent = _factory.Spawn(
                 spec,
                 prefab,
-                new Vector3(_layout.AllySpawnX, 0f, 0f),
+                new Vector3(_layout.AllySpawnX, EnemySpawner.GroundY + microY, 0f),
                 BattleSide.Ally,
                 AllyLane,
                 _enemyStopX,

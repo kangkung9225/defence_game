@@ -196,9 +196,9 @@ namespace DefenceGame.UI
 
         public static readonly DifficultyInfo[] Difficulties =
         {
-            new DifficultyInfo("normal", "일반", "표준 전선 · 이리스 현장 기록 · 제한 5~7분 · 적 HP 1.0x · 전공 1.0x"),
-            new DifficultyInfo("hard", "어려움", "증기 과압 · 베라의 추가 기록 해금 · 적 HP 1.4x · 전공 1.6x"),
-            new DifficultyInfo("nightmare", "악몽", "신호 교란 · 브루노 9호 추가 기록 해금 · 적 HP 1.95x · 전공 2.5x")
+            new DifficultyInfo("normal", "일반", "표준 전선 · 이리스 현장 기록 · 제한 5~7분 · 적 HP 1.0x · 스폰 1.0x · 전공 1.0x"),
+            new DifficultyInfo("hard", "어려움", "증기 과압 · 베라의 추가 기록 · +30초 · 적 HP 1.4x · 스폰 0.78x · 전공 1.6x"),
+            new DifficultyInfo("nightmare", "악몽", "신호 교란 · 브루노 9호 기록 · +60초 · 적 HP 1.95x · 스폰 0.62x · 전공 2.5x")
         };
 
         public static readonly AllyUnitInfo[] AllyUnits =

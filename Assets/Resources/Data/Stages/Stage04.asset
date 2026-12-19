@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: DefenceGame.Data::DefenceGame.Data.StageDefinition
   _stageId: 4
   _displayName: 포자 협곡
-  _durationSeconds: 300
+  _durationSeconds: 390
   _allyBaseHp: 1200
   _enemyBaseHp: 2850
-  _basePoints: 0
+  _basePoints: 320
   _initialMaterial: 150
   _materialPerSecond: 5
   _initialEmitters: 9
