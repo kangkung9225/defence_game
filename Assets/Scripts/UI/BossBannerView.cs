@@ -37,6 +37,11 @@ namespace DefenceGame.UI
         private static readonly Color BarFillColor = new Color32(204, 54, 58, 255);
 
         private GameObject _panel;
+        private GameObject _alertOverlay;
+        private Image[] _edgeBars;
+        private RectTransform _alertBannerRect;
+        private CanvasGroup _alertBannerGroup;
+        private TMP_Text _alertText;
         private TMP_Text _titleText;
         private TMP_Text _hpText;
         private RectTransform _hpFillRect;
@@ -44,6 +49,8 @@ namespace DefenceGame.UI
         private BattleState _subscribedState;
         private int _lastHp = -1;
         private int _lastMaxHp = -1;
+        private float _alertTimer;
+        private const float AlertDuration = 2.6f;
 
         /// <summary>살아있는 보스를 연결해 배너를 표시했을 때 발생한다.</summary>
         public event Action BossAppeared;
@@ -102,6 +109,9 @@ namespace DefenceGame.UI
             _titleText.text = resolvedTitle;
             UpdateHpVisual(boss.Hp, boss.MaxHp);
             _panel.SetActive(true);
+            _alertTimer = AlertDuration;
+            if (_alertOverlay != null) _alertOverlay.SetActive(true);
+            if (_alertText != null) _alertText.text = $"⚠  WARNING  ·  {resolvedTitle.Replace("⚠ ", "")}";
             transform.SetAsLastSibling();
             BossAppeared?.Invoke();
         }
@@ -135,9 +145,14 @@ namespace DefenceGame.UI
             _boss = null;
             _lastHp = -1;
             _lastMaxHp = -1;
+            _alertTimer = 0f;
             if (_panel != null)
             {
                 _panel.SetActive(false);
+            }
+            if (_alertOverlay != null)
+            {
+                _alertOverlay.SetActive(false);
             }
         }
 
@@ -156,6 +171,47 @@ namespace DefenceGame.UI
             if (IsShown)
             {
                 Refresh();
+                UpdateAlertFx();
+            }
+        }
+
+        private void UpdateAlertFx()
+        {
+            if (_alertOverlay == null || _alertTimer <= 0f)
+            {
+                if (_alertOverlay != null && _alertOverlay.activeSelf)
+                {
+                    _alertOverlay.SetActive(false);
+                }
+                return;
+            }
+
+            _alertTimer = Mathf.Max(0f, _alertTimer - Time.unscaledDeltaTime);
+            float elapsed = AlertDuration - _alertTimer;
+            float pulse = Mathf.Abs(Mathf.Sin(elapsed * 9f));
+            float fade = _alertTimer < 0.55f ? (_alertTimer / 0.55f) : 1f;
+            float edgeAlpha = (0.14f + 0.40f * pulse) * fade;
+
+            if (_edgeBars != null)
+            {
+                for (int i = 0; i < _edgeBars.Length; i++)
+                {
+                    if (_edgeBars[i] != null)
+                    {
+                        _edgeBars[i].color = new Color(0.88f, 0.08f, 0.12f, edgeAlpha);
+                    }
+                }
+            }
+
+            if (_alertBannerGroup != null)
+            {
+                _alertBannerGroup.alpha = fade;
+            }
+
+            if (_alertBannerRect != null)
+            {
+                float slam = elapsed < 0.18f ? Mathf.Lerp(1.38f, 1f, elapsed / 0.18f) : 1f + 0.03f * pulse;
+                _alertBannerRect.localScale = new Vector3(slam, slam, 1f);
             }
         }
 
@@ -254,6 +310,55 @@ namespace DefenceGame.UI
             barFillImg.raycastTarget = false;
 
             _panel.SetActive(false);
+
+            // 보스 강림 긴장감 연출: 화면 가장자리 적색 점멸 + 중앙 경고 슬램 배너
+            _alertOverlay = new GameObject("BossAlertOverlay", typeof(RectTransform));
+            _alertOverlay.transform.SetParent(transform, false);
+            var overlayRt = (RectTransform)_alertOverlay.transform;
+            overlayRt.anchorMin = Vector2.zero;
+            overlayRt.anchorMax = Vector2.one;
+            overlayRt.offsetMin = Vector2.zero;
+            overlayRt.offsetMax = Vector2.zero;
+
+            _edgeBars = new Image[4];
+            _edgeBars[0] = CreateEdgeBar(_alertOverlay.transform, "EdgeTop", new Vector2(0f, 0.90f), Vector2.one);
+            _edgeBars[1] = CreateEdgeBar(_alertOverlay.transform, "EdgeBottom", Vector2.zero, new Vector2(1f, 0.10f));
+            _edgeBars[2] = CreateEdgeBar(_alertOverlay.transform, "EdgeLeft", Vector2.zero, new Vector2(0.06f, 1f));
+            _edgeBars[3] = CreateEdgeBar(_alertOverlay.transform, "EdgeRight", new Vector2(0.94f, 0f), Vector2.one);
+
+            var alertBanner = new GameObject("AlertBanner", typeof(RectTransform), typeof(Image), typeof(CanvasGroup));
+            alertBanner.transform.SetParent(_alertOverlay.transform, false);
+            _alertBannerRect = (RectTransform)alertBanner.transform;
+            _alertBannerRect.anchorMin = new Vector2(0f, 0.50f);
+            _alertBannerRect.anchorMax = new Vector2(1f, 0.64f);
+            _alertBannerRect.offsetMin = Vector2.zero;
+            _alertBannerRect.offsetMax = Vector2.zero;
+            var abImg = alertBanner.GetComponent<Image>();
+            abImg.color = new Color(0.28f, 0.03f, 0.05f, 0.88f);
+            abImg.raycastTarget = false;
+            _alertBannerGroup = alertBanner.GetComponent<CanvasGroup>();
+            _alertBannerGroup.blocksRaycasts = false;
+            _alertBannerGroup.interactable = false;
+
+            _alertText = CreateText(alertBanner.transform, "AlertText", 34f, new Color(1f, 0.86f, 0.36f, 1f),
+                TextAlignmentOptions.Center, Vector2.zero, Vector2.one);
+            _alertText.fontStyle = FontStyles.Bold;
+            _alertOverlay.SetActive(false);
+        }
+
+        private static Image CreateEdgeBar(Transform parent, string name, Vector2 min, Vector2 max)
+        {
+            var go = new GameObject(name, typeof(RectTransform), typeof(Image));
+            go.transform.SetParent(parent, false);
+            var rt = (RectTransform)go.transform;
+            rt.anchorMin = min;
+            rt.anchorMax = max;
+            rt.offsetMin = Vector2.zero;
+            rt.offsetMax = Vector2.zero;
+            var img = go.GetComponent<Image>();
+            img.color = new Color(0.88f, 0.08f, 0.12f, 0.45f);
+            img.raycastTarget = false;
+            return img;
         }
 
         private static TMP_Text CreateText(

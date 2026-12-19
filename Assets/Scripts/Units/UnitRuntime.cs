@@ -12,6 +12,7 @@ namespace DefenceGame.Units
     {
         private readonly IAttackBehavior _behavior;
         private float _attackCooldown;
+        public int AttackCount { get; private set; }
 
         private float _shieldTime, _fortifyTime, _fortification, _stoppedTime;
         public int Shield { get; private set; }
@@ -47,7 +48,11 @@ namespace DefenceGame.Units
         /// <summary>공격을 실제로 발동한 순간 대상의 X 좌표와 함께 발생한다(표현 계층 연출용).</summary>
         public event Action<float> Attacked;
 
-        internal void NotifyAttacked(float targetX) => Attacked?.Invoke(targetX);
+        internal void NotifyAttacked(float targetX)
+        {
+            AttackCount++;
+            Attacked?.Invoke(targetX);
+        }
 
         /// <summary>공격 쿨다운이 준비됐으면 소모하고 true.</summary>
         public bool TryConsumeAttackCooldown()
@@ -138,6 +143,15 @@ namespace DefenceGame.Units
             if (IsDead || distance <= 0f) return;
             float offset = baseX - X;
             X += Math.Sign(offset) * Math.Min(Math.Abs(offset), distance);
+        }
+
+        /// <summary>공격자 진행 방향으로 넉백한다(아군은 오른쪽, 적군은 왼쪽으로 밀림).</summary>
+        public void PushAwayFrom(BattleSide attackerSide, float distance)
+        {
+            if (IsDead || distance <= 0f) return;
+            float dir = attackerSide == BattleSide.Ally ? 1f : -1f;
+            float next = X + dir * distance;
+            X = attackerSide == BattleSide.Enemy ? Math.Max(0.2f, next) : next;
         }
 
         public void Heal(int amount)

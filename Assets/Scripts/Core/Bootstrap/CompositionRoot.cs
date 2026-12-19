@@ -901,7 +901,7 @@ namespace DefenceGame.Bootstrap
             string id = agent.Runtime.Spec.Id ?? string.Empty;
             HeroInfo hero = MainMenuCatalog.FindHero(id);
             string label = hero.Id == id && !string.IsNullOrEmpty(hero.Name)
-                ? $"⚠ 보스 출현 · {hero.Name}"
+                ? $"⚠ 보스 출현 · {hero.Name} ({hero.SkillName})"
                 : $"⚠ {BossBannerView.DefaultBossLabel}";
             BossBanner.ShowBoss(agent.Runtime, label);
         }
