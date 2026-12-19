@@ -104,6 +104,12 @@ namespace DefenceGame.Units
             SpawnedCount++;
             if (spec.IsBoss)
             {
+                var sr = agent.View != null ? agent.View.SpriteRenderer : null;
+                BattleProjectileFx.SpawnBossEntranceBurst(
+                    new Vector3(_layout.EnemySpawnX - 0.6f, GroundY + 0.5f, 0f),
+                    spec.Id == "vera",
+                    sr != null ? sr.sortingLayerID : 0,
+                    sr != null ? sr.sortingOrder : 900);
                 BossSpawned?.Invoke(agent);
             }
         }

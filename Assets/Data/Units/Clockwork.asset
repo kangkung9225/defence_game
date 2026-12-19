@@ -16,7 +16,7 @@ MonoBehaviour:
   _prefab: {fileID: 9045885607913314202, guid: 3bba8e683aaa408bab4a22ff0642302c, type: 3}
   _hp: 36
   _attack: 9
-  _range: 1
+  _range: 0.72
   _attackInterval: 1
   _moveSpeed: 2.05
   _materialCost: 0
