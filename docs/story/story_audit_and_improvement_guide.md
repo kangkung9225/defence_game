@@ -213,7 +213,7 @@ flowchart TD
 
 ## 8. 실제 오디오 큐시트 (BGM 5곡 · 실사 SFX 16종 / 핵심 37곳)
 
-임시 합성음을 모두 제거하고 **상업적 이용이 가능한 실제 녹음·연주 MP3**로 교체했습니다. [StoryPlayer_Improved.html](StoryPlayer_Improved.html) 상단의 **`🎧 오디오 큐시트`** 버튼에서 모든 BGM·SFX를 바로 듣고 **PR용 마크다운 표**를 복사할 수 있으며, 출처·라이선스는 [CREDITS.md](CREDITS.md) 에 정리해 두었습니다.
+임시 합성음을 모두 제거하고 **상업적 이용이 가능한 실제 녹음·연주 MP3**로 교체했습니다. [StoryPlayer_Improved.html](StoryPlayer_Improved.html) 상단의 **`🎧 오디오 큐시트`** 버튼에서 모든 BGM·SFX를 바로 듣고 **PR용 마크다운 표**를 복사할 수 있으며, 출처·라이선스는 [CREDITS.md](StoryAudio/CREDITS.md) 에 정리해 두었습니다.
 
 - **BGM 5곡** (`StoryAudio/BGM/` · Incompetech / Kevin MacLeod · **CC BY 4.0, 크레딧 표기 필수**): `bgm.story_peace`(*Village Consort*), `bgm.story_crisis`(*Industrial Cinematic*), `bgm.story_investigation`(*Iron Horse*), `bgm.story_climax`(*Industrial Revolution*), `bgm.ending_warm`(*Heartwarming*).
 - **SFX 16종** (`StoryAudio/SFX/` · Mixkit Free Sound Effects · **상업적 이용 가능, 출처 표기 불필요**): 아래 표의 `slide id`에 맞춰 핵심 37곳에만 배치했습니다.

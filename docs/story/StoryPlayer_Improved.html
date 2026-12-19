@@ -407,7 +407,7 @@
       <button id="btnModeBefore" onclick="setMode('before')">📜 원작</button>
     </div>
     <button class="pill-btn" onclick="openMap()">🗺️ 지도</button>
-    <button id="btnBgmToggle" class="pill-btn" onclick="toggleBgm()" title="배경음악 켜기/끄기">🔇 BGM</button>
+    <button id="btnBgmToggle" class="pill-btn active" onclick="toggleBgm()" title="배경음악 켜기/끄기">🎵 BGM</button>
     <button id="btnSfxToggle" class="pill-btn active" onclick="toggleSfx()" title="효과음 켜기/끄기">🔊 SFX</button>
     <button class="pill-btn" onclick="openSfxSheet()">🎧 오디오 큐시트</button>
     <button class="pill-btn" onclick="openClues()">🔎 단서 수첩</button>
@@ -438,7 +438,7 @@ const state = {
   autoTimer: null,
   currentStageNum: 1,
   battleBeat: 0,          // 0=opening, 1=mid, 2=lowHp, 3=rescue, 4+=crisis..., last=finalPush
-  bgmEnabled: false,
+  bgmEnabled: true,
   sfxEnabled: true,
   currentBgmId: '',
   lastPlayedKey: '',
@@ -448,22 +448,22 @@ const state = {
 
 /* --- Real MP3 BGM (Incompetech CC BY 4.0) & Studio Foley SFX (Mixkit Free License) Engine --- */
 const SFX_FILE_CONFIG = {
-  'story.morning_bell':   { file: '../../Assets/Audio/SFX/story.morning_bell.mp3',   vol: 0.55, maxSec: 5.0 },
-  'story.siren_alarm':    { file: '../../Assets/Audio/SFX/story.siren_alarm.mp3',    vol: 0.55, maxSec: 4.5 },
-  'story.radio_static':   { file: '../../Assets/Audio/SFX/story.radio_static.mp3',   vol: 0.45, maxSec: 3.0 },
-  'story.war_horn_panic': { file: '../../Assets/Audio/SFX/story.war_horn_panic.mp3', vol: 0.65, maxSec: 5.5 },
-  'story.cannon_distant': { file: '../../Assets/Audio/SFX/story.cannon_distant.mp3', vol: 0.72, maxSec: 4.5 },
-  'story.iron_gate_slam': { file: '../../Assets/Audio/SFX/story.iron_gate_slam.mp3', vol: 0.72, maxSec: 3.5 },
-  'story.door_unlock':    { file: '../../Assets/Audio/SFX/story.door_unlock.mp3',    vol: 0.68, maxSec: 2.5 },
-  'story.comm_connect':   { file: '../../Assets/Audio/SFX/story.comm_connect.mp3',   vol: 0.50, maxSec: 3.2 },
-  'story.knock_signal':   { file: '../../Assets/Audio/SFX/story.knock_signal.mp3',   vol: 0.80, maxSec: 3.5 },
-  'story.cart_creak':     { file: '../../Assets/Audio/SFX/story.cart_creak.mp3',     vol: 0.48, maxSec: 4.5 },
-  'story.spore_rustle':   { file: '../../Assets/Audio/SFX/story.spore_rustle.mp3',   vol: 0.58, maxSec: 3.0 },
-  'story.robot_boot':     { file: '../../Assets/Audio/SFX/story.robot_boot.mp3',     vol: 0.68, maxSec: 3.2 },
-  'story.truth_transmit': { file: '../../Assets/Audio/SFX/story.truth_transmit.mp3', vol: 0.55, maxSec: 3.8 },
-  'story.gate_open_win':  { file: '../../Assets/Audio/SFX/story.gate_open_win.mp3',  vol: 0.70, maxSec: 3.5 },
-  'story.well_water':     { file: '../../Assets/Audio/SFX/story.well_water.mp3',     vol: 0.65, maxSec: 3.2 },
-  'story.warm_chime':     { file: '../../Assets/Audio/SFX/story.warm_chime.mp3',     vol: 0.62, maxSec: 4.5 },
+  'story.morning_bell':   { file: 'StoryAudio/SFX/story.morning_bell.mp3',   vol: 0.55, maxSec: 5.0 },
+  'story.siren_alarm':    { file: 'StoryAudio/SFX/story.siren_alarm.mp3',    vol: 0.55, maxSec: 4.5 },
+  'story.radio_static':   { file: 'StoryAudio/SFX/story.radio_static.mp3',   vol: 0.45, maxSec: 3.0 },
+  'story.war_horn_panic': { file: 'StoryAudio/SFX/story.war_horn_panic.mp3', vol: 0.65, maxSec: 5.5 },
+  'story.cannon_distant': { file: 'StoryAudio/SFX/story.cannon_distant.mp3', vol: 0.72, maxSec: 4.5 },
+  'story.iron_gate_slam': { file: 'StoryAudio/SFX/story.iron_gate_slam.mp3', vol: 0.72, maxSec: 3.5 },
+  'story.door_unlock':    { file: 'StoryAudio/SFX/story.door_unlock.mp3',    vol: 0.68, maxSec: 2.5 },
+  'story.comm_connect':   { file: 'StoryAudio/SFX/story.comm_connect.mp3',   vol: 0.50, maxSec: 3.2 },
+  'story.knock_signal':   { file: 'StoryAudio/SFX/story.knock_signal.mp3',   vol: 0.80, maxSec: 3.5 },
+  'story.cart_creak':     { file: 'StoryAudio/SFX/story.cart_creak.mp3',     vol: 0.48, maxSec: 4.5 },
+  'story.spore_rustle':   { file: 'StoryAudio/SFX/story.spore_rustle.mp3',   vol: 0.58, maxSec: 3.0 },
+  'story.robot_boot':     { file: 'StoryAudio/SFX/story.robot_boot.mp3',     vol: 0.68, maxSec: 3.2 },
+  'story.truth_transmit': { file: 'StoryAudio/SFX/story.truth_transmit.mp3', vol: 0.55, maxSec: 3.8 },
+  'story.gate_open_win':  { file: 'StoryAudio/SFX/story.gate_open_win.mp3',  vol: 0.70, maxSec: 3.5 },
+  'story.well_water':     { file: 'StoryAudio/SFX/story.well_water.mp3',     vol: 0.65, maxSec: 3.2 },
+  'story.warm_chime':     { file: 'StoryAudio/SFX/story.warm_chime.mp3',     vol: 0.62, maxSec: 4.5 },
 };
 
 let _bgmAudio = null;
@@ -1418,7 +1418,7 @@ function openSfxSheet() {
   ];
   state.lastSfxMd = mdLines.join('\n');
   showModal('🎧 실제 오디오 큐시트 (BGM 5곡 · 실사 SFX 16종)', `
-    <p style="font-size:13px;color:var(--muted);margin-top:0">임시 합성음을 모두 제거하고 <b>실제 녹음·연주 MP3</b>(<code>StoryAudio/BGM/</code>, <code>../../Assets/Audio/SFX/</code>)로 교체했습니다. BGM은 Incompetech(CC BY 4.0 · 크레딧 표기 필요), SFX는 Mixkit(무료 상업 라이선스)이며 전체 출처는 <code>CREDITS.md</code>에 기록되어 있습니다.</p>
+    <p style="font-size:13px;color:var(--muted);margin-top:0">임시 합성음을 모두 제거하고 <b>실제 녹음·연주 MP3</b>(<code>StoryAudio/BGM/</code>, <code>StoryAudio/SFX/</code>)로 교체했습니다. BGM은 Incompetech(CC BY 4.0 · 크레딧 표기 필요), SFX는 Mixkit(무료 상업 라이선스)이며 전체 출처는 <code>StoryAudio/CREDITS.md</code>에 기록되어 있습니다.</p>
     <div class="cta-row" style="margin-bottom:14px">
       <button class="btn-primary" onclick="copyLastSfxMd()">📋 PR용 마크다운 표 복사</button>
       <button class="btn-secondary" onclick="stopBgm();stopCurrentSfx();">⏹ 재생 정지</button>
