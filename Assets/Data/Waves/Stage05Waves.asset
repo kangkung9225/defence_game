@@ -47,4 +47,4 @@ MonoBehaviour:
   - creeper
   _periodicUnitId: clockwork
   _bossUnitId: bruno
-  _bossAtSeconds: 100
+  _bossAtSeconds: 85

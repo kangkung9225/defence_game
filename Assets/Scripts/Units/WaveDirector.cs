@@ -13,17 +13,19 @@ namespace DefenceGame.Units
         private WaveRunner _runner;
         private IUnitSpawner _spawner;
         private IClock _clock;
+        private BattleState _battleState;
         private float _elapsed;
         private bool _running;
 
         public WaveRunner Runner => _runner;
         public float Elapsed => _elapsed;
 
-        public void Initialize(IWaveSchedule schedule, IUnitSpawner spawner, IClock clock = null)
+        public void Initialize(IWaveSchedule schedule, IUnitSpawner spawner, IClock clock = null, BattleState battleState = null)
         {
             _runner = new WaveRunner(schedule);
             _spawner = spawner;
             _clock = clock;
+            _battleState = battleState;
             _elapsed = 0f;
             _running = true;
         }
@@ -47,7 +49,10 @@ namespace DefenceGame.Units
             }
 
             _elapsed += deltaTime;
-            _runner.Tick(_elapsed, _spawner);
+            float enemyRatio = _battleState != null && _battleState.MaxEnemyBaseHp > 0
+                ? (float)_battleState.EnemyBaseHp / _battleState.MaxEnemyBaseHp
+                : 1f;
+            _runner.Tick(_elapsed, _spawner, enemyRatio);
         }
     }
 }

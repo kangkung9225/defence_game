@@ -57,7 +57,8 @@ namespace DefenceGame.Units
             string normalized = NormalizeId(unitId);
             float staticHeightPx = staticSprite != null ? staticSprite.rect.height : 220f;
             float staticPpu = staticSprite != null && staticSprite.pixelsPerUnit > 0f ? staticSprite.pixelsPerUnit : 100f;
-            float staticWorldHeight = staticHeightPx / staticPpu;
+            // Boss portraits (vera/bruno) are 379px tall vs ~248px standard units; cap baseline so BattleScale controls size uniformly.
+            float staticWorldHeight = Mathf.Min(staticHeightPx / staticPpu, 2.55f);
             string cacheKey = $"{normalized}_{Mathf.RoundToInt(staticWorldHeight * 100f)}";
 
             if (Cache.TryGetValue(cacheKey, out UnitMotionAsset cached))
@@ -97,8 +98,8 @@ namespace DefenceGame.Units
                 for (int c = 0; c < grid; c++)
                 {
                     UnitFootContact fc = meta.frames[r * grid + c];
-                    // Static sprites use center pivot (0.5): place motion feet at exact -0.5 * staticWorldHeight.
-                    float pivotY = (1f - fc.yFoot) + 0.5f * charHeightNorm;
+                    // Anchor feet strictly at local y = 0f so BattleScale scales UP from the road with zero floating or sinking.
+                    float pivotY = 1f - fc.yFoot;
                     var rect = new Rect(c * cellSize, texY, cellSize, cellSize);
                     frames[r, c] = Sprite.Create(tex, rect, new Vector2(0.5f, pivotY), ppu);
                 }
@@ -417,7 +418,7 @@ namespace DefenceGame.Units
             float sign = _flipX ? -1f : 1f;
             _shadow.transform.localPosition = new Vector3(
                 sign * fc.cx * _asset.CellWorldSize,
-                -0.5f * _asset.StaticWorldHeight,
+                0f,
                 0f);
             float width = Mathf.Max(0.42f, fc.rx * 2.25f) * _asset.CellWorldSize;
             _shadow.transform.localScale = new Vector3(width, 0.36f, 1f);

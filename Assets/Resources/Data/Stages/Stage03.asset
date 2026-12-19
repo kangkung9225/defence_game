@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: DefenceGame.Data::DefenceGame.Data.StageDefinition
   _stageId: 3
   _displayName: 잿빛 공방
-  _durationSeconds: 300
+  _durationSeconds: 360
   _allyBaseHp: 1200
   _enemyBaseHp: 2500
-  _basePoints: 0
+  _basePoints: 260
   _initialMaterial: 150
   _materialPerSecond: 5
   _initialEmitters: 9

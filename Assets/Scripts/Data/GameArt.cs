@@ -55,19 +55,19 @@ namespace DefenceGame.Data
         {
             switch (unitId)
             {
-                case "larva": return 0.72f;
-                case "clockwork": return 0.86f;
-                case "rifle": return 0.95f;
-                case "archer": return 0.95f;
-                case "priest": return 1.30f;
-                case "spitter": return 0.95f;
-                case "cannon": return 1.1f;
-                case "shield": return 1f;
-                case "creeper": return 1f;
+                case "larva": return 0.95f;
+                case "clockwork": return 0.95f;
+                case "rifle": return 1f;
+                case "archer": return 1f;
+                case "priest": return 1.18f;
+                case "spitter": return 1.18f;
+                case "cannon": return 1.15f;
+                case "shield": return 1.06f;
+                case "creeper": return 1.18f;
                 case "warrior": return 1f;
-                case "enforcer": return 1.28f;
-                case "vera": return 1.5f;
-                case "bruno": return 1.85f;
+                case "enforcer": return 1.30f;
+                case "vera": return 1.42f;
+                case "bruno": return 1.68f;
                 default: return 1f;
             }
         }

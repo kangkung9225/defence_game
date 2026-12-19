@@ -30,8 +30,10 @@ namespace DefenceGame.Units
         private float _attackSwingTimer;
         private float _staticHeightWorld = 2.2f;
         private float _staticWidthWorld = 2.4f;
+        private static int _nextSortSlot;
         private UnitState _lastState = UnitState.Idle;
         private const float AttackSwingDuration = 0.38f;
+        private const int SortStride = 8;
 
         public float VisualOffsetX { get; private set; }
         public float VisualOffsetY { get; private set; }
@@ -69,6 +71,13 @@ namespace DefenceGame.Units
             VisualOffsetY = 0f;
             _lastState = UnitState.Idle;
             _motion = UnitMotionLibrary.GetOrLoad(spec.Id, _spriteRenderer != null ? _spriteRenderer.sprite : null);
+            if (_spriteRenderer != null)
+            {
+                int slot = _nextSortSlot++;
+                _spriteRenderer.sortingOrder = spec.IsBoss
+                    ? 800 + (slot % 12) * SortStride
+                    : 16 + (slot % 96) * SortStride;
+            }
             EnsureMotionChildren();
             if (_motion != null)
             {
@@ -151,9 +160,9 @@ namespace DefenceGame.Units
             bool isEnemy = _spriteRenderer.flipX;
             float dir = isEnemy ? -1f : 1f;
             Vector3 scale = _appliedScale != Vector3.zero ? _appliedScale : transform.localScale;
-            float unitH = _staticHeightWorld * Mathf.Max(0.1f, scale.y);
+            float unitH = (_motion != null ? _motion.StaticWorldHeight : _staticHeightWorld) * Mathf.Max(0.1f, scale.y);
             float unitW = _staticWidthWorld * Mathf.Max(0.1f, scale.x);
-            float bodyY = transform.position.y - unitH * 0.04f;
+            float bodyY = transform.position.y + (_motion != null ? unitH * 0.45f : -unitH * 0.04f);
             string id = Spec.Id ?? "";
             if (id.StartsWith("enemy_", System.StringComparison.Ordinal))
             {
@@ -226,9 +235,10 @@ namespace DefenceGame.Units
                     burstScale = 1.2f;
                 }
 
+                float muzzleBaseY = _motion != null ? unitH * 0.48f : 0f;
                 Vector3 muzzle = new Vector3(
                     transform.position.x + dir * unitW * fx,
-                    transform.position.y + unitH * fy,
+                    transform.position.y + muzzleBaseY + unitH * fy,
                     transform.position.z);
                 Vector3 endPos = new Vector3(targetX, bodyY, transform.position.z);
 
@@ -261,8 +271,9 @@ namespace DefenceGame.Units
 
             if (isClockwork)
             {
-                Vector3 eyePos = new Vector3(transform.position.x + dir * unitW * 0.28f, transform.position.y + unitH * 0.02f, transform.position.z);
-                Vector3 chimneyPos = new Vector3(transform.position.x - dir * unitW * 0.08f, transform.position.y + unitH * 0.44f, transform.position.z);
+                float cBaseY = _motion != null ? unitH * 0.48f : 0f;
+                Vector3 eyePos = new Vector3(transform.position.x + dir * unitW * 0.28f, transform.position.y + cBaseY + unitH * 0.02f, transform.position.z);
+                Vector3 chimneyPos = new Vector3(transform.position.x - dir * unitW * 0.08f, transform.position.y + cBaseY + unitH * 0.44f, transform.position.z);
                 BattleProjectileFx.SpawnMuzzleFlash(eyePos, new Color(1f, 0.88f, 0.38f), _spriteRenderer.sortingLayerID, _spriteRenderer.sortingOrder);
                 BattleProjectileFx.SpawnSteamBurst(chimneyPos, new Color(0.95f, 0.93f, 0.85f, 0.72f), _spriteRenderer.sortingLayerID, _spriteRenderer.sortingOrder, 0.06f);
             }
@@ -526,7 +537,7 @@ namespace DefenceGame.Units
 
             _softShadow.sortingLayerID = _spriteRenderer.sortingLayerID;
             _softShadow.sortingOrder = _spriteRenderer.sortingOrder - 1;
-            _softShadow.transform.localPosition = new Vector3(0f, -0.5f * _staticHeightWorld, 0f);
+            _softShadow.transform.localPosition = new Vector3(0f, _motion != null ? 0f : -0.5f * _staticHeightWorld, 0f);
             _softShadow.transform.localScale = new Vector3(Mathf.Max(0.9f, _staticHeightWorld * 0.6f), 0.36f, 1f);
 
             if (_hitFlash == null)
@@ -582,7 +593,7 @@ namespace DefenceGame.Units
                 float sign = _spriteRenderer.flipX ? -1f : 1f;
                 _softShadow.transform.localPosition = new Vector3(
                     sign * fc.cx * _motion.CellWorldSize,
-                    -0.5f * _motion.StaticWorldHeight,
+                    0f,
                     0f);
                 float width = Mathf.Max(0.42f, fc.rx * 2.25f) * _motion.CellWorldSize;
                 _softShadow.transform.localScale = new Vector3(width, 0.36f, 1f);

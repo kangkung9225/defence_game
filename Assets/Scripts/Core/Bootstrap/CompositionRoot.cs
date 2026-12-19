@@ -58,6 +58,7 @@ namespace DefenceGame.Bootstrap
         public BattleState BattleState { get; private set; }
         public BattleController Controller { get; private set; }
         public BattleHudView Hud { get; private set; }
+        public BossBannerView BossBanner { get; private set; }
         public DeployBarView DeployBar { get; private set; }
         public EnemySpawner Enemies { get; private set; }
         public WaveDirector Waves { get; private set; }
@@ -264,7 +265,8 @@ namespace DefenceGame.Bootstrap
                     Waves = gameObject.AddComponent<WaveDirector>();
                 }
 
-                Waves.Initialize(waveTable.ToSchedule(), Enemies, Clock);
+                float spawnIntervalMult = difficulty != null ? difficulty.SpawnIntervalMultiplier : 1f;
+                Waves.Initialize(waveTable.ToSchedule(spawnIntervalMult), Enemies, Clock, BattleState);
             }
 
             CreateDrafts();
@@ -277,6 +279,8 @@ namespace DefenceGame.Bootstrap
             }
 
             Hud.Initialize(Economy, BattleState, Mana, Abilities, Clock, MainMenuCatalog.GetEquippedHeroId(Progress));
+
+            SetupBossBanner();
 
             DeployBar = GetComponentInChildren<DeployBarView>();
             if (DeployBar == null)
@@ -439,6 +443,11 @@ namespace DefenceGame.Bootstrap
             if (Controller != null)
             {
                 Controller.UnitDied -= HandleUnitDied;
+            }
+
+            if (Enemies != null)
+            {
+                Enemies.BossSpawned -= HandleBossSpawned;
             }
 
             if (_navigation != null)
@@ -860,6 +869,41 @@ namespace DefenceGame.Bootstrap
                 allyBaseHp: _stageDefinition.AllyBaseHp,
                 enemyBaseHp: _stageDefinition.EnemyBaseHpFor(difficulty),
                 durationSeconds: _stageDefinition.DurationFor(difficulty));
+        }
+
+        private void SetupBossBanner()
+        {
+            if (Hud == null || Enemies == null)
+            {
+                return;
+            }
+
+            BossBanner = Hud.GetComponentInChildren<BossBannerView>(true);
+            if (BossBanner == null)
+            {
+                var bannerGo = new GameObject("BossBanner", typeof(RectTransform));
+                bannerGo.transform.SetParent(Hud.transform, false);
+                BossBanner = bannerGo.AddComponent<BossBannerView>();
+            }
+
+            BossBanner.BindState(BattleState);
+            Enemies.BossSpawned -= HandleBossSpawned;
+            Enemies.BossSpawned += HandleBossSpawned;
+        }
+
+        private void HandleBossSpawned(UnitAgent agent)
+        {
+            if (BossBanner == null || agent == null || agent.Runtime == null)
+            {
+                return;
+            }
+
+            string id = agent.Runtime.Spec.Id ?? string.Empty;
+            HeroInfo hero = MainMenuCatalog.FindHero(id);
+            string label = hero.Id == id && !string.IsNullOrEmpty(hero.Name)
+                ? $"⚠ 보스 출현 · {hero.Name}"
+                : $"⚠ {BossBannerView.DefaultBossLabel}";
+            BossBanner.ShowBoss(agent.Runtime, label);
         }
 
         private void HandleDeployRequested(string unitId)

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using DefenceGame.Core;
 using DefenceGame.Data;
@@ -22,7 +23,12 @@ namespace DefenceGame.Units
         private StatModifiers _modifiers = StatModifiers.Identity;
         private BattleLayout _layout = BattleLayout.Default;
 
+        public const float GroundY = -0.45f;
+
         public int SpawnedCount { get; private set; }
+
+        /// <summary>보스 적 유닛이 소환되었을 때 알린다(보스 경고 배너·HP바 연결용).</summary>
+        public event Action<UnitAgent> BossSpawned;
 
         public void Initialize(
             UnitFactory factory,
@@ -80,10 +86,11 @@ namespace DefenceGame.Units
             }
 
             UnitSpec spec = StatResolver.Resolve(definition.ToSpec(), _modifiers);
+            float microY = spec.IsBoss ? -0.04f : ((SpawnedCount % 5) - 2) * 0.03f;
             UnitAgent agent = _factory.Spawn(
                 spec,
                 definition.Prefab,
-                new Vector3(_layout.EnemySpawnX, 0f, 0f),
+                new Vector3(_layout.EnemySpawnX, GroundY + microY, 0f),
                 BattleSide.Enemy,
                 lane,
                 _layout.EnemyStopX,
@@ -95,6 +102,10 @@ namespace DefenceGame.Units
 
             agent.Died += HandleAgentDied;
             SpawnedCount++;
+            if (spec.IsBoss)
+            {
+                BossSpawned?.Invoke(agent);
+            }
         }
 
         private void HandleAgentDied(UnitAgent agent)

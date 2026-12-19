@@ -54,19 +54,28 @@ namespace DefenceGame.Data
         /// <summary>Core의 순수 실행기(WaveRunner)가 읽을 수 있는 형태로 변환한다.</summary>
         public WaveSchedule ToSchedule()
         {
+            return ToSchedule(1f);
+        }
+
+        /// <summary>난이도의 스폰 간격 배율을 반영해 WaveSchedule을 만든다.</summary>
+        public WaveSchedule ToSchedule(float spawnIntervalMultiplier)
+        {
+            float mult = Mathf.Clamp(spawnIntervalMultiplier, 0.25f, 4f);
+            float timeScale = Mathf.Clamp(mult, 0.7f, 1.5f);
             var steps = new List<WaveStep>(_scriptedWaves.Count);
             for (int i = 0; i < _scriptedWaves.Count; i++)
             {
                 WaveEntry entry = _scriptedWaves[i];
-                steps.Add(new WaveStep(entry.AtSeconds, entry.UnitId, entry.Count));
+                float atSeconds = entry.AtSeconds <= 2.5f ? entry.AtSeconds : entry.AtSeconds * timeScale;
+                steps.Add(new WaveStep(atSeconds, entry.UnitId, entry.Count));
             }
 
             return new WaveSchedule(
                 steps,
                 _periodicUnitId,
-                _baseSpawnIntervalSeconds,
+                Mathf.Max(0.5f, _baseSpawnIntervalSeconds * mult),
                 _bossUnitId,
-                _bossAtSeconds);
+                _bossAtSeconds * timeScale);
         }
     }
 }

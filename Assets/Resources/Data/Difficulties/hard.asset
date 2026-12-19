@@ -18,5 +18,5 @@ MonoBehaviour:
   _attackMultiplier: 1.15
   _enemyBaseHpMultiplier: 1.25
   _pointMultiplier: 1.6
-  _spawnIntervalMultiplier: 0.92
-  _durationBonusSeconds: 0
+  _spawnIntervalMultiplier: 0.78
+  _durationBonusSeconds: 30
