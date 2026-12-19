@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>전투/유닛 SFX 미리 듣기 (PR #101)</title>
+<style>
+body{margin:0;padding:28px;background:#0f1219;color:#eef1f7;font-family:"Pretendard","Malgun Gothic",sans-serif}
+.wrap{max-width:780px;margin:0 auto}
+h1{font-size:22px;margin:0 0 6px;color:#f0c465}
+p{color:#9aa5b9;font-size:13.5px;margin:0 0 18px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:#171c26;border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px 16px;margin-bottom:10px}
+code{color:#6bd5f7;font-size:13px;font-weight:700}
+small{display:block;color:#9aa5b9;margin-top:3px;font-size:12px}
+audio{height:34px;max-width:280px}
+a{color:#f0c465}
+</style></head><body><div class="wrap">
+<h1>⚔️ 전투·유닛 효과음(SFX) 미리 듣기 (PR #101)</h1>
+<p><code>dev</code>에 포함된 기존 1차 합성 음원 중 PR #101에서 실제 코드 신호를 연결한 항목입니다. · <a href="./">← 스토리 HTML 플레이어로 돌아가기</a></p>
+<div class="row"><div><code>배치 (unit.deploy)</code><small>BattleController.SpawnAlly → 신규 연결</small></div><audio controls preload="none" src="unit.deploy.wav"></audio></div>
+<div class="row"><div><code>공격 1 (unit.attack_01)</code><small>UnitAgent.HandleAttacked → 신규 연결</small></div><audio controls preload="none" src="unit.attack_01.wav"></audio></div>
+<div class="row"><div><code>공격 2 (unit.attack_02)</code><small>UnitAgent.HandleAttacked → 신규 연결</small></div><audio controls preload="none" src="unit.attack_02.wav"></audio></div>
+<div class="row"><div><code>공격 3 (unit.attack_03)</code><small>UnitAgent.HandleAttacked → 신규 연결</small></div><audio controls preload="none" src="unit.attack_03.wav"></audio></div>
+<div class="row"><div><code>피격 1 (unit.hit_01)</code><small>UnitAgent.Update(tookDamage) → 신규 연결</small></div><audio controls preload="none" src="unit.hit_01.wav"></audio></div>
+<div class="row"><div><code>피격 2 (unit.hit_02)</code><small>UnitAgent.Update(tookDamage) → 신규 연결</small></div><audio controls preload="none" src="unit.hit_02.wav"></audio></div>
+<div class="row"><div><code>피격 3 (unit.hit_03)</code><small>UnitAgent.Update(tookDamage) → 신규 연결</small></div><audio controls preload="none" src="unit.hit_03.wav"></audio></div>
+<div class="row"><div><code>사망 1 (unit.die_01)</code><small>EnemySpawner.UnitDied 신규 추가 (아군+적군)</small></div><audio controls preload="none" src="unit.die_01.wav"></audio></div>
+<div class="row"><div><code>사망 2 (unit.die_02)</code><small>EnemySpawner.UnitDied 신규 추가 (아군+적군)</small></div><audio controls preload="none" src="unit.die_02.wav"></audio></div>
+<div class="row"><div><code>웨이브 시작 (wave.start)</code><small>EnemySpawner.Spawn 첫 적 등장 → 신규 연결</small></div><audio controls preload="none" src="wave.start.wav"></audio></div>
+<div class="row"><div><code>보스 등장 (wave.boss)</code><small>EnemySpawner.Spawn(IsBoss) → 신규 연결</small></div><audio controls preload="none" src="wave.boss.wav"></audio></div>
+<div class="row"><div><code>스킬/기믹 (ability.use)</code><small>BattleAudioBinder.OnAbilityUsed (기존 연결)</small></div><audio controls preload="none" src="ability.use.wav"></audio></div>
+</div></body></html>
