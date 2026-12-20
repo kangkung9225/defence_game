@@ -174,6 +174,9 @@ namespace DefenceGame.UI
                 17f, new Vector2(400, 40), new Vector2(0, 13));
             var title = ModalWidgets.FindOrCreateText(panel, MessageName, MessageText, MessageFontSize, MessageSize, MessagePosition);
             title.fontStyle = TMPro.FontStyles.Bold;
+            MenuTheme.AddGoldRule(panel, "Divider", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-150f, 40f), new Vector2(150f, 42f), solid: true,
+                color: new Color32(174, 140, 82, 170));
             _confirmButton = ModalWidgets.FindOrCreateButton(panel, ConfirmName, ConfirmLabel, ButtonSize, ConfirmPosition, "Brick", Color.white);
             _cancelButton = ModalWidgets.FindOrCreateButton(panel, CancelName, CancelLabel, ButtonSize, CancelPosition,
                 labelStyle: TMPro.FontStyles.Normal);

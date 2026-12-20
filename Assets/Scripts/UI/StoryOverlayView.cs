@@ -40,6 +40,7 @@ namespace DefenceGame.UI
         private static readonly Color SkipButtonColor = new Color32(64, 60, 52, 255);
 
         private GameObject _panel;
+        private GameObject _speakerPlate;
         private TMP_Text _speakerText;
         private TMP_Text _bodyText;
         private TMP_Text _progressText;
@@ -192,7 +193,9 @@ namespace DefenceGame.UI
         private void RenderCurrentSlide()
         {
             StorySlide slide = _scene.Slides[_index];
-            _speakerText.gameObject.SetActive(!slide.IsNarration);
+            bool hasSpeaker = !slide.IsNarration;
+            if (_speakerPlate != null) _speakerPlate.SetActive(hasSpeaker);
+            _speakerText.gameObject.SetActive(hasSpeaker);
             _speakerText.text = slide.Speaker;
             _bodyText.text = slide.Text;
             _progressText.text = $"{_index + 1} / {_scene.Length}";
@@ -224,7 +227,7 @@ namespace DefenceGame.UI
             StretchFull((RectTransform)panelObject.transform);
 
             var backdrop = panelObject.GetComponent<Image>();
-            backdrop.color = BackdropColor;
+            backdrop.color = new Color32(7, 17, 15, 206);
             backdrop.raycastTarget = true;
             _panel = panelObject;
 
@@ -235,25 +238,58 @@ namespace DefenceGame.UI
             boxRect.anchorMax = new Vector2(0.92f, 0.36f);
             boxRect.offsetMin = Vector2.zero;
             boxRect.offsetMax = Vector2.zero;
-            boxObject.GetComponent<Image>().color = BoxColor;
+            var boxImg = boxObject.GetComponent<Image>();
+            MenuTheme.ApplySliced(boxImg, MenuTheme.DialogueBoxSprite, Color.white, 1.0f);
+            MenuTheme.AddShadow(boxImg, new Color32(4, 12, 10, 175), new Vector2(0f, -8f));
 
-            _speakerText = CreateText(boxObject.transform, SpeakerName, 26f, SpeakerColor,
-                TextAlignmentOptions.Left, new Vector2(0.04f, 0.72f), new Vector2(0.65f, 0.94f));
+            // 화자 네임플레이트 황동 배지 (장면 지문일 때 함께 숨김)
+            RectTransform speakerPlate = MainMenuWidgets.CreateRectBox(
+                boxObject.transform, "SpeakerPlate",
+                new Vector2(0.032f, 0.72f), new Vector2(0.28f, 0.96f),
+                Vector2.zero, Vector2.zero, Color.white);
+            MenuTheme.ApplySliced(speakerPlate.GetComponent<Image>(), MenuTheme.BadgeGoldSprite, Color.white, 1.4f);
+            speakerPlate.GetComponent<Image>().raycastTarget = false;
+            _speakerPlate = speakerPlate.gameObject;
+
+            _speakerText = CreateText(boxObject.transform, SpeakerName, 22f, MenuTheme.BrassBright,
+                TextAlignmentOptions.Center, new Vector2(0.04f, 0.72f), new Vector2(0.272f, 0.96f));
+            _speakerText.fontStyle = FontStyles.Bold;
             _speakerText.overflowMode = TextOverflowModes.Ellipsis;
-            _progressText = CreateText(boxObject.transform, ProgressName, 20f, ProgressColor,
-                TextAlignmentOptions.Right, new Vector2(0.70f, 0.74f), new Vector2(0.96f, 0.94f));
-            _bodyText = CreateText(boxObject.transform, BodyName, 24f, BodyColor,
-                TextAlignmentOptions.TopLeft, new Vector2(0.04f, 0.24f), new Vector2(0.96f, 0.70f));
+
+            // 진행도 캡슐 배지
+            RectTransform progPill = MainMenuWidgets.CreateRectBox(
+                boxObject.transform, "ProgressPill",
+                new Vector2(0.84f, 0.74f), new Vector2(0.965f, 0.94f),
+                Vector2.zero, Vector2.zero, Color.white);
+            MenuTheme.ApplySliced(progPill.GetComponent<Image>(), MenuTheme.SlotSprite, Color.white, 1.7f);
+            progPill.GetComponent<Image>().raycastTarget = false;
+
+            _progressText = CreateText(boxObject.transform, ProgressName, 16f, MenuTheme.SageMuted,
+                TextAlignmentOptions.Center, new Vector2(0.84f, 0.74f), new Vector2(0.965f, 0.94f));
+            _progressText.fontStyle = FontStyles.Bold;
+
+            MenuTheme.AddGoldRule(boxObject.transform, "Divider",
+                new Vector2(0.035f, 0.695f), new Vector2(0.965f, 0.695f),
+                Vector2.zero, new Vector2(0f, 1.5f), solid: true,
+                color: new Color(MenuTheme.BrassBorder.r, MenuTheme.BrassBorder.g, MenuTheme.BrassBorder.b, 0.42f));
+
+            _bodyText = CreateText(boxObject.transform, BodyName, 22f, MenuTheme.IvoryText,
+                TextAlignmentOptions.TopLeft, new Vector2(0.04f, 0.25f), new Vector2(0.96f, 0.66f));
             _bodyText.textWrappingMode = TextWrappingModes.Normal;
             _bodyText.enableAutoSizing = true;
             _bodyText.fontSizeMin = 16f;
-            _bodyText.fontSizeMax = 24f;
+            _bodyText.fontSizeMax = 23f;
             _bodyText.overflowMode = TextOverflowModes.Truncate;
 
-            _skipButton = CreateButton(boxObject.transform, SkipButtonName, SkipLabel, SkipButtonColor,
-                new Vector2(0.62f, 0.05f), new Vector2(0.78f, 0.22f), out _);
-            _nextButton = CreateButton(boxObject.transform, NextButtonName, NextLabel, NextButtonColor,
-                new Vector2(0.80f, 0.05f), new Vector2(0.96f, 0.22f), out _nextButtonLabel);
+            _skipButton = CreateButton(boxObject.transform, SkipButtonName, SkipLabel, Color.white,
+                new Vector2(0.63f, 0.055f), new Vector2(0.785f, 0.235f), out TMP_Text skipLabel);
+            MenuTheme.StyleSpriteButton(_skipButton, MenuTheme.DarkButtonSprite, MenuTheme.SageMuted, true, 1.25f);
+            skipLabel.fontSize = 18f;
+
+            _nextButton = CreateButton(boxObject.transform, NextButtonName, NextLabel, Color.white,
+                new Vector2(0.80f, 0.055f), new Vector2(0.965f, 0.235f), out _nextButtonLabel);
+            MenuTheme.StyleSkinButton(_nextButton, "Honey", MenuTheme.HoneyInk, true, 1.1f);
+            _nextButtonLabel.fontSize = 19f;
 
             _nextButton.onClick.AddListener(Advance);
             _skipButton.onClick.AddListener(Skip);

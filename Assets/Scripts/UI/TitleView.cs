@@ -125,26 +125,103 @@ namespace DefenceGame.UI
                 Debug.LogWarning(MissingCanvasWarning, this);
             }
 
-            Transform panel = MainMenuWidgets.FindOrCreateFullPanel(transform, PanelName, BackdropColor);
+            Transform panel = MainMenuWidgets.FindOrCreateFullPanel(transform, PanelName, MenuTheme.Obsidian);
             _panel = panel.gameObject;
 
+            // 배경 파노라마(황동 철교 노을) + 부드러운 수직 비네트 + 은은한 금빛 광휘
+            Texture2D heroBg = Resources.Load<Texture2D>("BattleMenus/Frontline/Stage05")
+                ?? Resources.Load<Texture2D>("BattleMenus/Frontline/Stage01");
+            if (heroBg != null)
+            {
+                RectTransform bgRect = MainMenuWidgets.CreateRectBox(
+                    panel, "BackgroundArt", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                var panorama = bgRect.gameObject.AddComponent<FrontlinePanorama>();
+                panorama.texture = heroBg;
+                panorama.UseVertexLeftFade = false;
+                panorama.Tint = new Color32(230, 224, 210, 255);
+                panorama.raycastTarget = false;
+            }
+
+            MenuTheme.AddRawTexture(panel, "Vignette", MenuTheme.VerticalVignetteTexture, Color.white,
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            MenuTheme.AddRawTexture(panel, "EdgeScrim", MenuTheme.LeftScrimTexture, new Color(1f, 1f, 1f, 0.35f),
+                Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            // 중앙 반투명 에메랄드 · 황동 타이틀 크레스트 패널
+            var center = new Vector2(0.5f, 0.5f);
+            RectTransform crest = MainMenuWidgets.CreateRectBox(
+                panel, "TitleCrest", center, center,
+                new Vector2(-390f, -210f), new Vector2(390f, 222f), new Color(1f, 1f, 1f, 0.90f));
+            Image crestImg = crest.GetComponent<Image>();
+            MenuTheme.ApplySliced(crestImg, MenuTheme.DialogueBoxSprite, new Color(1f, 1f, 1f, 0.88f), 1.0f);
+            crestImg.raycastTarget = false;
+            MenuTheme.AddShadow(crestImg, new Color32(5, 14, 12, 160), new Vector2(0f, -10f));
+
+            MenuTheme.AddRawTexture(panel, "TitleGlow", MenuTheme.RadialGlowTexture, new Color(1f, 0.86f, 0.54f, 0.20f),
+                center, center, new Vector2(-320f, 18f), new Vector2(320f, 236f));
+
+            // 상단 진영 마이크로 배지
+            RectTransform badge = MainMenuWidgets.CreateRectBox(
+                panel, "KickerBadge", center, center,
+                new Vector2(-178f, 174f), new Vector2(178f, 206f), Color.white);
+            Image badgeImg = badge.GetComponent<Image>();
+            MenuTheme.ApplySliced(badgeImg, MenuTheme.BadgeGoldSprite, Color.white, 1.4f);
+            badgeImg.raycastTarget = false;
+            TMP_Text kickerText = MainMenuWidgets.CreateAnchoredText(
+                badge, "KickerLabel", 14f, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, TextAlignmentOptions.Center, MenuTheme.BrassBright, false);
+            kickerText.characterSpacing = 6f;
+            kickerText.fontStyle = FontStyles.Bold;
+            kickerText.text = "광휘 교단 · 증기 제국 연대기";
+
             TMP_Text titleText = MainMenuWidgets.FindOrCreateText(
-                panel, TitleName, TitleFontSize, new Vector2(TextWidth, TitleHeight), new Vector2(0f, TitleY));
+                panel, TitleName, 56f, new Vector2(TextWidth, 78f), new Vector2(0f, 122f));
             titleText.text = TitleLabel;
+            titleText.fontStyle = FontStyles.Bold;
+            titleText.characterSpacing = 4f;
+            MenuTheme.SetGoldGradient(titleText);
+            MenuTheme.AddShadow(titleText, new Color32(8, 16, 14, 210), new Vector2(0f, -4f));
+
+            // 황동 장식 구분선 + 중앙 다이아몬드
+            MenuTheme.AddGoldRule(panel, "TitleRule", center, center,
+                new Vector2(-240f, 74f), new Vector2(240f, 77f));
+            RectTransform gem = MainMenuWidgets.CreateRectBox(
+                panel, "TitleDiamond", center, center,
+                new Vector2(-6f, 69.5f), new Vector2(6f, 81.5f), MenuTheme.BrassBright);
+            gem.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            gem.GetComponent<Image>().raycastTarget = false;
 
             TMP_Text subtitleText = MainMenuWidgets.FindOrCreateText(
-                panel, SubtitleName, SubtitleFontSize, new Vector2(TextWidth, SubtitleHeight), new Vector2(0f, SubtitleY));
+                panel, SubtitleName, 23f, new Vector2(TextWidth, SubtitleHeight), new Vector2(0f, 46f));
             subtitleText.text = SubtitleLabel;
+            subtitleText.color = MenuTheme.IvoryText;
+            subtitleText.characterSpacing = 12f;
+            MenuTheme.AddShadow(subtitleText, new Color32(8, 16, 14, 180), new Vector2(0f, -2f));
 
             _statusText = MainMenuWidgets.FindOrCreateText(
-                panel, StatusName, StatusFontSize, new Vector2(TextWidth, StatusHeight), new Vector2(0f, StatusY));
+                panel, StatusName, 17f, new Vector2(640f, StatusHeight), new Vector2(0f, 4f));
+            _statusText.color = MenuTheme.BrassBright;
 
             _googleSignInButton = MainMenuWidgets.FindOrCreateButton(
-                panel, GoogleSignInName, GoogleSignInLabel, new Vector2(ButtonWidth, ButtonHeight),
-                new Vector2(0f, GoogleSignInY), ButtonFontSize, GoogleButtonColor, ButtonLabelName);
+                panel, GoogleSignInName, GoogleSignInLabel, new Vector2(316f, 56f),
+                new Vector2(0f, -54f), 21f, Color.white, ButtonLabelName);
+            MenuTheme.StyleSkinButton(_googleSignInButton, "Ivory", ModalWidgets.Ink, true, 1.0f);
+            MenuTheme.AddShadow(_googleSignInButton.image, new Color32(6, 14, 12, 140), new Vector2(0f, -4f));
+
             _guestStartButton = MainMenuWidgets.FindOrCreateButton(
-                panel, GuestStartName, GuestStartLabel, new Vector2(ButtonWidth, ButtonHeight),
-                new Vector2(0f, GuestStartY), ButtonFontSize, GuestButtonColor, ButtonLabelName);
+                panel, GuestStartName, GuestStartLabel, new Vector2(316f, 60f),
+                new Vector2(0f, -128f), 22f, Color.white, ButtonLabelName);
+            MenuTheme.StyleSkinButton(_guestStartButton, "Honey", MenuTheme.HoneyInk, true, 1.0f);
+            MenuTheme.AddShadow(_guestStartButton.image, new Color32(6, 14, 12, 160), new Vector2(0f, -5f));
+
+            // 하단 장식 푸터
+            MenuTheme.AddGoldRule(panel, "FooterRule", new Vector2(0f, 0f), new Vector2(1f, 0f),
+                new Vector2(40f, 38f), new Vector2(-40f, 40f), color: new Color(MenuTheme.BrassBorder.r, MenuTheme.BrassBorder.g, MenuTheme.BrassBorder.b, 0.45f));
+            TMP_Text footer = MainMenuWidgets.CreateAnchoredText(
+                panel, "EditionNote", 13f, new Vector2(0f, 0f), new Vector2(1f, 0f),
+                new Vector2(24f, 8f), new Vector2(-24f, 34f), TextAlignmentOptions.Center, MenuTheme.SageMuted, false);
+            footer.characterSpacing = 4f;
+            footer.text = "STAGE 01 — 05  ·  황동 철교로 가는 길";
 
             _googleSignInButton.onClick.AddListener(HandleGoogleSignInClicked);
             _guestStartButton.onClick.AddListener(HandleGuestStartClicked);

@@ -264,16 +264,34 @@ namespace DefenceGame.UI
                 shadow = root.gameObject.AddComponent<Shadow>();
             }
 
-            shadow.effectColor = new Color32(19, 29, 25, 85);
-            shadow.effectDistance = new Vector2(0, -4);
+            shadow.effectColor = new Color32(8, 16, 14, 145);
+            shadow.effectDistance = new Vector2(0, -6);
+
+            // 카드 상단 번호 배지 (I / II / III)
+            string roman = index == 0 ? "I" : (index == 1 ? "II" : (index == 2 ? "III" : (index + 1).ToString()));
+            RectTransform numBadge = MainMenuWidgets.CreateRectBox(
+                root, "IndexBadge", center, center,
+                new Vector2(-24f, 128f), new Vector2(24f, 152f), Color.white);
+            MenuTheme.ApplySliced(numBadge.GetComponent<Image>(), MenuTheme.BadgeGoldSprite, Color.white, 1.5f);
+            numBadge.GetComponent<Image>().raycastTarget = false;
+            TMP_Text numText = MainMenuWidgets.CreateAnchoredText(
+                numBadge, "Roman", 13f, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, TextAlignmentOptions.Center, MenuTheme.BrassBright, false);
+            numText.fontStyle = FontStyles.Bold;
+            numText.text = roman;
 
             TMP_Text title = ModalWidgets.FindOrCreateText(root, CardTitleName, string.Empty, CardTitleFontSize,
-                CardTitleSize, CardTitlePosition);
+                CardTitleSize, new Vector2(0f, 94f));
             title.fontStyle = FontStyles.Bold;
             title.overflowMode = TextOverflowModes.Ellipsis;
 
+            MenuTheme.AddGoldRule(root, "CardRule", center, center,
+                new Vector2(-118f, 66f), new Vector2(118f, 68f), solid: true,
+                color: new Color32(174, 140, 82, 185));
+
             TMP_Text description = ModalWidgets.FindOrCreateText(root, CardDescriptionName, string.Empty,
-                DescriptionFontSize, DescriptionSize, DescriptionPosition);
+                DescriptionFontSize, DescriptionSize, new Vector2(0f, -8f));
+            description.color = MenuTheme.ParchmentSubInk;
             description.alignment = TextAlignmentOptions.Top;
             description.textWrappingMode = TextWrappingModes.Normal;
             // 긴 설명은 먼저 글자를 줄이고, 그래도 넘치면 말줄임으로 자른다.
@@ -283,7 +301,7 @@ namespace DefenceGame.UI
             description.overflowMode = TextOverflowModes.Ellipsis;
 
             Button select = ModalWidgets.FindOrCreateButton(root, SelectName, SelectLabel, SelectSize, SelectPosition,
-                "Honey", fontSize: SelectLabelSize);
+                "Honey", ink: MenuTheme.HoneyInk, fontSize: SelectLabelSize);
 
             var card = new Card
             {
@@ -323,10 +341,17 @@ namespace DefenceGame.UI
 
             Transform panel = ModalWidgets.FindOrCreatePanel(transform, PanelName);
             _panel = panel.gameObject;
-            TMP_Text header = ModalWidgets.FindOrCreateText(panel, HeaderName, HeaderText, HeaderFontSize,
+            var center = new Vector2(0.5f, 0.5f);
+            MenuTheme.AddGoldRule(panel, "HeaderRuleLeft", center, center,
+                new Vector2(-280f, 198f), new Vector2(-118f, 201f));
+            MenuTheme.AddGoldRule(panel, "HeaderRuleRight", center, center,
+                new Vector2(118f, 198f), new Vector2(280f, 201f));
+            TMP_Text header = ModalWidgets.FindOrCreateText(panel, HeaderName, HeaderText, 38f,
                 HeaderSize, HeaderPosition);
             header.fontStyle = FontStyles.Bold;
-            header.color = Color.white;
+            header.characterSpacing = 6f;
+            MenuTheme.SetGoldGradient(header);
+            MenuTheme.AddShadow(header, new Color32(6, 14, 12, 210), new Vector2(0f, -3f));
             _panel.SetActive(false);
         }
     }

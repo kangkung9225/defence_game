@@ -277,25 +277,27 @@ namespace DefenceGame.UI
             panelRect.sizeDelta = BannerSize;
 
             var bg = panelObject.GetComponent<Image>();
-            bg.color = BannerBgColor;
+            MenuTheme.ApplySliced(bg, MenuTheme.BossPanelSprite, Color.white, 1.3f);
+            MenuTheme.AddShadow(bg, new Color32(6, 10, 10, 165), new Vector2(0f, -4f));
             bg.raycastTarget = false;
             _panel = panelObject;
 
-            _titleText = CreateText(panelObject.transform, TitleName, 20f, TitleColor,
-                TextAlignmentOptions.Left, new Vector2(0.04f, 0.46f), new Vector2(0.62f, 0.92f));
+            _titleText = CreateText(panelObject.transform, TitleName, 19f, MenuTheme.BrassBright,
+                TextAlignmentOptions.Left, new Vector2(0.045f, 0.48f), new Vector2(0.62f, 0.92f));
+            _titleText.fontStyle = FontStyles.Bold;
             _titleText.overflowMode = TextOverflowModes.Ellipsis;
-            _hpText = CreateText(panelObject.transform, HpTextName, 18f, HpTextColor,
-                TextAlignmentOptions.Right, new Vector2(0.62f, 0.46f), new Vector2(0.96f, 0.92f));
+            _hpText = CreateText(panelObject.transform, HpTextName, 15f, HpTextColor,
+                TextAlignmentOptions.Right, new Vector2(0.62f, 0.48f), new Vector2(0.955f, 0.92f));
 
             var barBgObject = new GameObject(HpBarBgName, typeof(RectTransform), typeof(Image));
             barBgObject.transform.SetParent(panelObject.transform, false);
             var barBgRect = (RectTransform)barBgObject.transform;
-            barBgRect.anchorMin = new Vector2(0.04f, 0.14f);
-            barBgRect.anchorMax = new Vector2(0.96f, 0.38f);
+            barBgRect.anchorMin = new Vector2(0.045f, 0.14f);
+            barBgRect.anchorMax = new Vector2(0.955f, 0.40f);
             barBgRect.offsetMin = Vector2.zero;
             barBgRect.offsetMax = Vector2.zero;
             var barBgImg = barBgObject.GetComponent<Image>();
-            barBgImg.color = BarBgColor;
+            MenuTheme.ApplySliced(barBgImg, MenuTheme.SlotSprite, Color.white, 2.2f);
             barBgImg.raycastTarget = false;
 
             var barFillObject = new GameObject(HpBarFillName, typeof(RectTransform), typeof(Image));
@@ -303,10 +305,10 @@ namespace DefenceGame.UI
             _hpFillRect = (RectTransform)barFillObject.transform;
             _hpFillRect.anchorMin = Vector2.zero;
             _hpFillRect.anchorMax = Vector2.one;
-            _hpFillRect.offsetMin = Vector2.zero;
-            _hpFillRect.offsetMax = Vector2.zero;
+            _hpFillRect.offsetMin = new Vector2(2f, 2f);
+            _hpFillRect.offsetMax = new Vector2(-2f, -2f);
             var barFillImg = barFillObject.GetComponent<Image>();
-            barFillImg.color = BarFillColor;
+            MenuTheme.ApplySliced(barFillImg, MenuTheme.PillSprite, BarFillColor, 2.4f);
             barFillImg.raycastTarget = false;
 
             _panel.SetActive(false);
@@ -334,15 +336,23 @@ namespace DefenceGame.UI
             _alertBannerRect.offsetMin = Vector2.zero;
             _alertBannerRect.offsetMax = Vector2.zero;
             var abImg = alertBanner.GetComponent<Image>();
-            abImg.color = new Color(0.28f, 0.03f, 0.05f, 0.88f);
+            abImg.color = new Color(0.24f, 0.03f, 0.05f, 0.92f);
             abImg.raycastTarget = false;
+            MenuTheme.AddGoldRule(alertBanner.transform, "TopBrassLine",
+                new Vector2(0f, 1f), new Vector2(1f, 1f), new Vector2(0f, -3f), Vector2.zero,
+                solid: true, color: MenuTheme.BrassBright);
+            MenuTheme.AddGoldRule(alertBanner.transform, "BottomBrassLine",
+                new Vector2(0f, 0f), new Vector2(1f, 0f), Vector2.zero, new Vector2(0f, 3f),
+                solid: true, color: MenuTheme.BrassBright);
             _alertBannerGroup = alertBanner.GetComponent<CanvasGroup>();
             _alertBannerGroup.blocksRaycasts = false;
             _alertBannerGroup.interactable = false;
 
-            _alertText = CreateText(alertBanner.transform, "AlertText", 34f, new Color(1f, 0.86f, 0.36f, 1f),
+            _alertText = CreateText(alertBanner.transform, "AlertText", 34f, MenuTheme.BrassBright,
                 TextAlignmentOptions.Center, Vector2.zero, Vector2.one);
             _alertText.fontStyle = FontStyles.Bold;
+            _alertText.characterSpacing = 5f;
+            MenuTheme.AddShadow(_alertText, new Color32(12, 2, 2, 220), new Vector2(0f, -3f));
             _alertOverlay.SetActive(false);
         }
 
