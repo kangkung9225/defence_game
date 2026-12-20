@@ -807,8 +807,7 @@ namespace DefenceGame.UI
 
             float y = 0f;
             AddCreditsTitleBlock(ref y);
-            AddCreditsSection(ref y, "제작 · 개발",
-                "앱 개발 원정대\n\n기획 · 시나리오 · 프로그래밍 · UI/UX · 아트 디렉션 · 사운드 디자인");
+            AddCreditsTeamSection(ref y);
             AddCreditsCastStrip(ref y);
             AddCreditsSection(ref y, "배경음악 (BGM · CC BY 4.0)",
                 "Music by Kevin MacLeod (incompetech.com)\n\n" +
@@ -875,7 +874,103 @@ namespace DefenceGame.UI
                 _roll, "TitleRule", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                 new Vector2(-180f, -y - 22f), new Vector2(180f, -y - 20f), MenuTheme.BrassBright);
             rule.GetComponent<Image>().raycastTarget = false;
-            y += 90f;
+            y += 66f;
+
+            // 크레타스 (KERTASMU) 공식 로고 (다크 배경용)
+            TMP_Text presentedBy = CreateRollText(ref y, 26f, 13f, MenuTheme.SageMuted, FontStyles.Bold);
+            presentedBy.text = "PRESENTED BY";
+            y += 8f;
+            AddCretasLogo(ref y, 480f, 96f, "CretasLogoTop");
+            y += 10f;
+            TMP_Text studioLabel = CreateRollText(ref y, 28f, 16f, MenuTheme.IvoryText, FontStyles.Normal);
+            studioLabel.text = "크레타스 (KERTASMU)  ·  앱 개발 원정대";
+            y += 72f;
+        }
+
+        private void AddCretasLogo(ref float y, float width, float height, string objName)
+        {
+            Sprite logoSprite = Resources.Load<Sprite>("UI/cretas_logo_light");
+            Texture2D logoTex = logoSprite == null ? Resources.Load<Texture2D>("UI/cretas_logo_light") : null;
+            if (logoSprite == null && logoTex == null)
+            {
+                return;
+            }
+
+            RectTransform rt = MainMenuWidgets.CreateRectBox(
+                _roll, objName, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(-width * 0.5f, -y - height), new Vector2(width * 0.5f, -y));
+            if (logoSprite != null)
+            {
+                Image img = rt.gameObject.AddComponent<Image>();
+                img.sprite = logoSprite;
+                img.preserveAspect = true;
+                img.raycastTarget = false;
+            }
+            else
+            {
+                RawImage raw = rt.gameObject.AddComponent<RawImage>();
+                raw.texture = logoTex;
+                raw.raycastTarget = false;
+                var fitter = rt.gameObject.AddComponent<AspectRatioFitter>();
+                fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+                fitter.aspectRatio = logoTex.width / (float)Mathf.Max(1, logoTex.height);
+            }
+            y += height;
+        }
+
+        private void AddCreditsTeamSection(ref float y)
+        {
+            TMP_Text h = CreateRollText(ref y, 36f, 22f, MenuTheme.BrassBright, FontStyles.Bold);
+            h.text = "만든 사람들 · 앱 개발 원정대";
+            y += 18f;
+
+            (string role, string member, string detail)[] members =
+            {
+                ("총괄 · 기획 · 디렉팅", "kangkung9225", "크레타스 · 프로젝트 총괄"),
+                ("아키텍처 · Core · Bootstrap", "lazycat0813", "나만고양이없어"),
+                ("전투 HUD · 스토리", "beom205", "일도"),
+                ("UI/UX · 모달 · 로비", "jjw4376", "인터페이스 · 퀘스트 연결"),
+                ("유닛 · 적군 · 애니메이션", "somacho1", "이은혜 (으네)"),
+                ("사운드 · 오디오", "mumyung3", "자취2회차")
+            };
+
+            const float cardW = 456f;
+            const float cardH = 74f;
+            const float gapX = 24f;
+            const float gapY = 14f;
+
+            for (int i = 0; i < members.Length; i += 2)
+            {
+                for (int col = 0; col < 2 && i + col < members.Length; col++)
+                {
+                    var m = members[i + col];
+                    float left = col == 0 ? -(cardW + gapX * 0.5f) : (gapX * 0.5f);
+                    RectTransform card = MainMenuWidgets.CreateRectBox(
+                        _roll, "Member_" + m.member, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                        new Vector2(left, -y - cardH), new Vector2(left + cardW, -y), Color.white);
+                    MenuTheme.ApplySliced(card.GetComponent<Image>(), MenuTheme.CardSprite, new Color(1f, 1f, 1f, 0.92f), 1.35f);
+                    card.GetComponent<Image>().raycastTarget = false;
+
+                    RectTransform bar = MainMenuWidgets.CreateRectBox(
+                        card, "Accent", new Vector2(0f, 0.18f), new Vector2(0f, 0.82f),
+                        new Vector2(2f, 0f), new Vector2(5f, 0f), MenuTheme.BrassBright);
+                    bar.GetComponent<Image>().raycastTarget = false;
+
+                    TMP_Text roleTxt = MainMenuWidgets.CreateAnchoredText(
+                        card, "Role", 13f, new Vector2(0f, 0.52f), new Vector2(1f, 0.92f),
+                        new Vector2(18f, 0f), new Vector2(-14f, 0f), TextAlignmentOptions.MidlineLeft, MenuTheme.BrassBright, false);
+                    roleTxt.fontStyle = FontStyles.Bold;
+                    roleTxt.text = m.role;
+
+                    TMP_Text nameTxt = MainMenuWidgets.CreateAnchoredText(
+                        card, "Name", 17f, new Vector2(0f, 0.10f), new Vector2(1f, 0.54f),
+                        new Vector2(18f, 0f), new Vector2(-14f, 0f), TextAlignmentOptions.MidlineLeft, MenuTheme.IvoryText, false);
+                    nameTxt.text = $"<b>{m.member}</b>  <size=13><color=#B9CBC0>· {m.detail}</color></size>";
+                }
+                y += cardH + gapY;
+            }
+
+            y += 66f;
         }
 
         private void AddCreditsSection(ref float y, string heading, string body)
@@ -986,6 +1081,13 @@ namespace DefenceGame.UI
             TMP_Text end = CreateRollText(ref y, 52f, 34f, Color.white, FontStyles.Bold);
             MenuTheme.SetGoldGradient(end);
             end.text = "— 감사합니다 —";
+            y += 28f;
+
+            AddCretasLogo(ref y, 300f, 60f, "CretasLogoBottom");
+            y += 10f;
+
+            TMP_Text copy = CreateRollText(ref y, 28f, 13f, MenuTheme.SageMuted, FontStyles.Normal);
+            copy.text = "© 2026 크레타스 (KERTASMU)  ·  앱 개발 원정대";
             y += 40f;
         }
 
