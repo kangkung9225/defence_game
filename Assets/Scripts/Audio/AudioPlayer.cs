@@ -233,6 +233,16 @@ namespace DefenceGame.Audio
                 return;
             }
 
+            // 재생 모드 재진입(도메인 리로드 비활성) 등으로 AudioSource가 사라진 경우 매 프레임 NRE 대신 재초기화한다.
+            if (HasMissingSources())
+            {
+                Rebuild();
+                if (!IsInitialized || HasMissingSources())
+                {
+                    return;
+                }
+            }
+
             float delta = Time.unscaledDeltaTime;
             float gain = _musicGain.Tick(delta);
             foreach (MusicTrack track in _tracks)
@@ -284,6 +294,31 @@ namespace DefenceGame.Audio
             }
         }
 
+        private bool HasMissingSources()
+        {
+            foreach (MusicTrack track in _tracks)
+            {
+                if (track == null || track.Source == null) return true;
+            }
+
+            foreach (OneShotVoice voice in _voices)
+            {
+                if (voice == null || voice.Source == null) return true;
+            }
+
+            return false;
+        }
+
+        private void Rebuild()
+        {
+            if (_settings != null) _settings.Changed -= ApplySettings;
+            foreach (AudioSource stale in GetComponents<AudioSource>()) Destroy(stale);
+            _voices.Clear();
+            for (int i = 0; i < _tracks.Length; i++) _tracks[i] = null;
+            IsInitialized = false;
+            Initialize();
+        }
+
         private static bool IsStoryCue(string cueId)
         {
             return !string.IsNullOrEmpty(cueId) && cueId.StartsWith(StoryCuePrefix, System.StringComparison.Ordinal);
@@ -320,6 +355,7 @@ namespace DefenceGame.Audio
         {
             entry = null;
             resolvedId = null;
+            if (IsInitialized && HasMissingSources()) Rebuild();
             return IsInitialized
                 && _resolver.TryResolve(cueId, fallbackCueId, out resolvedId)
                 && _library.TryGet(resolvedId, out entry);
