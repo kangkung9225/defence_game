@@ -40,6 +40,10 @@ namespace DefenceGame.UI
         private static readonly Color SkipButtonColor = new Color32(64, 60, 52, 255);
 
         private GameObject _panel;
+        private FrontlinePanorama _background;
+        private GameObject _portraitFrame;
+        private Image _portraitImage;
+        private Image _portraitRim;
         private GameObject _speakerPlate;
         private TMP_Text _speakerText;
         private TMP_Text _bodyText;
@@ -47,12 +51,19 @@ namespace DefenceGame.UI
         private Button _nextButton;
         private TMP_Text _nextButtonLabel;
         private Button _skipButton;
+        private ISoundOut _sound = NullSoundOut.Instance;
+        private string _lastBgmCueId = string.Empty;
 
         private StoryScene _scene;
         private BackRouter _backRouter;
         private Func<bool> _backHandler;
         private int _index;
         private bool _completed;
+
+        public void SetSoundOut(ISoundOut soundOut)
+        {
+            _sound = soundOut ?? NullSoundOut.Instance;
+        }
 
         /// <summary>장면 재생이 끝나거나 건너뛰기로 닫혔을 때 장면 id를 전달한다.</summary>
         public event Action<string> Completed;
@@ -88,6 +99,7 @@ namespace DefenceGame.UI
             _backRouter = backRouter;
             _index = 0;
             _completed = false;
+            _lastBgmCueId = string.Empty;
 
             RenderCurrentSlide();
             _nextButton.interactable = true;
@@ -109,11 +121,13 @@ namespace DefenceGame.UI
 
             if (_index + 1 < _scene.Length)
             {
+                _sound.Play(SoundCues.UiClick);
                 _index++;
                 RenderCurrentSlide();
                 return;
             }
 
+            _sound.Play(SoundCues.UiClick);
             CompleteScene();
         }
 
@@ -125,6 +139,7 @@ namespace DefenceGame.UI
                 return;
             }
 
+            _sound.Play(SoundCues.UiBack);
             CompleteScene();
         }
 
@@ -200,6 +215,46 @@ namespace DefenceGame.UI
             _bodyText.text = slide.Text;
             _progressText.text = $"{_index + 1} / {_scene.Length}";
             _nextButtonLabel.text = _index + 1 < _scene.Length ? NextLabel : FinishLabel;
+
+            if (_background != null && !string.IsNullOrEmpty(slide.BackgroundId))
+            {
+                Texture2D bgTex = Resources.Load<Texture2D>("BattleMenus/Frontline/" + slide.BackgroundId);
+                if (bgTex != null)
+                {
+                    _background.texture = bgTex;
+                    _background.enabled = true;
+                }
+            }
+
+            if (_portraitFrame != null && _portraitImage != null)
+            {
+                Sprite portrait = !string.IsNullOrEmpty(slide.PortraitId)
+                    ? MenuTheme.LoadHeroPortrait(slide.PortraitId)
+                    : null;
+                bool showPortrait = portrait != null;
+                _portraitFrame.SetActive(showPortrait);
+                if (showPortrait)
+                {
+                    _portraitImage.sprite = portrait;
+                    bool isOrder = slide.PortraitId == "iris" || slide.PortraitId == "raul";
+                    if (_portraitRim != null)
+                    {
+                        MenuTheme.ApplySliced(_portraitRim,
+                            isOrder ? MenuTheme.FrameCyanSprite : MenuTheme.FrameAmberSprite, Color.white, 1.2f);
+                    }
+                }
+            }
+
+            if (!string.IsNullOrEmpty(slide.BgmCueId) && slide.BgmCueId != _lastBgmCueId)
+            {
+                _lastBgmCueId = slide.BgmCueId;
+                _sound.Play(slide.BgmCueId);
+            }
+
+            if (!string.IsNullOrEmpty(slide.SfxCueId))
+            {
+                _sound.Play(slide.SfxCueId);
+            }
         }
 
         private void EnsureView()
@@ -227,9 +282,40 @@ namespace DefenceGame.UI
             StretchFull((RectTransform)panelObject.transform);
 
             var backdrop = panelObject.GetComponent<Image>();
-            backdrop.color = new Color32(7, 17, 15, 206);
+            backdrop.color = new Color32(7, 17, 15, 224);
             backdrop.raycastTarget = true;
             _panel = panelObject;
+
+            // 전장 배경 이미지 + 수직 비네트 (대사 가독성을 유지하며 분위기 강화)
+            RectTransform bgRt = MainMenuWidgets.CreateRectBox(
+                panelObject.transform, "StageBackdrop", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            _background = bgRt.gameObject.AddComponent<FrontlinePanorama>();
+            _background.UseVertexLeftFade = false;
+            _background.Tint = new Color32(150, 166, 158, 120);
+            _background.raycastTarget = false;
+            _background.enabled = false;
+
+            MenuTheme.AddRawTexture(panelObject.transform, "StoryVignette", MenuTheme.VerticalVignetteTexture,
+                new Color(1f, 1f, 1f, 0.85f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+
+            // 화자 영웅 초상화 카드 (대화창 좌상단)
+            RectTransform pFrame = MainMenuWidgets.CreateRectBox(
+                panelObject.transform, "PortraitFrame",
+                new Vector2(0.08f, 0.365f), new Vector2(0.08f, 0.365f),
+                new Vector2(0f, 0f), new Vector2(188f, 252f), Color.white);
+            MenuTheme.ApplySliced(pFrame.GetComponent<Image>(), MenuTheme.SlotSprite, Color.white, 1.2f);
+            pFrame.GetComponent<Image>().raycastTarget = false;
+            MenuTheme.AddShadow(pFrame.GetComponent<Image>(), new Color32(4, 10, 8, 170), new Vector2(0f, -6f));
+
+            RectTransform pImgRt = MainMenuWidgets.CreateRectBox(
+                pFrame, "PortraitImage", new Vector2(0.05f, 0.04f), new Vector2(0.95f, 0.96f),
+                Vector2.zero, Vector2.zero, Color.white);
+            _portraitImage = pImgRt.GetComponent<Image>();
+            _portraitImage.preserveAspect = true;
+            _portraitImage.raycastTarget = false;
+            _portraitRim = MenuTheme.AddFrame(pFrame, "Rim", MenuTheme.FrameCyanSprite, 1.2f);
+            _portraitFrame = pFrame.gameObject;
+            _portraitFrame.SetActive(false);
 
             var boxObject = new GameObject(DialogueBoxName, typeof(RectTransform), typeof(Image));
             boxObject.transform.SetParent(panelObject.transform, false);

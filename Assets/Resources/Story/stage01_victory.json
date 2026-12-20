@@ -5,7 +5,8 @@
       "speaker": "라울",
       "text": "전투가 멈췄습니다. 다친 사람들을 옮기다가 교단 장비와 제국 장비의 부서진 조각도 주웠습니다.",
       "portrait": "raul",
-      "background": "Stage01"
+      "background": "Stage01",
+      "bgm": "bgm.story_investigation"
     },
     {
       "speaker": "이리스",

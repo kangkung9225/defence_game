@@ -38,6 +38,12 @@ namespace DefenceGame.UI
         private GameObject _panel;
         private Button _confirmButton;
         private Button _cancelButton;
+        private ISoundOut _sound = NullSoundOut.Instance;
+
+        public void SetSoundOut(ISoundOut soundOut)
+        {
+            _sound = soundOut ?? NullSoundOut.Instance;
+        }
 
         /// <summary>포기 확인. 첫 클릭 한 번만 보낸다.</summary>
         public event Action Confirmed;
@@ -113,6 +119,7 @@ namespace DefenceGame.UI
         {
             if (IsShown && TryLockButtons())
             {
+                _sound.Play(SoundCues.UiClick);
                 Confirmed?.Invoke();
             }
         }
@@ -121,6 +128,7 @@ namespace DefenceGame.UI
         {
             if (IsShown && TryLockButtons())
             {
+                _sound.Play(SoundCues.UiBack);
                 Close();
             }
         }

@@ -23,11 +23,14 @@ namespace DefenceGame.UI
         private ProgressData _progress;
         private IProgressStore _store;
         private MainMenuFlow _menu;
+        private ISoundOut _sound = NullSoundOut.Instance;
         private string _stageId;
         private string _difficultyId;
         private bool _loading;
 
         public event System.Action BattleReloadRequested;
+        public event System.Action LoreRequested;
+        public event System.Action JournalRequested;
 
         public ResultModalView Result { get; private set; }
 
@@ -40,12 +43,14 @@ namespace DefenceGame.UI
         public DraftModalView Draft { get; private set; }
 
         public static BattlePauseNavigation Attach(BattleHeaderView header, BattleState state, BattleClock clock,
-            SceneFlow flow, ProgressData progress, string stageId, string difficultyId, IProgressStore store = null)
+            SceneFlow flow, ProgressData progress, string stageId, string difficultyId,
+            IProgressStore store = null, ISoundOut soundOut = null)
         {
             var layer = MainMenuWidgets.CreateRectBox(header.transform, "BattleMenus",
                 Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             var nav = layer.gameObject.AddComponent<BattlePauseNavigation>();
             nav._header = header;
+            nav._sound = soundOut ?? NullSoundOut.Instance;
             nav._hudInput = header.GetComponent<CanvasGroup>();
             if (nav._hudInput == null)
                 nav._hudInput = header.gameObject.AddComponent<CanvasGroup>();
@@ -57,9 +62,12 @@ namespace DefenceGame.UI
             nav._stageId = stageId;
             nav._difficultyId = difficultyId;
             nav._pause = nav.AddView<PauseModalView>("PauseMenu");
+            nav._pause.SetSoundOut(nav._sound);
             nav._pauseGroup = nav._pause.gameObject.AddComponent<CanvasGroup>();
             nav._confirm = nav.AddView<QuitConfirmView>("QuitConfirm");
+            nav._confirm.SetSoundOut(nav._sound);
             nav.Result = nav.AddView<ResultModalView>("BattleResult");
+            nav.Result.SetSoundOut(nav._sound);
             bool hasNext = int.TryParse(stageId, out int current) &&
                 System.Array.Exists(MainMenuCatalog.Stages, stage => stage.Id == current + 1);
             nav.Result.Bind(state, hasNext);
@@ -192,15 +200,23 @@ namespace DefenceGame.UI
                 if (child != transform) child.gameObject.SetActive(false);
             EventSystem.current?.SetSelectedGameObject(null);
             var title = AddView<TitleView>("Title");
+            title.SetSoundOut(_sound);
             var lobby = AddView<LobbyView>("Lobby");
+            lobby.SetSoundOut(_sound);
             _menu = gameObject.AddComponent<MainMenuFlow>();
+            _menu.SetSoundOut(_sound);
             _menu.Bind(_flow, _back, _progress, title, lobby, _header.SoundSettings);
             _menu.BattleStartRequested += HandleSortie;
+            _menu.LoreRequested += HandleLore;
+            _menu.JournalRequested += HandleJournal;
             _menu.ShopPurchaseRequested += HandlePurchase;
             _menu.HeroEquipRequested += EquipHero;
             _menu.QuestClaimRequested += HandleQuestClaim;
             _menu.QuestClaimAllRequested += HandleQuestClaimAll;
         }
+
+        private void HandleLore() => LoreRequested?.Invoke();
+        private void HandleJournal() => JournalRequested?.Invoke();
 
         // LobbyView.RefreshRecords가 수령 버튼을 켜는 조건(진행도 >= 목표, 미수령)과 같은 판정이다.
         private bool IsQuestClaimable(QuestInfo quest) =>
@@ -344,6 +360,8 @@ namespace DefenceGame.UI
             if (_menu != null)
             {
                 _menu.BattleStartRequested -= HandleSortie;
+                _menu.LoreRequested -= HandleLore;
+                _menu.JournalRequested -= HandleJournal;
                 _menu.ShopPurchaseRequested -= HandlePurchase;
                 _menu.HeroEquipRequested -= EquipHero;
                 _menu.QuestClaimRequested -= HandleQuestClaim;

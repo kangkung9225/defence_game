@@ -29,6 +29,7 @@ namespace DefenceGame.Audio
         private readonly IBattleEvents _battleEvents;
         private readonly List<AbilityRuntime> _abilities = new List<AbilityRuntime>();
         private readonly string _stageMusicCueId;
+        private readonly string _heroId;
         private readonly float _allyDangerHpRatio;
 
         private int _lastAllyHp;
@@ -55,7 +56,8 @@ namespace DefenceGame.Audio
             AbilitySet abilities = null,
             string stageId = null,
             float allyDangerHpRatio = 0f,
-            IBattleEvents battleEvents = null)
+            IBattleEvents battleEvents = null,
+            string heroId = null)
         {
             _audio = audio ?? throw new ArgumentNullException(nameof(audio));
             _battleState = battleState ?? throw new ArgumentNullException(nameof(battleState));
@@ -67,6 +69,7 @@ namespace DefenceGame.Audio
             _lantern = lantern;
             _battleEvents = battleEvents;
             _stageMusicCueId = string.IsNullOrEmpty(stageId) ? null : $"{SoundCues.BgmBattle}.{stageId}";
+            _heroId = heroId;
             _allyDangerHpRatio = allyDangerHpRatio;
 
             _lastAllyHp = battleState.AllyBaseHp;
@@ -340,7 +343,10 @@ namespace DefenceGame.Audio
 
         private void OnAbilityUsed(AbilityRuntime ability)
         {
-            _audio.Play(SoundCues.Ability(ability.Spec.Id), SoundCues.AbilityUse);
+            string cueId = (ability.Spec.Id == "manifest" && !string.IsNullOrEmpty(_heroId))
+                ? SoundCues.Ability(_heroId)
+                : SoundCues.Ability(ability.Spec.Id);
+            _audio.Play(cueId, SoundCues.AbilityUse);
         }
     }
 }

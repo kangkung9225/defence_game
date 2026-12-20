@@ -9,6 +9,12 @@ namespace DefenceGame.UI
     internal sealed class LobbyAudioSettings : MonoBehaviour
     {
         private ISoundSettings _settings;
+        private ISoundOut _sound = NullSoundOut.Instance;
+
+        public void SetSoundOut(ISoundOut soundOut)
+        {
+            _sound = soundOut ?? NullSoundOut.Instance;
+        }
         private MenuVolumeSlider _volume;
         private TMP_Text _percent;
         private Image _switchTrack;
@@ -33,7 +39,7 @@ namespace DefenceGame.UI
                 new Vector2(-184, 65), new Vector2(184, 67), solid: true,
                 color: new Color32(174, 140, 82, 185));
             _close = ModalWidgets.FindOrCreateButton(transform, "Close", "×", new Vector2(44, 44), new Vector2(172, 94));
-            _close.onClick.AddListener(() => close());
+            _close.onClick.AddListener(() => { _sound.Play(SoundCues.UiBack); close(); });
 
             var label = ModalWidgets.FindOrCreateText(transform, "VolumeLabel", "전체 음량", 20,
                 new Vector2(145, 34), new Vector2(-112, 40));
@@ -48,7 +54,7 @@ namespace DefenceGame.UI
 
             var title = ModalWidgets.FindOrCreateButton(transform, LobbyView.TitleButtonName, LobbyView.TitleButtonLabel,
                 new Vector2(104, 40), new Vector2(-133, -102), labelStyle: FontStyles.Normal);
-            title.onClick.AddListener(() => showTitle());
+            title.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); showTitle(); });
             gameObject.SetActive(false);
         }
 
@@ -98,7 +104,7 @@ namespace DefenceGame.UI
             var knob = _switchThumb.GetComponent<Image>();
             ModalWidgets.ApplySkin(knob, "Ivory");
             _mute.targetGraphic = knob;
-            _mute.onClick.AddListener(() => _settings.ToggleMute());
+            _mute.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); _settings.ToggleMute(); });
         }
 
         public void Bind(ISoundSettings settings)

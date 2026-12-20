@@ -5,7 +5,8 @@
       "speaker": "라울",
       "text": "조율관님, 철교가 닫혔답니다. 마을에 있던 이 아이가 성소까지 뛰어왔습니다.",
       "portrait": "raul",
-      "background": "Stage01"
+      "background": "Stage01",
+      "bgm": "bgm.story_crisis"
     },
     {
       "speaker": "다래",
@@ -23,13 +24,15 @@
       "speaker": "교단 수석 사제",
       "text": "이리스, 본부다. 제국이 먼저 공격했다는 보고가 들어왔다. 병사들을 보내 정찰 요새를 제압하라.",
       "portrait": "",
-      "background": "Stage01"
+      "background": "Stage01",
+      "sfx": "story.radio_static"
     },
     {
       "speaker": "라울",
       "text": "조율관님, 길에 다친 사람들이 남아 있습니다. 제국 병사들도 다가오고 있어요. 지금 출격하지 않으면 저분들이 위험합니다.",
       "portrait": "raul",
-      "background": "Stage01"
+      "background": "Stage01",
+      "sfx": "story.cannon_distant"
     },
     {
       "speaker": "이리스",

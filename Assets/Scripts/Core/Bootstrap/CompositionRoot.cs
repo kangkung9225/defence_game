@@ -329,10 +329,13 @@ namespace DefenceGame.Bootstrap
                 header.Bind(BattleState, Clock, EscortRunner, Layout, mainCamera, Battlefield,
                     _stageDefinition != null ? _stageDefinition.DisplayName : "전투",
                     difficulty != null ? difficulty.DisplayName : "일반",
-                    ratio => CameraController?.SetMapFocus(ratio), () => CameraController?.FollowFront(), _soundSettings);
+                    ratio => CameraController?.SetMapFocus(ratio), () => CameraController?.FollowFront(),
+                    _soundSettings, _audioPlayer);
                 _navigation = BattlePauseNavigation.Attach(header, BattleState, Clock, Flow, Progress,
                     _stageDefinition != null ? _stageDefinition.StageId : "1",
-                    difficulty != null ? difficulty.Id : "normal", ProgressStore);
+                    difficulty != null ? difficulty.Id : "normal", ProgressStore, _audioPlayer);
+                _navigation.LoreRequested += HandleLoreRequested;
+                _navigation.JournalRequested += HandleJournalRequested;
                 CreateStoryOverlay();
                 BindDraftUi();
                 _navigation.BattleReloadRequested += MarkBattleEnteredInSession;
@@ -369,6 +372,7 @@ namespace DefenceGame.Bootstrap
 
             _storyDatabase = StoryDatabase.LoadAll();
             _storyView = host.AddComponent<StoryOverlayView>();
+            _storyView.SetSoundOut(_audioPlayer);
             _storyView.Completed += HandleStoryCompleted;
         }
 
@@ -412,7 +416,8 @@ namespace DefenceGame.Bootstrap
                 Abilities,
                 _stageDefinition != null ? _stageDefinition.StageId : null,
                 _audioPlayer.AllyDangerHpRatio,
-                this);
+                this,
+                MainMenuCatalog.GetEquippedHeroId(Progress));
         }
 
         private void OnDestroy()
@@ -457,6 +462,8 @@ namespace DefenceGame.Bootstrap
 
             if (_navigation != null)
             {
+                _navigation.LoreRequested -= HandleLoreRequested;
+                _navigation.JournalRequested -= HandleJournalRequested;
                 _navigation.BattleReloadRequested -= MarkBattleEnteredInSession;
             }
 
@@ -617,6 +624,41 @@ namespace DefenceGame.Bootstrap
             return false;
         }
 
+        private void HandleLoreRequested()
+        {
+            if (_storyView == null || _storyDatabase == null)
+            {
+                return;
+            }
+
+            if (_storyDatabase.TryGet(PrologueSceneId, out StoryScene scene))
+            {
+                _storyView.Show(scene, _navigation != null ? _navigation.Back : null);
+            }
+        }
+
+        private void HandleJournalRequested()
+        {
+            if (_storyView == null || _storyDatabase == null)
+            {
+                return;
+            }
+
+            string endingId = "ending_normal";
+            if (MainMenuCatalog.CountClearedStages(Progress, "nightmare") >= MainMenuCatalog.Stages.Length)
+                endingId = "ending_peace";
+            else if (MainMenuCatalog.CountClearedStages(Progress, "nightmare") > 0)
+                endingId = "ending_nightmare";
+            else if (MainMenuCatalog.CountClearedStages(Progress, "hard") > 0)
+                endingId = "ending_hard";
+
+            if (_storyDatabase.TryGet(endingId, out StoryScene scene)
+                || _storyDatabase.TryGet("ending_normal", out scene))
+            {
+                _storyView.Show(scene, _navigation != null ? _navigation.Back : null);
+            }
+        }
+
         private void HandleStoryCompleted(string sceneId)
         {
             if (TryPlayNextStory())
@@ -633,6 +675,23 @@ namespace DefenceGame.Bootstrap
             if (Flow != null && Flow.Current == SceneFlowStep.Victory)
             {
                 Flow.TryGoTo(SceneFlowStep.Result);
+                return;
+            }
+
+            if (_audioPlayer != null && _audioPlayer.IsInitialized && Flow != null)
+            {
+                if (Flow.Current == SceneFlowStep.Lobby)
+                {
+                    _audioPlayer.PlayMusic(SoundCues.BgmLobby);
+                }
+                else if (Flow.Current == SceneFlowStep.Battle)
+                {
+                    string stageId = _stageDefinition != null ? _stageDefinition.StageId : null;
+                    if (!string.IsNullOrEmpty(stageId))
+                        _audioPlayer.PlayMusic($"{SoundCues.BgmBattle}.{stageId}", SoundCues.BgmBattle);
+                    else
+                        _audioPlayer.PlayMusic(SoundCues.BgmBattle);
+                }
             }
         }
 

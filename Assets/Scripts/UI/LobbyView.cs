@@ -104,6 +104,7 @@ namespace DefenceGame.UI
         private readonly Dictionary<QuestCategory, Button> _questFilterButtons = new Dictionary<QuestCategory, Button>();
 
         private ProgressData _progress;
+        private ISoundOut _sound = NullSoundOut.Instance;
         private GameObject _panel;
         private FrontlinePanorama _stageWash;
         private TMP_Text _pointsText;
@@ -163,11 +164,18 @@ namespace DefenceGame.UI
         public string HeroDetailDisplay => _heroDetailBody != null ? _heroDetailBody.text : string.Empty;
         public string SummaryDisplay => _bottomSummaryText != null ? _bottomSummaryText.text : string.Empty;
 
+        public void SetSoundOut(ISoundOut soundOut)
+        {
+            _sound = soundOut ?? NullSoundOut.Instance;
+            _audio?.SetSoundOut(_sound);
+        }
+
         public void Bind(ProgressData progress, ISoundSettings soundSettings = null)
         {
             _progress = progress;
             EnsureView();
             _audio.Bind(soundSettings);
+            _audio.SetSoundOut(_sound);
             SelectedHeroId = MainMenuCatalog.GetEquippedHeroId(_progress);
             Refresh();
         }
@@ -372,7 +380,7 @@ namespace DefenceGame.UI
                 bar, LoreButtonName, LoreButtonLabel, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
                 new Vector2(-438f, -19f), new Vector2(-328f, 19f), 15f, Color.white, ButtonLabelName);
             MenuTheme.StyleSpriteButton(loreButton, MenuTheme.DarkButtonSprite, MenuTheme.IvoryText, true, 1.3f);
-            loreButton.onClick.AddListener(() => LoreRequested?.Invoke());
+            loreButton.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); LoreRequested?.Invoke(); });
 
             // 전공 포인트 황동 캡슐 배지
             RectTransform ptsBadge = MainMenuWidgets.CreateRectBox(
@@ -415,6 +423,7 @@ namespace DefenceGame.UI
             _audio.Bind(null);
             settings.onClick.AddListener(() =>
             {
+                _sound.Play(SoundCues.UiClick);
                 _panelInput.interactable = false;
                 _audio.Open();
             });
@@ -448,7 +457,7 @@ namespace DefenceGame.UI
             indImg.raycastTarget = false;
             indicator.gameObject.SetActive(false);
 
-            button.onClick.AddListener(() => SelectTab(tab));
+            button.onClick.AddListener(() => { _sound.Play(SoundCues.UiTab); SelectTab(tab); });
             _tabButtons[tab] = button;
             _tabIndicators[tab] = indicator.gameObject;
         }
@@ -530,13 +539,13 @@ namespace DefenceGame.UI
                 new Vector2(30f, 0f), new Vector2(216f, 48f), 20f, Color.white, ButtonLabelName);
             MenuTheme.StyleSkinButton(deploy, "Honey", MenuTheme.HoneyInk, true, 1.0f);
             MenuTheme.AddShadow(deploy.image, new Color32(8, 16, 12, 160), new Vector2(0f, -4f));
-            deploy.onClick.AddListener(() => BattleRequested?.Invoke(SelectedStageId, SelectedDifficultyId));
+            deploy.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); BattleRequested?.Invoke(SelectedStageId, SelectedDifficultyId); });
 
             Button briefing = MainMenuWidgets.CreateAnchoredButton(
                 banner, BriefingButtonName, BriefingButtonLabel, new Vector2(0f, 0.08f), new Vector2(0f, 0.08f),
                 new Vector2(230f, 0f), new Vector2(376f, 48f), 16f, Color.white, ButtonLabelName);
             MenuTheme.StyleSpriteButton(briefing, MenuTheme.DarkButtonSprite, MenuTheme.IvoryText, true, 1.2f);
-            briefing.onClick.AddListener(() => BriefingRequested?.Invoke(SelectedStageId));
+            briefing.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); BriefingRequested?.Invoke(SelectedStageId); });
 
             // 난이도 선택 바
             RectTransform diffRow = MainMenuWidgets.CreateRectBox(
@@ -553,7 +562,7 @@ namespace DefenceGame.UI
                     new Vector2(0f, 0.16f), new Vector2(0f, 0.84f),
                     new Vector2(left, 0f), new Vector2(left + 108f, 0f), 16f, Color.white, ButtonLabelName);
                 string capturedId = diff.Id;
-                btn.onClick.AddListener(() => SelectDifficulty(capturedId));
+                btn.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); SelectDifficulty(capturedId); });
                 _difficultyButtons[diff.Id] = btn;
             }
 
@@ -648,7 +657,7 @@ namespace DefenceGame.UI
                 _stageFrames[st.Id] = frame;
 
                 int capturedStageId = st.Id;
-                card.onClick.AddListener(() => SelectStage(capturedStageId));
+                card.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); SelectStage(capturedStageId); });
                 _stageButtons[st.Id] = card;
             }
         }
@@ -712,7 +721,7 @@ namespace DefenceGame.UI
                 }
 
                 string capturedHeroId = hero.Id;
-                btn.onClick.AddListener(() => SelectHero(capturedHeroId));
+                btn.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); SelectHero(capturedHeroId); });
                 _heroButtons[hero.Id] = btn;
             }
 
@@ -787,14 +796,14 @@ namespace DefenceGame.UI
                 new Vector2(0.37f, 0.055f), new Vector2(0.67f, 0.19f),
                 new Vector2(10f, 0f), new Vector2(-6f, 0f), 15f, Color.white, ButtonLabelName);
             MenuTheme.StyleSkinButton(_heroRelicButton, "Honey", MenuTheme.HoneyInk, true, 1.05f);
-            _heroRelicButton.onClick.AddListener(() => HeroRelicUpgradeRequested?.Invoke(SelectedHeroId));
+            _heroRelicButton.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); HeroRelicUpgradeRequested?.Invoke(SelectedHeroId); });
 
             _heroEquipButton = MainMenuWidgets.CreateAnchoredButton(
                 detail, HeroEquipButtonName, "편성하기",
                 new Vector2(0.68f, 0.055f), new Vector2(0.97f, 0.19f),
                 new Vector2(6f, 0f), new Vector2(-12f, 0f), 15f, Color.white, ButtonLabelName);
             MenuTheme.StyleSpriteButton(_heroEquipButton, MenuTheme.TabActiveSprite, MenuTheme.BrassBright, true, 1.2f);
-            _heroEquipButton.onClick.AddListener(() => HeroEquipRequested?.Invoke(SelectedHeroId));
+            _heroEquipButton.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); HeroEquipRequested?.Invoke(SelectedHeroId); });
 
             // 하단 병종 덱 편성 영역
             RectTransform deckSection = MainMenuWidgets.CreateRectBox(
@@ -819,7 +828,7 @@ namespace DefenceGame.UI
                 new Vector2(1f, 0.79f), new Vector2(1f, 0.95f),
                 new Vector2(-132f, 0f), new Vector2(-16f, 0f), 14f, Color.white, ButtonLabelName);
             MenuTheme.StyleSpriteButton(resetBtn, MenuTheme.DarkButtonSprite, MenuTheme.IvoryText, true, 1.35f);
-            resetBtn.onClick.AddListener(() => DeckResetRequested?.Invoke());
+            resetBtn.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); DeckResetRequested?.Invoke(); });
 
             _deckRow = MainMenuWidgets.CreateRectBox(
                 deckSection, DeckRowName, new Vector2(0f, 0.05f), new Vector2(1f, 0.75f),
@@ -854,7 +863,7 @@ namespace DefenceGame.UI
                     filterRow, SanctumFilterPrefix + cat, filters[i].label,
                     new Vector2(0f, 0.16f), new Vector2(0f, 0.84f),
                     new Vector2(left, 0f), new Vector2(left + 132f, 0f), 15f, Color.white, ButtonLabelName);
-                btn.onClick.AddListener(() => SelectSanctumCategory(cat));
+                btn.onClick.AddListener(() => { _sound.Play(SoundCues.UiTab); SelectSanctumCategory(cat); });
                 _sanctumFilterButtons[cat] = btn;
             }
 
@@ -893,7 +902,7 @@ namespace DefenceGame.UI
                 new Vector2(1f, 0.20f), new Vector2(1f, 0.80f),
                 new Vector2(-228f, 0f), new Vector2(-18f, 0f), 16f, Color.white, ButtonLabelName);
             MenuTheme.StyleSkinButton(journalButton, "Honey", MenuTheme.HoneyInk, true, 1.05f);
-            journalButton.onClick.AddListener(() => JournalRequested?.Invoke());
+            journalButton.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); JournalRequested?.Invoke(); });
 
             // 5개 조사 단서 카드 스트립
             RectTransform cluesRow = MainMenuWidgets.CreateRectBox(
@@ -941,7 +950,7 @@ namespace DefenceGame.UI
                     filterRow, QuestFilterPrefix + cat, qFilters[i].label,
                     new Vector2(0f, 0.16f), new Vector2(0f, 0.84f),
                     new Vector2(left, 0f), new Vector2(left + 102f, 0f), 14f, Color.white, ButtonLabelName);
-                btn.onClick.AddListener(() => SelectQuestCategory(cat));
+                btn.onClick.AddListener(() => { _sound.Play(SoundCues.UiTab); SelectQuestCategory(cat); });
                 _questFilterButtons[cat] = btn;
             }
 
@@ -955,7 +964,7 @@ namespace DefenceGame.UI
                 new Vector2(1f, 0.16f), new Vector2(1f, 0.84f),
                 new Vector2(-174f, 0f), new Vector2(-14f, 0f), 14f, Color.white, ButtonLabelName);
             MenuTheme.StyleSkinButton(claimAllButton, "Honey", MenuTheme.HoneyInk, true, 1.25f);
-            claimAllButton.onClick.AddListener(() => QuestClaimAllRequested?.Invoke());
+            claimAllButton.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); QuestClaimAllRequested?.Invoke(); });
 
             ScrollRect questScroll = MainMenuWidgets.CreateVerticalScrollView(
                 panel, QuestListName, new Vector2(0f, 0.015f), new Vector2(1f, 0.635f),
@@ -1011,7 +1020,7 @@ namespace DefenceGame.UI
                 new Vector2(0.5f, 0.08f), new Vector2(0.5f, 0.08f),
                 new Vector2(-102f, 0f), new Vector2(102f, 48f), 19f, Color.white, ButtonLabelName);
             MenuTheme.StyleSkinButton(closeBtn, "Honey", MenuTheme.HoneyInk, true, 1.0f);
-            closeBtn.onClick.AddListener(HideInfoPopup);
+            closeBtn.onClick.AddListener(() => { _sound.Play(SoundCues.UiBack); HideInfoPopup(); });
 
             _infoPopup.SetActive(false);
         }
@@ -1264,7 +1273,7 @@ namespace DefenceGame.UI
                         Vector2.zero, Vector2.zero, 14f, Color.white, ButtonLabelName);
                     MenuTheme.StyleSpriteButton(leftBtn, MenuTheme.DarkButtonSprite, MenuTheme.BrassBright, true, 1.45f);
                     string capturedId = unit.Id;
-                    leftBtn.onClick.AddListener(() => DeckMoveRequested?.Invoke(capturedId, -1));
+                    leftBtn.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); DeckMoveRequested?.Invoke(capturedId, -1); });
                 }
 
                 if (i < deck.Count - 1)
@@ -1275,7 +1284,7 @@ namespace DefenceGame.UI
                         Vector2.zero, Vector2.zero, 14f, Color.white, ButtonLabelName);
                     MenuTheme.StyleSpriteButton(rightBtn, MenuTheme.DarkButtonSprite, MenuTheme.BrassBright, true, 1.45f);
                     string capturedId = unit.Id;
-                    rightBtn.onClick.AddListener(() => DeckMoveRequested?.Invoke(capturedId, 1));
+                    rightBtn.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); DeckMoveRequested?.Invoke(capturedId, 1); });
                 }
             }
         }
@@ -1383,7 +1392,7 @@ namespace DefenceGame.UI
 
                 buyBtn.interactable = affordable;
                 string capturedId = item.Id;
-                buyBtn.onClick.AddListener(() => ShopPurchaseRequested?.Invoke(capturedId));
+                buyBtn.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); ShopPurchaseRequested?.Invoke(capturedId); });
             }
         }
 
@@ -1485,7 +1494,7 @@ namespace DefenceGame.UI
 
                 claimBtn.interactable = ready && !claimed;
                 string capturedId = q.Id;
-                claimBtn.onClick.AddListener(() => QuestClaimRequested?.Invoke(capturedId));
+                claimBtn.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); QuestClaimRequested?.Invoke(capturedId); });
             }
         }
 

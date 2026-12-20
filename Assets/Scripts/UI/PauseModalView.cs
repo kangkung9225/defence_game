@@ -54,6 +54,12 @@ namespace DefenceGame.UI
         private Button _resumeButton;
         private Button _retryButton;
         private Button _quitButton;
+        private ISoundOut _sound = NullSoundOut.Instance;
+
+        public void SetSoundOut(ISoundOut soundOut)
+        {
+            _sound = soundOut ?? NullSoundOut.Instance;
+        }
 
         /// <summary>재도전 버튼. 첫 클릭 한 번만 보낸다.</summary>
         public event Action RetryRequested;
@@ -191,6 +197,7 @@ namespace DefenceGame.UI
         {
             if (IsShown && TryLockButtons())
             {
+                _sound.Play(SoundCues.UiBack);
                 Close();
             }
         }
@@ -199,6 +206,7 @@ namespace DefenceGame.UI
         {
             if (IsShown && TryLockButtons())
             {
+                _sound.Play(SoundCues.UiClick);
                 RetryRequested?.Invoke();
             }
         }
@@ -208,6 +216,7 @@ namespace DefenceGame.UI
             // onClick.Invoke()는 interactable을 무시하므로 직접 확인한다(재도전 후 잠긴 상태 등).
             if (IsShown && _quitButton.IsInteractable())
             {
+                _sound.Play(SoundCues.UiClick);
                 QuitRequested?.Invoke();
             }
         }

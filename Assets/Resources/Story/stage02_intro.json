@@ -1,0 +1,30 @@
+{
+  "id": "stage02_intro",
+  "slides": [
+    {
+      "speaker": "라울",
+      "text": "송전탑의 통신선이 끊겨 있습니다. 탑을 지키는 제국 병사들 때문에 수리반도 들어가지 못했습니다.",
+      "portrait": "raul",
+      "background": "Stage02",
+      "bgm": "bgm.story_investigation"
+    },
+    {
+      "speaker": "다래",
+      "text": "저 선만 고치면 철교에 있는 엄마 목소리를 들을 수 있어요?",
+      "portrait": "",
+      "background": "Stage02"
+    },
+    {
+      "speaker": "이리스",
+      "text": "응. 하지만 병사들이 우리를 공격하고 있어. 라울 기사님, 수리반이 안전하게 일할 수 있도록 길을 열어 주세요.",
+      "portrait": "iris",
+      "background": "Stage02"
+    },
+    {
+      "speaker": "라울",
+      "text": "알겠습니다. 성소를 지키며 제국의 중계 기지를 멈추겠습니다.",
+      "portrait": "raul",
+      "background": "Stage02"
+    }
+  ]
+}

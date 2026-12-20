@@ -1,4 +1,5 @@
 using System;
+using DefenceGame.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -53,6 +54,12 @@ namespace DefenceGame.UI
         private TMP_Text _statusText;
         private Button _googleSignInButton;
         private Button _guestStartButton;
+        private ISoundOut _sound = NullSoundOut.Instance;
+
+        public void SetSoundOut(ISoundOut soundOut)
+        {
+            _sound = soundOut ?? NullSoundOut.Instance;
+        }
 
         public event Action GoogleSignInRequested;
         public event Action GuestStartRequested;
@@ -105,11 +112,13 @@ namespace DefenceGame.UI
 
         private void HandleGoogleSignInClicked()
         {
+            _sound.Play(SoundCues.UiClick);
             GoogleSignInRequested?.Invoke();
         }
 
         private void HandleGuestStartClicked()
         {
+            _sound.Play(SoundCues.UiClick);
             GuestStartRequested?.Invoke();
         }
 

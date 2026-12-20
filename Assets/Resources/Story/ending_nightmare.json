@@ -1,0 +1,55 @@
+{
+  "id": "ending_nightmare",
+  "slides": [
+    {
+      "speaker": "다래 엄마",
+      "text": "9호야, 팔을 움직여 봐. 전투 때 망가진 부품을 새로 갈았어. 다시 다리를 지킬 수 있겠니?",
+      "portrait": "",
+      "background": "Stage05",
+      "bgm": "bgm.story_investigation"
+    },
+    {
+      "speaker": "브루노 9호",
+      "text": "정상 작동합니다. 저를 고쳐 주셔서 감사합니다. 잘못된 명령 때문에 정비사님과 다래를 위험하게 했습니다. 죄송합니다.",
+      "portrait": "bruno",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "다래 엄마",
+      "text": "그 명령을 내린 사람은 따로 있어. 이제 우리 힘으로 다시 지키자. 협곡에서 다친 작은 생명체를 수레로 옮겼던 것 기억하니? 보호소에 함께 가 보자.",
+      "portrait": "",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "브루노 9호",
+      "text": "그때 다쳤던 작은 생명체군요. 이제 걸을 수 있지만 아직 천천히 움직입니다. 제가 손을 내밀어도 괜찮을까요?",
+      "portrait": "bruno",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "다래 엄마",
+      "text": "겁내지 않도록 천천히. 네가 먼저 도와주면 저 아이도 기다려 줄 거야.",
+      "portrait": "",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "브루노 9호",
+      "text": "다가왔습니다. 제 쇳덩이 손끝에 머리를 기댔어요. …정비사님이 제 팔을 고쳐 주셨듯, 저도 이 아이가 다시 걸을 때까지 옆을 지킬 수 있겠네요.",
+      "portrait": "bruno",
+      "background": "Stage05",
+      "sfx": "story.warm_chime"
+    },
+    {
+      "speaker": "",
+      "text": "브루노 9호가 송신한 원본 서명으로 수석 사제는 실각해 징역 10년을 선고받았다. 황동 철교 검문소에는 다시 평시의 합동 규정이 돌아왔다.",
+      "portrait": "",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "",
+      "text": "[NIGHTMARE ENDING · FIN] 브루노의 다음 당직\n다래 엄마와 브루노는 다리와 그 주변에 사는 생명들을 함께 돌보기로 했습니다.\n(안내: 모든 전장을 마치면 국경의 첫 장날을 볼 수 있습니다.)",
+      "portrait": "",
+      "background": "Stage05"
+    }
+  ]
+}

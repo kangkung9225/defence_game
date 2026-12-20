@@ -1,0 +1,37 @@
+{
+  "id": "stage03_intro",
+  "slides": [
+    {
+      "speaker": "이리스",
+      "text": "송전탑에서 찾은 부품이 바로 이 제국 서쪽 교두보 공방에서 만들어졌어요. 철교 앞 철도 정비와 화력 지원을 겸하는 곳인데, 주문자만 알면 경보 이유도 풀릴 거예요.",
+      "portrait": "iris",
+      "background": "Stage03",
+      "bgm": "bgm.story_investigation"
+    },
+    {
+      "speaker": "라울",
+      "text": "공방을 지키는 제국 포대가 저희를 향해 포문을 열고 있습니다. 안에는 견습공들도 있는 것 같습니다.",
+      "portrait": "raul",
+      "background": "Stage03"
+    },
+    {
+      "speaker": "베라",
+      "text": "교단 놈들, 더 다가오지 마! 휴전 깨고 먼저 총 쏜 게 누군데, 이제 와서 확인?! 내 공방 애들 손끝 하나라도 다치면 가만 안 둔다!",
+      "portrait": "vera",
+      "background": "Stage03",
+      "sfx": "story.cannon_distant"
+    },
+    {
+      "speaker": "이리스",
+      "text": "우린 주문서를 확인하러 왔어요! 공방에 있는 분들이 다치지 않게 길을 열어 주세요!",
+      "portrait": "iris",
+      "background": "Stage03"
+    },
+    {
+      "speaker": "베라",
+      "text": "그 말을 어떻게 믿지? 아이들을 먼저 대피시키겠다. 그때까지 이 공방은 내가 지켜!",
+      "portrait": "vera",
+      "background": "Stage03"
+    }
+  ]
+}
