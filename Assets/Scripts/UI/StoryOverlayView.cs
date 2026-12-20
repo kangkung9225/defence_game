@@ -876,15 +876,16 @@ namespace DefenceGame.UI
             backdrop.color = new Color32(4, 10, 9, 255);
             backdrop.raycastTarget = true;
 
-            // 은은한 황동 철교 배경 (주변을 깊게 눌러 극장형 몰입감 확보)
-            Texture2D bgTex = Resources.Load<Texture2D>("BattleMenus/Frontline/Stage05");
+            // 은은한 전선 지도(WorldMap) 일러스트 배경 (여정 전체를 담고 주변은 깊게 눌러 몰입감 확보)
+            Texture2D bgTex = Resources.Load<Texture2D>("BattleMenus/WorldMap");
+            if (bgTex == null) bgTex = Resources.Load<Texture2D>("BattleMenus/Frontline/Stage01");
             if (bgTex != null)
             {
                 RectTransform bgRt = MainMenuWidgets.CreateRectBox(
                     panelObj.transform, "BackdropArt", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
                 var raw = bgRt.gameObject.AddComponent<RawImage>();
                 raw.texture = bgTex;
-                raw.color = new Color(0.76f, 0.84f, 0.80f, 0.14f);
+                raw.color = new Color(0.80f, 0.86f, 0.82f, 0.16f);
                 raw.raycastTarget = false;
             }
 
@@ -925,13 +926,13 @@ namespace DefenceGame.UI
             _progressFill.GetComponent<Image>().raycastTarget = false;
 
             TMP_Text headerLabel = MainMenuWidgets.CreateAnchoredText(
-                panelObj.transform, "HeaderLabel", 14f, new Vector2(0.05f, 0.93f), new Vector2(0.55f, 0.99f),
+                panelObj.transform, "HeaderLabel", 16f, new Vector2(0.05f, 0.93f), new Vector2(0.55f, 0.99f),
                 Vector2.zero, Vector2.zero, TextAlignmentOptions.MidlineLeft, MenuTheme.BrassBright, false);
             headerLabel.fontStyle = FontStyles.Bold;
             headerLabel.text = "ENDING CREDITS  ·  오늘도 평화로운 전쟁";
 
             TMP_Text headerRight = MainMenuWidgets.CreateAnchoredText(
-                panelObj.transform, "HeaderSub", 12f, new Vector2(0.55f, 0.93f), new Vector2(0.95f, 0.99f),
+                panelObj.transform, "HeaderSub", 15f, new Vector2(0.55f, 0.93f), new Vector2(0.95f, 0.99f),
                 Vector2.zero, Vector2.zero, TextAlignmentOptions.MidlineRight, MenuTheme.SageMuted, false);
             headerRight.text = "크레타스 (KERTASMU)  ·  앱 개발 원정대";
 
@@ -955,15 +956,15 @@ namespace DefenceGame.UI
                 "Music by Kevin MacLeod (incompetech.com)\n\n" +
                 "Village Consort  ·  Industrial Cinematic  ·  Iron Horse\n" +
                 "Industrial Revolution  ·  Heartwarming\n\n" +
-                "<size=14><color=#9FB2A7>Licensed under Creative Commons: By Attribution 4.0 License\n" +
+                "<size=17><color=#B2C4BA>Licensed under Creative Commons: By Attribution 4.0 License\n" +
                 "http://creativecommons.org/licenses/by/4.0/</color></size>");
             AddCreditsSection(ref y, "효과음  ·  SFX",
                 "Mixkit Sound Effects (mixkit.co)\n\n" +
                 "전투 · 유닛 효과음 v2 (95종)  ·  스토리 효과음 (16종)\n" +
-                "<size=14><color=#9FB2A7>Mixkit Sound Effects Free License</color></size>");
+                "<size=17><color=#B2C4BA>Mixkit Sound Effects Free License</color></size>");
             AddCreditsSection(ref y, "글꼴  ·  TYPOGRAPHY",
                 "나눔고딕 (NanumGothic)\n\n" +
-                "<size=14><color=#9FB2A7>Copyright (c) 2010, NHN Corporation\n" +
+                "<size=17><color=#B2C4BA>Copyright (c) 2010, NHN Corporation\n" +
                 "SIL Open Font License, Version 1.1</color></size>");
             AddCreditsSection(ref y, "사용한 엔진",
                 "Unity 6  ·  TextMeshPro  ·  Input System");
@@ -983,37 +984,37 @@ namespace DefenceGame.UI
 
             // 하단 컨트롤 바
             TMP_Text hint = MainMenuWidgets.CreateAnchoredText(
-                panelObj.transform, "Hint", 13f, new Vector2(0.05f, 0.018f), new Vector2(0.46f, 0.084f),
+                panelObj.transform, "Hint", 15f, new Vector2(0.05f, 0.018f), new Vector2(0.46f, 0.084f),
                 Vector2.zero, Vector2.zero, TextAlignmentOptions.MidlineLeft, MenuTheme.SageMuted, false);
             hint.text = "SPACE 일시정지 / 재생  ·  ESC 닫기";
 
             _pauseBtn = MainMenuWidgets.CreateAnchoredButton(
                 panelObj.transform, "PauseCreditsButton", "일시정지",
-                new Vector2(1f, 0.022f), new Vector2(1f, 0.080f),
-                new Vector2(-534f, 0f), new Vector2(-416f, 0f), 14f, Color.white, "Label");
+                new Vector2(1f, 0.020f), new Vector2(1f, 0.082f),
+                new Vector2(-558f, 0f), new Vector2(-432f, 0f), 15f, Color.white, "Label");
             _pauseBtnLabel = _pauseBtn.GetComponentInChildren<TMP_Text>(true);
             _pauseBtn.onClick.AddListener(TogglePause);
             UpdatePauseButtonUI();
 
             _restartBtn = MainMenuWidgets.CreateAnchoredButton(
                 panelObj.transform, "RestartCreditsButton", "처음부터",
-                new Vector2(1f, 0.022f), new Vector2(1f, 0.080f),
-                new Vector2(-404f, 0f), new Vector2(-296f, 0f), 14f, Color.white, "Label");
+                new Vector2(1f, 0.020f), new Vector2(1f, 0.082f),
+                new Vector2(-420f, 0f), new Vector2(-304f, 0f), 15f, Color.white, "Label");
             MenuTheme.StyleSpriteButton(_restartBtn, MenuTheme.TabInactiveSprite, MenuTheme.IvoryText, true, 1.15f);
             _restartBtn.onClick.AddListener(RestartRoll);
 
             _fastBtn = MainMenuWidgets.CreateAnchoredButton(
                 panelObj.transform, "FastForwardButton", "2.5x 빠르게",
-                new Vector2(1f, 0.022f), new Vector2(1f, 0.080f),
-                new Vector2(-284f, 0f), new Vector2(-162f, 0f), 14f, Color.white, "Label");
+                new Vector2(1f, 0.020f), new Vector2(1f, 0.082f),
+                new Vector2(-292f, 0f), new Vector2(-162f, 0f), 15f, Color.white, "Label");
             MenuTheme.StyleSpriteButton(_fastBtn, MenuTheme.TabInactiveSprite, MenuTheme.BrassBright, true, 1.15f);
             _fastBtnLabel = _fastBtn.GetComponentInChildren<TMP_Text>(true);
             _fastBtn.onClick.AddListener(ToggleFast);
 
             _closeBtn = MainMenuWidgets.CreateAnchoredButton(
                 panelObj.transform, "CloseCreditsButton", "닫기",
-                new Vector2(1f, 0.022f), new Vector2(1f, 0.080f),
-                new Vector2(-150f, 0f), new Vector2(-52f, 0f), 15f, Color.white, "Label");
+                new Vector2(1f, 0.020f), new Vector2(1f, 0.082f),
+                new Vector2(-150f, 0f), new Vector2(-50f, 0f), 16f, Color.white, "Label");
             MenuTheme.StyleSkinButton(_closeBtn, "Honey", MenuTheme.HoneyInk, true, 1.15f);
             _closeBtn.onClick.AddListener(Close);
 
@@ -1053,22 +1054,22 @@ namespace DefenceGame.UI
 
         private void AddCreditsTitleBlock(ref float y)
         {
-            y += 54f;
-            TMP_Text sub = CreateRollText(ref y, 28f, 14f, MenuTheme.BrassBright, FontStyles.Bold);
+            y += 58f;
+            TMP_Text sub = CreateRollText(ref y, 30f, 16f, MenuTheme.BrassBright, FontStyles.Bold);
             sub.text = "OPTICAL SANCTUM  ·  THE ROAD TO BRASS BRIDGE";
 
-            y += 10f;
-            TMP_Text title = CreateRollText(ref y, 76f, 54f, Color.white, FontStyles.Bold);
+            y += 12f;
+            TMP_Text title = CreateRollText(ref y, 82f, 60f, Color.white, FontStyles.Bold);
             MenuTheme.SetGoldGradient(title);
             title.text = "오늘도 평화로운 전쟁";
 
             y += 8f;
-            TMP_Text tagline = CreateRollText(ref y, 36f, 20f, MenuTheme.IvoryText, FontStyles.Normal);
+            TMP_Text tagline = CreateRollText(ref y, 40f, 24f, MenuTheme.IvoryText, FontStyles.Normal);
             tagline.text = "황동 철교로 가는 길";
 
-            y += 28f;
-            AddOrnamentRule(ref y, 380f);
-            y += 72f;
+            y += 30f;
+            AddOrnamentRule(ref y, 400f);
+            y += 74f;
         }
 
         private void AddOrnamentRule(ref float y, float width)
@@ -1089,28 +1090,28 @@ namespace DefenceGame.UI
 
         private void AddCreditsBrandSection(ref float y)
         {
-            AddOrnamentRule(ref y, 280f);
-            y += 38f;
+            AddOrnamentRule(ref y, 300f);
+            y += 42f;
 
-            TMP_Text label = CreateRollText(ref y, 28f, 14f, MenuTheme.BrassBright, FontStyles.Bold);
+            TMP_Text label = CreateRollText(ref y, 32f, 16f, MenuTheme.BrassBright, FontStyles.Bold);
             label.text = "CREATED WITH";
-            y += 14f;
+            y += 16f;
 
             // 투명 다크 배경용 크레타스(KERTASMU) 공식 로고 + 은은한 후광
             RectTransform glow = MainMenuWidgets.CreateRectBox(
                 _roll, "BrandGlow", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(-340f, -y - 140f), new Vector2(340f, -y + 20f));
+                new Vector2(-360f, -y - 148f), new Vector2(360f, -y + 20f));
             var glowRaw = glow.gameObject.AddComponent<RawImage>();
             glowRaw.texture = MenuTheme.RadialGlowTexture;
             glowRaw.color = new Color(1f, 0.88f, 0.58f, 0.14f);
             glowRaw.raycastTarget = false;
 
-            AddCretasLogo(ref y, 500f, 100f, "CretasLogoTop");
-            y += 12f;
+            AddCretasLogo(ref y, 520f, 104f, "CretasLogoTop");
+            y += 14f;
 
-            TMP_Text studioLabel = CreateRollText(ref y, 30f, 16f, MenuTheme.IvoryText, FontStyles.Normal);
+            TMP_Text studioLabel = CreateRollText(ref y, 34f, 18f, MenuTheme.IvoryText, FontStyles.Normal);
             studioLabel.text = "크레타스 (KERTASMU)  ·  앱 개발 원정대";
-            y += 88f;
+            y += 92f;
         }
 
         private void AddCretasLogo(ref float y, float width, float height, string objName)
@@ -1146,119 +1147,82 @@ namespace DefenceGame.UI
 
         private void AddCreditsTeamSection(ref float y)
         {
-            // PROJECT LEAD · 총괄 (호걸이)
-            TMP_Text leadHdr = CreateRollText(ref y, 30f, 15f, MenuTheme.BrassBright, FontStyles.Bold);
-            leadHdr.text = "PROJECT LEAD  ·  총괄";
-            y += 14f;
+            TMP_Text hdr = CreateRollText(ref y, 38f, 22f, MenuTheme.BrassBright, FontStyles.Bold);
+            hdr.text = "만든 사람들";
+            y += 8f;
 
-            const float leadW = 476f;
-            const float leadH = 98f;
-            RectTransform leadCard = MainMenuWidgets.CreateRectBox(
-                _roll, "Member_kangkung9225", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                new Vector2(-leadW * 0.5f, -y - leadH), new Vector2(leadW * 0.5f, -y), Color.white);
-            MenuTheme.ApplySliced(leadCard.GetComponent<Image>(), MenuTheme.CardActiveSprite, new Color(1f, 1f, 1f, 0.96f), 1.15f);
-            leadCard.GetComponent<Image>().raycastTarget = false;
-            MenuTheme.AddShadow(leadCard.GetComponent<Image>(), new Color32(0, 0, 0, 150), new Vector2(0f, -6f));
+            TMP_Text sub = CreateRollText(ref y, 32f, 18f, new Color32(214, 226, 219, 240), FontStyles.Normal);
+            sub.text = "함께 머리를 맞대고 기획·스토리·개발·피드백을 나누며 완성했습니다.";
+            y += 28f;
 
-            TMP_Text leadName = MainMenuWidgets.CreateAnchoredText(
-                leadCard, "Name", 28f, new Vector2(0f, 0.42f), new Vector2(1f, 0.92f),
-                Vector2.zero, Vector2.zero, TextAlignmentOptions.Center, MenuTheme.IvoryText, false);
-            leadName.fontStyle = FontStyles.Bold;
-            leadName.text = "호걸이";
-
-            TMP_Text leadHandle = MainMenuWidgets.CreateAnchoredText(
-                leadCard, "Handle", 15f, new Vector2(0f, 0.12f), new Vector2(1f, 0.44f),
-                Vector2.zero, Vector2.zero, TextAlignmentOptions.Center, MenuTheme.BrassBright, false);
-            leadHandle.text = "@kangkung9225";
-
-            MenuTheme.AddFrame(leadCard, "Rim", MenuTheme.FrameBrightBrassSprite, 1.1f);
-            y += leadH + 74f;
-
-            // CO-DEVELOPERS · 게임 개발 공통 & 기여 (역할 구분 없이 3 + 2 중앙 정렬)
-            TMP_Text devHdr = CreateRollText(ref y, 30f, 15f, MenuTheme.BrassBright, FontStyles.Bold);
-            devHdr.text = "CO-DEVELOPERS  ·  게임 개발 공통 & 기여";
-            y += 6f;
-
-            TMP_Text devSub = CreateRollText(ref y, 28f, 15f, new Color32(204, 218, 210, 235), FontStyles.Normal);
-            devSub.text = "함께 머리를 맞대고 기획·스토리·개발·피드백을 나누며 작품을 완성했습니다.";
-            y += 22f;
-
-            (string displayName, string handle)[] row1 =
+            // GitHub 활동(커밋 · PR · 이슈 합산) 순 정렬 — 과도한 강조나 큰 카드 없이 차분한 영화 크레딧 행
+            (string displayName, string handle)[] members =
             {
-                ("자취2회차", "@mumyung3"),
+                ("호걸이", "@kangkung9225"),
+                ("나만고양이없어", "@lazycat0813"),
                 ("일도", "@beom205"),
-                ("나만고양이없어", "@lazycat0813")
-            };
-            AddMemberRow(ref y, row1);
-
-            y += 18f;
-            (string displayName, string handle)[] row2 =
-            {
+                ("자취2회차", "@mumyung3"),
                 ("취업하고 싶은 청년", "@jjw4376"),
                 ("으네", "@somacho1")
             };
-            AddMemberRow(ref y, row2);
 
-            y += 78f;
-        }
+            const float rowW = 620f;
+            const float rowH = 54f;
 
-        private void AddMemberRow(ref float y, (string displayName, string handle)[] entries)
-        {
-            const float cardW = 286f;
-            const float cardH = 84f;
-            const float gapX = 22f;
-            float totalW = entries.Length * cardW + (entries.Length - 1) * gapX;
-            float startX = -totalW * 0.5f;
-
-            for (int i = 0; i < entries.Length; i++)
+            for (int i = 0; i < members.Length; i++)
             {
-                var m = entries[i];
-                float left = startX + i * (cardW + gapX);
-                RectTransform card = MainMenuWidgets.CreateRectBox(
+                var m = members[i];
+                RectTransform row = MainMenuWidgets.CreateRectBox(
                     _roll, "Member_" + m.handle.TrimStart('@'), new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2(left, -y - cardH), new Vector2(left + cardW, -y), Color.white);
-                MenuTheme.ApplySliced(card.GetComponent<Image>(), MenuTheme.CardSprite, new Color(0.95f, 1f, 0.97f, 0.93f), 1.3f);
-                card.GetComponent<Image>().raycastTarget = false;
-                MenuTheme.AddShadow(card.GetComponent<Image>(), new Color32(0, 0, 0, 120), new Vector2(0f, -4f));
+                    new Vector2(-rowW * 0.5f, -y - rowH), new Vector2(rowW * 0.5f, -y));
 
                 TMP_Text nameTxt = MainMenuWidgets.CreateAnchoredText(
-                    card, "Name", 20f, new Vector2(0f, 0.44f), new Vector2(1f, 0.90f),
-                    new Vector2(12f, 0f), new Vector2(-12f, 0f), TextAlignmentOptions.Center, MenuTheme.IvoryText, false);
+                    row, "Name", 24f, new Vector2(0f, 0f), new Vector2(0.58f, 1f),
+                    new Vector2(18f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft, MenuTheme.IvoryText, false);
                 nameTxt.fontStyle = FontStyles.Bold;
                 nameTxt.text = m.displayName;
 
                 TMP_Text handleTxt = MainMenuWidgets.CreateAnchoredText(
-                    card, "Handle", 13f, new Vector2(0f, 0.12f), new Vector2(1f, 0.44f),
-                    new Vector2(12f, 0f), new Vector2(-12f, 0f), TextAlignmentOptions.Center, MenuTheme.SageMuted, false);
+                    row, "Handle", 18f, new Vector2(0.58f, 0f), new Vector2(1f, 1f),
+                    Vector2.zero, new Vector2(-18f, 0f), TextAlignmentOptions.MidlineRight, MenuTheme.BrassBright, false);
                 handleTxt.text = m.handle;
 
-                MenuTheme.AddFrame(card, "Rim", MenuTheme.FrameHairlineSprite, 1.25f);
+                if (i < members.Length - 1)
+                {
+                    RectTransform sep = MainMenuWidgets.CreateRectBox(
+                        row, "Line", new Vector2(0.02f, 0f), new Vector2(0.98f, 0f),
+                        Vector2.zero, new Vector2(0f, 1f),
+                        new Color(MenuTheme.BrassBorder.r, MenuTheme.BrassBorder.g, MenuTheme.BrassBorder.b, 0.24f));
+                    sep.GetComponent<Image>().raycastTarget = false;
+                }
+
+                y += rowH + 6f;
             }
 
-            y += cardH;
+            y += 74f;
         }
 
         private void AddCreditsSection(ref float y, string heading, string body)
         {
-            TMP_Text h = CreateRollText(ref y, 34f, 18f, MenuTheme.BrassBright, FontStyles.Bold);
+            TMP_Text h = CreateRollText(ref y, 38f, 22f, MenuTheme.BrassBright, FontStyles.Bold);
             h.text = heading;
-            y += 10f;
+            y += 12f;
 
             string[] lines = body.Split('\n');
-            float hPx = Mathf.Max(46f, lines.Length * 29f + 14f);
-            TMP_Text b = CreateRollText(ref y, hPx, 19f, MenuTheme.IvoryText, FontStyles.Normal);
+            float hPx = Mathf.Max(52f, lines.Length * 34f + 16f);
+            TMP_Text b = CreateRollText(ref y, hPx, 22f, MenuTheme.IvoryText, FontStyles.Normal);
             b.text = body;
-            y += 68f;
+            y += 74f;
         }
 
         private void AddCreditsCastStrip(ref float y)
         {
-            AddOrnamentRule(ref y, 280f);
-            y += 34f;
+            AddOrnamentRule(ref y, 300f);
+            y += 38f;
 
-            TMP_Text h = CreateRollText(ref y, 34f, 19f, MenuTheme.BrassBright, FontStyles.Bold);
+            TMP_Text h = CreateRollText(ref y, 38f, 22f, MenuTheme.BrassBright, FontStyles.Bold);
             h.text = "주요 등장인물";
-            y += 20f;
+            y += 22f;
 
             (string id, string name, string role)[] row1 =
             {
@@ -1269,7 +1233,7 @@ namespace DefenceGame.UI
             };
             AddPortraitRow(ref y, row1);
 
-            y += 20f;
+            y += 24f;
             (string id, string name, string role)[] row2 =
             {
                 ("darae", "다래", "국경 마을의 아이"),
@@ -1279,14 +1243,14 @@ namespace DefenceGame.UI
                 ("villager", "협곡 주민", "포자 협곡 길안내인")
             };
             AddPortraitRow(ref y, row2);
-            y += 78f;
+            y += 84f;
         }
 
         private void AddPortraitRow(ref float y, (string id, string name, string role)[] entries)
         {
-            const float cardW = 148f;
-            const float cardH = 142f;
-            const float gap = 22f;
+            const float cardW = 166f;
+            const float cardH = 162f;
+            const float gap = 20f;
             float totalW = entries.Length * cardW + (entries.Length - 1) * gap;
             float startX = -totalW * 0.5f;
 
@@ -1296,7 +1260,7 @@ namespace DefenceGame.UI
                 float cx = startX + i * (cardW + gap) + cardW * 0.5f;
                 RectTransform frame = MainMenuWidgets.CreateRectBox(
                     _roll, "Cast_" + e.id, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2(cx - 46f, -y - 92f), new Vector2(cx + 46f, -y), Color.white);
+                    new Vector2(cx - 52f, -y - 104f), new Vector2(cx + 52f, -y), Color.white);
                 MenuTheme.ApplySliced(frame.GetComponent<Image>(), MenuTheme.SlotSprite, Color.white, 1.8f);
                 frame.GetComponent<Image>().raycastTarget = false;
                 MenuTheme.AddShadow(frame.GetComponent<Image>(), new Color32(0, 0, 0, 120), new Vector2(0f, -4f));
@@ -1321,14 +1285,14 @@ namespace DefenceGame.UI
 
                 RectTransform nameRt = MainMenuWidgets.CreateRectBox(
                     _roll, "Name_" + e.id, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
-                    new Vector2(cx - cardW * 0.5f, -y - cardH), new Vector2(cx + cardW * 0.5f, -y - 98f));
+                    new Vector2(cx - cardW * 0.5f, -y - cardH), new Vector2(cx + cardW * 0.5f, -y - 110f));
                 TMP_Text nt = nameRt.gameObject.AddComponent<TextMeshProUGUI>();
                 nt.font = UiFont.Korean;
-                nt.fontSize = 13f;
+                nt.fontSize = 16f;
                 nt.alignment = TextAlignmentOptions.Top;
                 nt.color = MenuTheme.IvoryText;
                 nt.raycastTarget = false;
-                nt.text = $"<b>{e.name}</b>\n<size=11><color=#9FB2A7>{e.role}</color></size>";
+                nt.text = $"<b>{e.name}</b>\n<size=13><color=#B2C4BA>{e.role}</color></size>";
             }
 
             y += cardH;
@@ -1336,25 +1300,25 @@ namespace DefenceGame.UI
 
         private void AddCreditsClosingBlock(ref float y)
         {
-            y += 18f;
-            AddOrnamentRule(ref y, 320f);
-            y += 38f;
-
-            TMP_Text msg = CreateRollText(ref y, 48f, 22f, MenuTheme.IvoryText, FontStyles.Normal);
-            msg.text = "황동 철교 너머, 평화로운 아침을 함께 열어 주셔서 감사합니다.";
             y += 22f;
+            AddOrnamentRule(ref y, 340f);
+            y += 42f;
 
-            TMP_Text end = CreateRollText(ref y, 56f, 36f, Color.white, FontStyles.Bold);
+            TMP_Text msg = CreateRollText(ref y, 54f, 26f, MenuTheme.IvoryText, FontStyles.Normal);
+            msg.text = "황동 철교 너머, 평화로운 아침을 함께 열어 주셔서 감사합니다.";
+            y += 24f;
+
+            TMP_Text end = CreateRollText(ref y, 62f, 40f, Color.white, FontStyles.Bold);
             MenuTheme.SetGoldGradient(end);
             end.text = "— 감사합니다 —";
-            y += 32f;
+            y += 34f;
 
-            AddCretasLogo(ref y, 310f, 62f, "CretasLogoBottom");
-            y += 12f;
+            AddCretasLogo(ref y, 340f, 68f, "CretasLogoBottom");
+            y += 14f;
 
-            TMP_Text copy = CreateRollText(ref y, 28f, 13f, MenuTheme.SageMuted, FontStyles.Normal);
+            TMP_Text copy = CreateRollText(ref y, 32f, 16f, MenuTheme.SageMuted, FontStyles.Normal);
             copy.text = "© 2026 크레타스 (KERTASMU)  ·  앱 개발 원정대";
-            y += 54f;
+            y += 58f;
         }
 
         private TMP_Text CreateRollText(ref float y, float height, float fontSize, Color color, FontStyles style)
