@@ -94,6 +94,7 @@ namespace DefenceGame.UI
 
             EnsureView();
             UnregisterBack();
+            StopStorySfx();
 
             _scene = scene;
             _backRouter = backRouter;
@@ -119,6 +120,7 @@ namespace DefenceGame.UI
                 return;
             }
 
+            StopStorySfx();
             if (_index + 1 < _scene.Length)
             {
                 _sound.Play(SoundCues.UiClick);
@@ -139,6 +141,7 @@ namespace DefenceGame.UI
                 return;
             }
 
+            StopStorySfx();
             _sound.Play(SoundCues.UiBack);
             CompleteScene();
         }
@@ -146,6 +149,7 @@ namespace DefenceGame.UI
         /// <summary>Completed 이벤트를 발생시키지 않고 즉시 숨긴다.</summary>
         public void Hide()
         {
+            StopStorySfx();
             UnregisterBack();
             if (_panel != null)
             {
@@ -155,6 +159,12 @@ namespace DefenceGame.UI
             _scene = null;
             _index = 0;
             _completed = false;
+            _lastBgmCueId = string.Empty;
+        }
+
+        private void StopStorySfx()
+        {
+            (_sound as IStoryAudioControl)?.StopCuePrefix("story.");
         }
 
         private void Awake()
@@ -184,11 +194,13 @@ namespace DefenceGame.UI
         {
             _completed = true;
             string finishedId = _scene.Id;
+            StopStorySfx();
             _nextButton.interactable = false;
             _skipButton.interactable = false;
             UnregisterBack();
             _panel.SetActive(false);
             _scene = null;
+            _lastBgmCueId = string.Empty;
             Completed?.Invoke(finishedId);
         }
 
@@ -229,18 +241,25 @@ namespace DefenceGame.UI
             if (_portraitFrame != null && _portraitImage != null)
             {
                 Sprite portrait = !string.IsNullOrEmpty(slide.PortraitId)
-                    ? MenuTheme.LoadHeroPortrait(slide.PortraitId)
+                    ? MenuTheme.LoadStoryPortrait(slide.PortraitId)
                     : null;
                 bool showPortrait = portrait != null;
                 _portraitFrame.SetActive(showPortrait);
                 if (showPortrait)
                 {
                     _portraitImage.sprite = portrait;
-                    bool isOrder = slide.PortraitId == "iris" || slide.PortraitId == "raul";
+                    Sprite rim = MenuTheme.FrameBrassSprite;
+                    if (slide.PortraitId == "iris" || slide.PortraitId == "raul")
+                        rim = MenuTheme.FrameCyanSprite;
+                    else if (slide.PortraitId == "vera" || slide.PortraitId == "bruno" || slide.PortraitId == "apprentice")
+                        rim = MenuTheme.FrameAmberSprite;
+                    else if (slide.PortraitId == "high_priest")
+                        rim = MenuTheme.BadgeCrimsonSprite;
                     if (_portraitRim != null)
                     {
                         MenuTheme.ApplySliced(_portraitRim,
-                            isOrder ? MenuTheme.FrameCyanSprite : MenuTheme.FrameAmberSprite, Color.white, 1.2f);
+                            slide.PortraitId == "high_priest" ? MenuTheme.FrameBrightBrassSprite : rim,
+                            slide.PortraitId == "high_priest" ? new Color32(228, 100, 96, 255) : Color.white, 1.2f);
                     }
                 }
             }
@@ -286,23 +305,23 @@ namespace DefenceGame.UI
             backdrop.raycastTarget = true;
             _panel = panelObject;
 
-            // 전장 배경 이미지 + 수직 비네트 (대사 가독성을 유지하며 분위기 강화)
+            // 전장 배경 이미지 + 수직 비네트 (배경 전환이 잘 보이도록 밝기 균형 조정)
             RectTransform bgRt = MainMenuWidgets.CreateRectBox(
                 panelObject.transform, "StageBackdrop", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
             _background = bgRt.gameObject.AddComponent<FrontlinePanorama>();
             _background.UseVertexLeftFade = false;
-            _background.Tint = new Color32(150, 166, 158, 120);
+            _background.Tint = new Color32(204, 212, 206, 175);
             _background.raycastTarget = false;
             _background.enabled = false;
 
             MenuTheme.AddRawTexture(panelObject.transform, "StoryVignette", MenuTheme.VerticalVignetteTexture,
-                new Color(1f, 1f, 1f, 0.85f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                new Color(1f, 1f, 1f, 0.72f), Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
 
-            // 화자 영웅 초상화 카드 (대화창 좌상단)
+            // 화자 초상화 카드 (대화창 좌상단, 더 또렷하고 큰 220×294)
             RectTransform pFrame = MainMenuWidgets.CreateRectBox(
                 panelObject.transform, "PortraitFrame",
-                new Vector2(0.08f, 0.365f), new Vector2(0.08f, 0.365f),
-                new Vector2(0f, 0f), new Vector2(188f, 252f), Color.white);
+                new Vector2(0.08f, 0.37f), new Vector2(0.08f, 0.37f),
+                new Vector2(0f, 0f), new Vector2(220f, 294f), Color.white);
             MenuTheme.ApplySliced(pFrame.GetComponent<Image>(), MenuTheme.SlotSprite, Color.white, 1.2f);
             pFrame.GetComponent<Image>().raycastTarget = false;
             MenuTheme.AddShadow(pFrame.GetComponent<Image>(), new Color32(4, 10, 8, 170), new Vector2(0f, -6f));
@@ -439,6 +458,148 @@ namespace DefenceGame.UI
             rect.anchorMax = Vector2.one;
             rect.offsetMin = Vector2.zero;
             rect.offsetMax = Vector2.zero;
+        }
+    }
+
+    /// <summary>
+    /// 전투 중 흐름을 끊지 않고 상단 중앙에 짧게 표시하는 무전·전선 대사 토스트.
+    /// 입력을 막지 않으며(blocksRaycasts = false), BossBanner(y=-122) 아래(y=-194)에 배치한다.
+    /// </summary>
+    [DisallowMultipleComponent]
+    public sealed class BattleStoryToast : MonoBehaviour
+    {
+        private const float FadeInSeconds = 0.22f;
+        private const float HoldSeconds = 4.2f;
+        private const float FadeOutSeconds = 0.35f;
+
+        private GameObject _root;
+        private CanvasGroup _group;
+        private GameObject _portraitBox;
+        private Image _portrait;
+        private Image _rim;
+        private TMP_Text _speaker;
+        private TMP_Text _body;
+        private ISoundOut _sound = NullSoundOut.Instance;
+        private float _timer;
+        private bool _active;
+
+        public void SetSoundOut(ISoundOut soundOut)
+        {
+            _sound = soundOut ?? NullSoundOut.Instance;
+        }
+
+        public void ShowSlide(StorySlide slide)
+        {
+            EnsureView();
+            bool hasPortrait = false;
+            if (!string.IsNullOrEmpty(slide.PortraitId))
+            {
+                Sprite sp = MenuTheme.LoadStoryPortrait(slide.PortraitId);
+                if (sp != null)
+                {
+                    _portrait.sprite = sp;
+                    hasPortrait = true;
+                    Sprite rim = slide.PortraitId == "iris" || slide.PortraitId == "raul"
+                        ? MenuTheme.FrameCyanSprite
+                        : (slide.PortraitId == "vera" || slide.PortraitId == "bruno" || slide.PortraitId == "apprentice"
+                            ? MenuTheme.FrameAmberSprite
+                            : MenuTheme.FrameBrassSprite);
+                    MenuTheme.ApplySliced(_rim, rim, Color.white, 1.4f);
+                }
+            }
+
+            _portraitBox.SetActive(hasPortrait);
+            _speaker.text = slide.IsNarration ? "전선 보고" : slide.Speaker;
+            _body.text = slide.Text;
+            float leftPad = hasPortrait ? 86f : 18f;
+            _speaker.rectTransform.offsetMin = new Vector2(leftPad, 0f);
+            _body.rectTransform.offsetMin = new Vector2(leftPad, 8f);
+
+            _timer = 0f;
+            _active = true;
+            _group.alpha = 0f;
+            _root.SetActive(true);
+            transform.SetAsLastSibling();
+
+            if (!string.IsNullOrEmpty(slide.SfxCueId))
+            {
+                _sound.Play(slide.SfxCueId);
+            }
+        }
+
+        public void Clear()
+        {
+            _active = false;
+            _timer = 0f;
+            if (_root != null) _root.SetActive(false);
+        }
+
+        private void Update()
+        {
+            if (!_active) return;
+            _timer += Time.unscaledDeltaTime;
+            float total = FadeInSeconds + HoldSeconds + FadeOutSeconds;
+            if (_timer >= total)
+            {
+                Clear();
+                return;
+            }
+
+            if (_timer < FadeInSeconds)
+                _group.alpha = Mathf.Clamp01(_timer / FadeInSeconds);
+            else if (_timer > FadeInSeconds + HoldSeconds)
+                _group.alpha = Mathf.Clamp01(1f - (_timer - FadeInSeconds - HoldSeconds) / FadeOutSeconds);
+            else
+                _group.alpha = 1f;
+        }
+
+        private void EnsureView()
+        {
+            if (_root != null) return;
+            if (transform is RectTransform rt)
+            {
+                rt.anchorMin = Vector2.zero;
+                rt.anchorMax = Vector2.one;
+                rt.offsetMin = Vector2.zero;
+                rt.offsetMax = Vector2.zero;
+            }
+
+            RectTransform card = MainMenuWidgets.CreateRectBox(
+                transform, "ToastCard", new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                new Vector2(-290f, -276f), new Vector2(290f, -194f), Color.white);
+            MenuTheme.ApplySliced(card.GetComponent<Image>(), MenuTheme.DialogueBoxSprite, new Color(1f, 1f, 1f, 0.94f), 1.25f);
+            card.GetComponent<Image>().raycastTarget = false;
+            MenuTheme.AddShadow(card.GetComponent<Image>(), new Color32(4, 12, 10, 150), new Vector2(0f, -4f));
+
+            _group = card.gameObject.AddComponent<CanvasGroup>();
+            _group.blocksRaycasts = false;
+            _group.interactable = false;
+
+            RectTransform pBox = MainMenuWidgets.CreateRectBox(
+                card, "PortraitBox", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(12f, -31f), new Vector2(74f, 31f), Color.white);
+            MenuTheme.ApplySliced(pBox.GetComponent<Image>(), MenuTheme.SlotSprite, Color.white, 1.8f);
+            pBox.GetComponent<Image>().raycastTarget = false;
+            RectTransform pRt = MainMenuWidgets.CreateRectBox(
+                pBox, "Img", new Vector2(0.06f, 0.06f), new Vector2(0.94f, 0.94f),
+                Vector2.zero, Vector2.zero, Color.white);
+            _portrait = pRt.GetComponent<Image>();
+            _portrait.preserveAspect = true;
+            _portrait.raycastTarget = false;
+            _rim = MenuTheme.AddFrame(pBox, "Rim", MenuTheme.FrameBrassSprite, 1.8f);
+            _portraitBox = pBox.gameObject;
+
+            _speaker = MainMenuWidgets.CreateAnchoredText(
+                card, "Speaker", 14f, new Vector2(0f, 0.66f), new Vector2(1f, 0.96f),
+                new Vector2(86f, 0f), new Vector2(-16f, 0f), TextAlignmentOptions.MidlineLeft, MenuTheme.BrassBright, false);
+            _speaker.fontStyle = FontStyles.Bold;
+
+            _body = MainMenuWidgets.CreateAnchoredText(
+                card, "Body", 14f, new Vector2(0f, 0.05f), new Vector2(1f, 0.68f),
+                new Vector2(86f, 8f), new Vector2(-16f, 0f), TextAlignmentOptions.TopLeft, MenuTheme.IvoryText, true);
+
+            _root = card.gameObject;
+            _root.SetActive(false);
         }
     }
 }

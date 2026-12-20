@@ -1,0 +1,18 @@
+{
+  "id": "stage03_hard",
+  "slides": [
+    {
+      "speaker": "공방 견습공",
+      "text": "제가 만든 부품이 거짓 경보에 쓰였다니…. 제가 잘못한 걸까요?",
+      "portrait": "apprentice",
+      "background": "Stage03",
+      "bgm": "bgm.story_investigation"
+    },
+    {
+      "speaker": "베라",
+      "text": "그 주문을 확인하고 만들라고 한 건 나야. 네 탓으로 돌리지 마. 내가 직접 주문서와 내 이름을 밝히겠다.",
+      "portrait": "vera",
+      "background": "Stage03"
+    }
+  ]
+}

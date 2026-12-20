@@ -30,20 +30,20 @@
     {
       "speaker": "다래",
       "text": "엄마…! 나 안 울려고 꾹 참았는데… 편지, 이거 엄마 주려고 아까부터 계속 꼭 쥐고 있었단 말이야… 이제 안 읽어도 돼, 그냥 나랑 집에 가…!",
-      "portrait": "",
+      "portrait": "darae",
       "background": "Stage05",
       "sfx": "story.warm_chime"
     },
     {
       "speaker": "다래 엄마",
       "text": "바보야, 우리 다래가 밤새 꾹꾹 눌러 썼을 텐데 엄마가 어떻게 안 읽어. 집에 가서 따뜻한 차 끓여 놓고 꼭 읽을게.",
-      "portrait": "",
+      "portrait": "darae_mom",
       "background": "Stage05"
     },
     {
       "speaker": "다래 엄마",
       "text": "어휴, 주머니 속에서 달걀도 다 금이 갔네… 그래도 딱 둘이 나눠 먹기 좋게 됐네. 자, 아까부터 굶었지? 엄마랑 반씩 먹자.",
-      "portrait": "",
+      "portrait": "darae_mom",
       "background": "Stage05"
     },
     {

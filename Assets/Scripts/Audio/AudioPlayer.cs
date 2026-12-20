@@ -13,8 +13,33 @@ namespace DefenceGame.Audio
     /// 번갈아 쓰며 크로스페이드한다. 게임 이벤트는 모른다(연결은 BattleAudioBinder, P2).
     /// </para>
     /// </summary>
-    public sealed class AudioPlayer : MonoBehaviour, IAudioOut
+    public sealed class AudioPlayer : MonoBehaviour, IAudioOut, IStoryAudioControl
     {
+        private const string StoryCuePrefix = "story.";
+        private const float StoryDefaultMaxSeconds = 4.5f;
+        private const float StoryFadeOutSeconds = 0.35f;
+        private const float StopPrefixFadeSeconds = 0.18f;
+
+        private static readonly Dictionary<string, float> StoryMaxDurations = new Dictionary<string, float>
+        {
+            ["story.morning_bell"] = 5.0f,
+            ["story.siren_alarm"] = 4.5f,
+            ["story.radio_static"] = 3.0f,
+            ["story.war_horn_panic"] = 5.0f,
+            ["story.cannon_distant"] = 4.0f,
+            ["story.iron_gate_slam"] = 3.2f,
+            ["story.door_unlock"] = 2.5f,
+            ["story.comm_connect"] = 3.0f,
+            ["story.knock_signal"] = 3.5f,
+            ["story.cart_creak"] = 4.0f,
+            ["story.spore_rustle"] = 3.0f,
+            ["story.robot_boot"] = 3.0f,
+            ["story.truth_transmit"] = 3.8f,
+            ["story.gate_open_win"] = 3.5f,
+            ["story.well_water"] = 3.0f,
+            ["story.warm_chime"] = 4.5f,
+        };
+
         [SerializeField] private SoundLibrary _library;
 
         [Header("Mixer Groups")]
@@ -156,6 +181,23 @@ namespace DefenceGame.Audio
             track.CueId = null;
         }
 
+        /// <summary>지정 접두사로 시작하는 재생 중 효과음을 짧게 페이드아웃 후 정지한다(예: "story.").</summary>
+        public void StopCuePrefix(string prefix)
+        {
+            if (!IsInitialized || string.IsNullOrEmpty(prefix))
+            {
+                return;
+            }
+
+            foreach (OneShotVoice voice in _voices)
+            {
+                if (voice.CueId != null && voice.CueId.StartsWith(prefix, System.StringComparison.Ordinal))
+                {
+                    BeginVoiceFadeOut(voice, StopPrefixFadeSeconds);
+                }
+            }
+        }
+
         public void SetPaused(bool paused)
         {
             if (!IsInitialized || IsPaused == paused)
@@ -167,7 +209,7 @@ namespace DefenceGame.Audio
             _musicGain.FadeTo(paused ? _library.PausedMusicVolume : FullGain, _library.MusicFadeSeconds);
             foreach (OneShotVoice voice in _voices)
             {
-                if (voice.CueId == null || voice.Channel == SoundChannel.Ui)
+                if (voice.CueId == null || IsPauseExempt(voice))
                 {
                     continue;
                 }
@@ -183,7 +225,7 @@ namespace DefenceGame.Audio
             }
         }
 
-        // 프레젠테이션 갱신만 한다(볼륨 페이드, 끝난 효과음 자리 반납). 게임 규칙 진행은 없다.
+        // 프레젠테이션 갱신만 한다(볼륨 페이드, 스토리 SFX 길이 제한, 끝난 효과음 자리 반납).
         private void Update()
         {
             if (!IsInitialized)
@@ -204,13 +246,74 @@ namespace DefenceGame.Audio
 
             foreach (OneShotVoice voice in _voices)
             {
-                bool heldByPause = IsPaused && voice.Channel != SoundChannel.Ui;
-                if (voice.CueId != null && !heldByPause && !voice.Source.isPlaying)
+                if (voice.CueId == null)
                 {
-                    _limiter.Stop(voice.CueId);
-                    voice.CueId = null;
+                    continue;
+                }
+
+                bool exempt = IsPauseExempt(voice);
+                bool heldByPause = IsPaused && !exempt;
+                if (heldByPause)
+                {
+                    continue;
+                }
+
+                voice.Elapsed += delta;
+                if (!voice.Stopping && voice.MaxDuration > 0f && voice.Elapsed >= voice.MaxDuration)
+                {
+                    BeginVoiceFadeOut(voice, StoryFadeOutSeconds);
+                }
+
+                if (voice.Stopping)
+                {
+                    voice.StopElapsed += delta;
+                    float t = voice.StopDuration > 0f ? Mathf.Clamp01(voice.StopElapsed / voice.StopDuration) : 1f;
+                    voice.Source.volume = Mathf.Lerp(voice.StopStartVolume, 0f, t);
+                    if (t >= 1f)
+                    {
+                        voice.Source.Stop();
+                        ReleaseVoice(voice);
+                        continue;
+                    }
+                }
+
+                if (!voice.Source.isPlaying)
+                {
+                    ReleaseVoice(voice);
                 }
             }
+        }
+
+        private static bool IsStoryCue(string cueId)
+        {
+            return !string.IsNullOrEmpty(cueId) && cueId.StartsWith(StoryCuePrefix, System.StringComparison.Ordinal);
+        }
+
+        private static bool IsPauseExempt(OneShotVoice voice)
+        {
+            return voice.Channel == SoundChannel.Ui || IsStoryCue(voice.CueId);
+        }
+
+        private static void BeginVoiceFadeOut(OneShotVoice voice, float duration)
+        {
+            if (voice.Stopping)
+            {
+                return;
+            }
+
+            voice.Stopping = true;
+            voice.StopStartVolume = voice.Source.volume;
+            voice.StopElapsed = 0f;
+            voice.StopDuration = Mathf.Max(0.01f, duration);
+        }
+
+        private void ReleaseVoice(OneShotVoice voice)
+        {
+            _limiter.Stop(voice.CueId);
+            voice.CueId = null;
+            voice.Stopping = false;
+            voice.Elapsed = 0f;
+            voice.MaxDuration = 0f;
         }
 
         private bool TryGetEntry(string cueId, string fallbackCueId, out string resolvedId, out SoundEntry entry)
@@ -224,6 +327,12 @@ namespace DefenceGame.Audio
 
         private void PlayOneShot(string cueId, SoundEntry entry)
         {
+            if (IsStoryCue(cueId))
+            {
+                // 새 스토리 효과음 재생 시 이전 장면의 잔여 효과음이 겹치지 않도록 즉시 정리한다.
+                StopCuePrefix(StoryCuePrefix);
+            }
+
             OneShotVoice voice = FindFreeVoice();
             if (voice == null || !_limiter.TryStart(cueId, entry.Limit, Time.unscaledTime))
             {
@@ -239,6 +348,12 @@ namespace DefenceGame.Audio
             source.Play();
             voice.CueId = cueId;
             voice.Channel = entry.Channel;
+            voice.Elapsed = 0f;
+            voice.Stopping = false;
+            voice.StopElapsed = 0f;
+            voice.MaxDuration = IsStoryCue(cueId)
+                ? (StoryMaxDurations.TryGetValue(cueId, out float cap) ? cap : StoryDefaultMaxSeconds)
+                : 0f;
         }
 
         private void StartMusic(string cueId, SoundEntry entry)
@@ -305,6 +420,12 @@ namespace DefenceGame.Audio
             public AudioSource Source { get; }
             public string CueId { get; set; }
             public SoundChannel Channel { get; set; }
+            public float Elapsed { get; set; }
+            public float MaxDuration { get; set; }
+            public bool Stopping { get; set; }
+            public float StopElapsed { get; set; }
+            public float StopDuration { get; set; }
+            public float StopStartVolume { get; set; }
         }
 
         private sealed class MusicTrack

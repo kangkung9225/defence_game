@@ -11,7 +11,7 @@
     {
       "speaker": "다래",
       "text": "언니, 저 다래예요! 엄마가 아침에 철교 신호등을 고치러 갔는데… 돌아오기로 한 수레에 안 탔어요! 다리 문이 닫혀서 못 건너온대요!",
-      "portrait": "",
+      "portrait": "darae",
       "background": "Stage01"
     },
     {
@@ -23,7 +23,7 @@
     {
       "speaker": "교단 수석 사제",
       "text": "이리스, 본부다. 제국이 먼저 공격했다는 보고가 들어왔다. 병사들을 보내 정찰 요새를 제압하라.",
-      "portrait": "",
+      "portrait": "high_priest",
       "background": "Stage01",
       "sfx": "story.radio_static"
     },
@@ -43,7 +43,7 @@
     {
       "speaker": "다래",
       "text": "…고마워요, 언니. 혹시 엄마 만나면 이 편지 좀 꼭 전해 줄래요? 아침에 같이 먹으려고 싸 온 삶은 달걀은 제가 안 깨지게 잘 들고 있을게요.",
-      "portrait": "",
+      "portrait": "darae",
       "background": "Stage01"
     },
     {

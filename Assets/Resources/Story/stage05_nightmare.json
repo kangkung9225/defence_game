@@ -1,0 +1,20 @@
+{
+  "id": "stage05_nightmare",
+  "slides": [
+    {
+      "speaker": "브루노 9호",
+      "text": "외부 덮어쓰기 코드 해시 충돌 해제. 관제실 밖 구호 신호 ‘똑똑—똑’ 인식과 동시에 제1원칙 ‘민간 통행·구호 수레 최우선 보호’가 복구되었습니다.",
+      "portrait": "bruno",
+      "background": "Stage05",
+      "sfx": "story.knock_signal",
+      "bgm": "bgm.story_peace"
+    },
+    {
+      "speaker": "브루노 9호",
+      "text": "보조 저장소 제5구획 봉인 해제. 수석 사제 원본 서명과 08:03 경보 로그를 교단과 제국 양측 경비대에 동시 송신합니다.",
+      "portrait": "bruno",
+      "background": "Stage05",
+      "sfx": "story.truth_transmit"
+    }
+  ]
+}

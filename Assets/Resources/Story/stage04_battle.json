@@ -1,0 +1,36 @@
+{
+  "id": "stage04_battle",
+  "slides": [
+    {
+      "speaker": "라울",
+      "text": "수레가 지나갈 자리를 지켜 주세요! 협곡의 생명체들이 가까이 옵니다!",
+      "portrait": "raul",
+      "background": "Stage04"
+    },
+    {
+      "speaker": "이리스",
+      "text": "굴 근처에 새끼들이 있어요. 마을 사람들이 지나가려면 저곳을 지나는 수밖에 없네요. 어서 싸움을 끝내야겠어요.",
+      "portrait": "iris",
+      "background": "Stage04"
+    },
+    {
+      "speaker": "라울",
+      "text": "성소 방어막이 약해졌습니다! 수레 뒤쪽도 지켜 주세요!",
+      "portrait": "raul",
+      "background": "Stage04"
+    },
+    {
+      "speaker": "다래",
+      "text": "수레가 협곡을 빠져나왔어요! 예전에 아빠가 쓰던 마을 수송 기록이랑 최근 배차표도 같이 실려 있어요!",
+      "portrait": "darae",
+      "background": "Stage04",
+      "sfx": "story.cart_creak"
+    },
+    {
+      "speaker": "라울",
+      "text": "수레가 협곡을 빠져나갈 때까지 조금만 더 버텨 주십시오!",
+      "portrait": "raul",
+      "background": "Stage04"
+    }
+  ]
+}

@@ -218,6 +218,11 @@ namespace DefenceGame.UI
         private void HandleLore() => LoreRequested?.Invoke();
         private void HandleJournal() => JournalRequested?.Invoke();
 
+        public void OpenStoryArchive(System.Action<string> onSelectScene)
+        {
+            _menu?.Lobby?.ShowStoryArchive(onSelectScene);
+        }
+
         // LobbyView.RefreshRecords가 수령 버튼을 켜는 조건(진행도 >= 목표, 미수령)과 같은 판정이다.
         private bool IsQuestClaimable(QuestInfo quest) =>
             !QuestClaim.IsClaimed(_progress, quest.Id) &&
@@ -340,6 +345,7 @@ namespace DefenceGame.UI
         {
             if (_loading) return;
             _loading = true;
+            (_sound as IStoryAudioControl)?.StopCuePrefix("story.");
             BattleReloadRequested?.Invoke();
             var scene = gameObject.scene;
 #if UNITY_EDITOR

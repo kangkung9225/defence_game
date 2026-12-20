@@ -11,14 +11,14 @@
     {
       "speaker": "다래 엄마",
       "text": "다래야, 엄마야! 방금 2층 관제실 안전문 비상 잠금이 풀렸어! 창문 밖 검문소 앞에 네가 다 보여… 엄마 지금 바로 계단으로 내려갈게!",
-      "portrait": "",
+      "portrait": "darae_mom",
       "background": "Stage05",
       "sfx": "story.door_unlock"
     },
     {
       "speaker": "다래",
       "text": "엄마! 조금만 기다려요. 우리도 이제 다리 앞에 왔어요!",
-      "portrait": "",
+      "portrait": "darae",
       "background": "Stage05"
     },
     {
@@ -49,7 +49,7 @@
     {
       "speaker": "교단 수석 사제",
       "text": "잿빛 공방에서 만든 정밀 코어가 없으면 인공 신 실험을 마칠 수 없었다! 합동 점검 서류와 증인을 묶어 두고, 전시 징발령으로 마을 구호 수레를 돌려 협곡 길로 장비를 빼돌려야만 했단 말이다!",
-      "portrait": "",
+      "portrait": "high_priest",
       "background": "Stage05",
       "sfx": "story.radio_static"
     },
@@ -62,7 +62,7 @@
     {
       "speaker": "교단 수석 사제",
       "text": "이 위태로운 휴전이 영원할 줄 알았나! 제국 놈들은 지금 이 순간에도 철교 너머에 화포를 쌓아 두고 있다! 우리가 먼저 ‘인공 신’을 완성해 압도적인 힘으로 찍어 누르는 것— 오직 그것만이 교단을 지킬 유일한 길이다! 너희처럼 안일한 자들이 뭘 안다고 감히 날 막아서는 거냐!",
-      "portrait": "",
+      "portrait": "high_priest",
       "background": "Stage05"
     },
     {

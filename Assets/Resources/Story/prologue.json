@@ -18,19 +18,19 @@
     {
       "speaker": "다래",
       "text": "엄마, 오늘도 또 다리 고치러 가? 장날이라면서… 9호 아저씨 손만 봐주고 금방 돌아온다고 약속해!",
-      "portrait": "",
+      "portrait": "darae",
       "background": "Stage01"
     },
     {
       "speaker": "다래 엄마",
       "text": "응, 신호등만 손보고 아빠가 예전에 몰던 구호 수레 첫차 타고 바로 갈게. 아, 삶은 달걀 아직 뜨거우니까 호호 불어 먹고 있어.",
-      "portrait": "",
+      "portrait": "darae_mom",
       "background": "Stage01"
     },
     {
       "speaker": "다래",
       "text": "시러, 엄마 오면 같이 까 먹을 거야! …있지, 엄마 줄 편지도 밤새 써 놨는데, 올 때까진 비밀이야!",
-      "portrait": "",
+      "portrait": "darae",
       "background": "Stage01"
     },
     {
@@ -42,7 +42,7 @@
     {
       "speaker": "다래",
       "text": "경보 종이 왜 울리지…? 아저씨, 엄마는요?! 다리 철문이 닫혀서 못 돌아온다니… 안 돼, 엄마 아직 저기 있는데…!",
-      "portrait": "",
+      "portrait": "darae",
       "background": "Stage01",
       "sfx": "story.siren_alarm",
       "bgm": "bgm.story_crisis"
@@ -50,7 +50,7 @@
     {
       "speaker": "교단 수석 사제",
       "text": "이리스 조율관, 들리나! 휴전이 깨졌다— 제국이 국경을 선제공격했다는 경보가 들어왔다. 즉시 병력을 이끌고 적 정찰대를 막아라!",
-      "portrait": "",
+      "portrait": "high_priest",
       "background": "Stage01",
       "sfx": "story.radio_static"
     },

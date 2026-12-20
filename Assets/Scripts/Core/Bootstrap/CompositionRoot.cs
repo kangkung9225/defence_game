@@ -48,6 +48,9 @@ namespace DefenceGame.Bootstrap
         private BattleClockBehaviour _clockBehaviour;
         private BattlePauseNavigation _navigation;
         private StoryOverlayView _storyView;
+        private BattleStoryToast _storyToast;
+        private StoryScene _battleBeatScene;
+        private int _battleBeatMask;
         private StoryDatabase _storyDatabase;
         private bool _resumeClockAfterStory;
 
@@ -374,6 +377,22 @@ namespace DefenceGame.Bootstrap
             _storyView = host.AddComponent<StoryOverlayView>();
             _storyView.SetSoundOut(_audioPlayer);
             _storyView.Completed += HandleStoryCompleted;
+
+            var toastHost = new GameObject("BattleStoryToast", typeof(RectTransform));
+            var tRect = (RectTransform)toastHost.transform;
+            tRect.SetParent(_navigation.transform, false);
+            tRect.anchorMin = Vector2.zero;
+            tRect.anchorMax = Vector2.one;
+            tRect.offsetMin = Vector2.zero;
+            tRect.offsetMax = Vector2.zero;
+            _storyToast = toastHost.AddComponent<BattleStoryToast>();
+            _storyToast.SetSoundOut(_audioPlayer);
+
+            string beatSceneId = StageStorySceneId("battle");
+            _battleBeatScene = beatSceneId != null && _storyDatabase.TryGet(beatSceneId, out StoryScene beatScene)
+                ? beatScene
+                : null;
+            _battleBeatMask = 0;
         }
 
         /// <summary>
@@ -594,7 +613,37 @@ namespace DefenceGame.Bootstrap
             }
 
             string sceneId = StageStorySceneId("victory");
-            if (sceneId == null || !Story.EnqueueOnce(sceneId) || !TryPlayNextStory())
+            if (sceneId == null || !Story.EnqueueOnce(sceneId))
+            {
+                Flow.TryGoTo(SceneFlowStep.Result);
+                return false;
+            }
+
+            // 난이도별 추가 컷신(어려움: 베라 / 악몽: 브루노 9호)도 이어서 큐에 등록
+            DifficultyDefinition diff = ResolveDifficulty();
+            string diffId = diff != null ? diff.Id : "normal";
+            if (diffId == "hard" || diffId == "nightmare")
+            {
+                string extraId = StageStorySceneId(diffId);
+                if (extraId != null && _storyDatabase != null && _storyDatabase.Scenes.ContainsKey(extraId))
+                {
+                    Story.EnqueueOnce(extraId);
+                }
+            }
+
+            // 5장(황동 철교) 승리 시 난이도별 엔딩 컷신까지 연속 재생
+            if (_stageDefinition != null && _stageDefinition.StageId == "5")
+            {
+                string endingId = diffId == "nightmare"
+                    ? "ending_nightmare"
+                    : (diffId == "hard" ? "ending_hard" : "ending_normal");
+                if (_storyDatabase != null && _storyDatabase.Scenes.ContainsKey(endingId))
+                {
+                    Story.EnqueueOnce(endingId);
+                }
+            }
+
+            if (!TryPlayNextStory())
             {
                 Flow.TryGoTo(SceneFlowStep.Result);
                 return false;
@@ -624,43 +673,38 @@ namespace DefenceGame.Bootstrap
             return false;
         }
 
-        private void HandleLoreRequested()
+        private void PlayStorySceneDirect(string sceneId)
         {
-            if (_storyView == null || _storyDatabase == null)
+            if (_storyView == null || _storyDatabase == null || string.IsNullOrEmpty(sceneId))
             {
                 return;
             }
 
-            if (_storyDatabase.TryGet(PrologueSceneId, out StoryScene scene))
+            if (_storyDatabase.TryGet(sceneId, out StoryScene scene))
             {
                 _storyView.Show(scene, _navigation != null ? _navigation.Back : null);
             }
+        }
+
+        private void HandleLoreRequested()
+        {
+            PlayStorySceneDirect(PrologueSceneId);
         }
 
         private void HandleJournalRequested()
         {
-            if (_storyView == null || _storyDatabase == null)
+            if (_navigation != null)
             {
+                _navigation.OpenStoryArchive(PlayStorySceneDirect);
                 return;
             }
 
-            string endingId = "ending_normal";
-            if (MainMenuCatalog.CountClearedStages(Progress, "nightmare") >= MainMenuCatalog.Stages.Length)
-                endingId = "ending_peace";
-            else if (MainMenuCatalog.CountClearedStages(Progress, "nightmare") > 0)
-                endingId = "ending_nightmare";
-            else if (MainMenuCatalog.CountClearedStages(Progress, "hard") > 0)
-                endingId = "ending_hard";
-
-            if (_storyDatabase.TryGet(endingId, out StoryScene scene)
-                || _storyDatabase.TryGet("ending_normal", out scene))
-            {
-                _storyView.Show(scene, _navigation != null ? _navigation.Back : null);
-            }
+            PlayStorySceneDirect("ending_normal");
         }
 
         private void HandleStoryCompleted(string sceneId)
         {
+            _audioPlayer?.StopCuePrefix("story.");
             if (TryPlayNextStory())
             {
                 return;
@@ -710,6 +754,7 @@ namespace DefenceGame.Bootstrap
         {
             _blastView?.Clear();
             _manifestView?.Clear();
+            _storyToast?.Clear();
             if (Recorder == null || BattleState == null || _stageDefinition == null)
             {
                 return;
@@ -775,6 +820,7 @@ namespace DefenceGame.Bootstrap
             _blast?.Tick(deltaTime);
             _manifestView?.Tick(deltaTime);
             _manifest?.Tick(deltaTime);
+            TickBattleStoryBeats();
 
             if (EscortRunner != null && BattleState != null)
             {
@@ -794,6 +840,38 @@ namespace DefenceGame.Bootstrap
                     _escortAuraCleared = true;
                 }
             }
+        }
+
+        private void TickBattleStoryBeats()
+        {
+            if (_battleBeatScene == null || _storyToast == null || Flow == null || Flow.Current != SceneFlowStep.Battle)
+            {
+                return;
+            }
+
+            if (_storyView != null && _storyView.IsShown)
+            {
+                return;
+            }
+
+            // 순서: 0=opening, 1=mid, 2=lowHp, 3=rescue, 4=finalPush
+            if (BattleState.Elapsed >= 1.5f) TryShowBattleBeat(0);
+            if (BattleState.Duration > 0f && BattleState.Elapsed >= BattleState.Duration * 0.35f) TryShowBattleBeat(1);
+            if (BattleState.MaxAllyBaseHp > 0 && BattleState.AllyBaseHp <= BattleState.MaxAllyBaseHp * 0.45f) TryShowBattleBeat(2);
+            if (Escort != null && Escort.State == EscortState.Rescued) TryShowBattleBeat(3);
+            if (BattleState.MaxEnemyBaseHp > 0 && BattleState.EnemyBaseHp <= BattleState.MaxEnemyBaseHp * 0.35f) TryShowBattleBeat(4);
+        }
+
+        private void TryShowBattleBeat(int index)
+        {
+            int bit = 1 << index;
+            if ((_battleBeatMask & bit) != 0 || index >= _battleBeatScene.Length)
+            {
+                return;
+            }
+
+            _battleBeatMask |= bit;
+            _storyToast.ShowSlide(_battleBeatScene.Slides[index]);
         }
 
         /// <summary>포위 중 등불을 켠다. UI/입력 계층에서 호출한다.</summary>

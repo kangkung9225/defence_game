@@ -7,7 +7,7 @@
       "portrait": "vera",
       "background": "Stage05",
       "sfx": "story.cart_creak",
-      "bgm": "bgm.story_investigation"
+      "bgm": "bgm.ending_warm"
     },
     {
       "speaker": "이리스",
@@ -32,13 +32,13 @@
     {
       "speaker": "다래",
       "text": "“와, 진짜 왔네! 엄마, 의자 하나 더! 9호 아저씨가 빵 사 왔어요!”",
-      "portrait": "",
+      "portrait": "darae",
       "background": "Stage05"
     },
     {
       "speaker": "다래 엄마",
       "text": "“다음엔 노크만 하고 그냥 들어와, 9호야. 빵 식어.” (열린 문틈으로 난간에 매어 둔 아빠의 빛바랜 흰 천이 아침 바람에 살랑 흔들렸다.)",
-      "portrait": "",
+      "portrait": "darae_mom",
       "background": "Stage05",
       "sfx": "story.warm_chime"
     },

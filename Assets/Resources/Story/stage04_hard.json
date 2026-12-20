@@ -1,0 +1,18 @@
+{
+  "id": "stage04_hard",
+  "slides": [
+    {
+      "speaker": "공방 견습공",
+      "text": "협곡 마을이 우리 지도에는 빠져 있었어요. 굴도요. 이러면 길을 내다가 누군가의 집을 무너뜨릴 수 있겠어요.",
+      "portrait": "apprentice",
+      "background": "Stage04",
+      "bgm": "bgm.story_investigation"
+    },
+    {
+      "speaker": "베라",
+      "text": "맞아. 다음에는 선부터 긋지 말고 거기 사는 사람들한테 먼저 물어보자. 망가진 길과 보금자리도 함께 고쳐야 해.",
+      "portrait": "vera",
+      "background": "Stage04"
+    }
+  ]
+}

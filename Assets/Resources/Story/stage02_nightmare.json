@@ -1,0 +1,26 @@
+{
+  "id": "stage02_nightmare",
+  "slides": [
+    {
+      "speaker": "다래 엄마",
+      "text": "9호, 공격 경보가 왔지만 아직 총성은 못 들었어. 나는 관제실에서 신호등을 확인할게. 너는 다리에 사람이 남아 있는지 살펴봐.",
+      "portrait": "darae_mom",
+      "background": "Stage02",
+      "sfx": "story.siren_alarm",
+      "bgm": "bgm.story_peace"
+    },
+    {
+      "speaker": "브루노 9호",
+      "text": "새 명령 수신. 철교 봉쇄. 관제실 안전문을 잠그고 접근하는 병력을 공격합니다.",
+      "portrait": "bruno",
+      "background": "Stage02",
+      "sfx": "story.iron_gate_slam"
+    },
+    {
+      "speaker": "다래 엄마",
+      "text": "잠깐, 나도 아직 관제실 안이야! 9호, 문을 열어 줘! …안 돼, 내 말이 들리지 않는 거니?",
+      "portrait": "darae_mom",
+      "background": "Stage02"
+    }
+  ]
+}

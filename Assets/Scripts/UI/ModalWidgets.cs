@@ -534,6 +534,34 @@ namespace DefenceGame.UI
             return Resources.Load<Sprite>("BattleHeroes/" + heroId);
         }
 
+        public static Sprite LoadStoryPortrait(string portraitId)
+        {
+            if (string.IsNullOrEmpty(portraitId)) return null;
+            Sprite npc = Resources.Load<Sprite>("Sprites/Story/" + portraitId);
+            if (npc != null) return npc;
+            return LoadHeroPortrait(portraitId);
+        }
+
+        public static Sprite LoadSanctumIcon(SanctumItemInfo item)
+        {
+            if (item.Category == SanctumCategory.Hero) return LoadHeroPortrait(item.UnitOrHeroId);
+            if (item.Category == SanctumCategory.Unit) return GameArt.Unit(item.UnitOrHeroId);
+            if (item.Category == SanctumCategory.Skill) return Resources.Load<Sprite>("UI/icon-sanctuary-volley");
+            switch (item.Id)
+            {
+                case "atk": return Resources.Load<Sprite>("UI/icon-march");
+                case "hp":
+                case "baseHp": return Resources.Load<Sprite>("UI/icon-defend");
+                case "matRate": return Resources.Load<Sprite>("UI/icon-crystal");
+                case "recSpd":
+                case "cardCd": return Resources.Load<Sprite>("UI/icon-emitter");
+                case "manaGen": return Resources.Load<Sprite>("UI/icon-mana");
+                case "blastLv":
+                case "heroLv": return Resources.Load<Sprite>("UI/icon-sanctuary-volley");
+                default: return Resources.Load<Sprite>("UI/icon-crystal");
+            }
+        }
+
         private static float RoundedBoxSdf(float px, float py, float halfW, float halfH, float r)
         {
             float qx = Mathf.Abs(px) - (halfW - r);

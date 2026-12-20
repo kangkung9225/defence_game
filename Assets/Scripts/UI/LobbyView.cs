@@ -134,6 +134,10 @@ namespace DefenceGame.UI
         private GameObject _infoPopup;
         private TMP_Text _infoPopupTitle;
         private TMP_Text _infoPopupBody;
+        private GameObject _worldMapPopup;
+        private GameObject _archivePopup;
+        private RectTransform _archiveContent;
+        private Action<string> _archiveSelectHandler;
 
         public event Action<LobbyTab> TabChanged;
         public event Action<int, string> BattleRequested;
@@ -150,7 +154,10 @@ namespace DefenceGame.UI
         public event Action TitleRequested;
 
         public bool IsShown => _panel != null && _panel.activeSelf;
-        public bool IsInfoPopupShown => _infoPopup != null && _infoPopup.activeSelf;
+        public bool IsInfoPopupShown =>
+            (_infoPopup != null && _infoPopup.activeSelf)
+            || (_worldMapPopup != null && _worldMapPopup.activeSelf)
+            || (_archivePopup != null && _archivePopup.activeSelf);
         public LobbyTab ActiveTab { get; private set; } = LobbyTab.Frontline;
         public int SelectedStageId { get; private set; } = DefaultStageId;
         public string SelectedDifficultyId { get; private set; } = NormalDifficultyId;
@@ -288,6 +295,32 @@ namespace DefenceGame.UI
             {
                 _infoPopup.SetActive(false);
             }
+            if (_worldMapPopup != null)
+            {
+                _worldMapPopup.SetActive(false);
+            }
+            if (_archivePopup != null)
+            {
+                _archivePopup.SetActive(false);
+            }
+        }
+
+        public void ShowWorldMapPopup()
+        {
+            EnsureView();
+            HideInfoPopup();
+            _worldMapPopup.SetActive(true);
+            _worldMapPopup.transform.SetAsLastSibling();
+        }
+
+        public void ShowStoryArchive(Action<string> onSelectScene)
+        {
+            EnsureView();
+            HideInfoPopup();
+            _archiveSelectHandler = onSelectScene;
+            PopulateStoryArchive();
+            _archivePopup.SetActive(true);
+            _archivePopup.transform.SetAsLastSibling();
         }
 
         public void Refresh()
@@ -346,6 +379,8 @@ namespace DefenceGame.UI
             BuildRecordsPanel(content);
             BuildBottomBar(panel);
             BuildInfoPopup(panel);
+            BuildWorldMapPopup(panel);
+            BuildStoryArchivePopup(panel);
 
             SelectTab(ActiveTab);
             _panel.SetActive(false);
@@ -546,6 +581,12 @@ namespace DefenceGame.UI
                 new Vector2(230f, 0f), new Vector2(376f, 48f), 16f, Color.white, ButtonLabelName);
             MenuTheme.StyleSpriteButton(briefing, MenuTheme.DarkButtonSprite, MenuTheme.IvoryText, true, 1.2f);
             briefing.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); BriefingRequested?.Invoke(SelectedStageId); });
+
+            Button mapBtn = MainMenuWidgets.CreateAnchoredButton(
+                banner, "WorldMapButton", "전선 지도", new Vector2(0f, 0.08f), new Vector2(0f, 0.08f),
+                new Vector2(390f, 0f), new Vector2(516f, 48f), 16f, Color.white, ButtonLabelName);
+            MenuTheme.StyleSpriteButton(mapBtn, MenuTheme.DarkButtonSprite, MenuTheme.BrassBright, true, 1.2f);
+            mapBtn.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); ShowWorldMapPopup(); });
 
             // 난이도 선택 바
             RectTransform diffRow = MainMenuWidgets.CreateRectBox(
@@ -1025,6 +1066,137 @@ namespace DefenceGame.UI
             _infoPopup.SetActive(false);
         }
 
+        private void BuildWorldMapPopup(Transform panel)
+        {
+            Transform popup = MainMenuWidgets.FindOrCreateFullPanel(panel, "WorldMapPopup", new Color32(7, 17, 15, 224));
+            _worldMapPopup = popup.gameObject;
+
+            RectTransform box = MainMenuWidgets.CreateRectBox(
+                popup, "Box", new Vector2(0.06f, 0.08f), new Vector2(0.94f, 0.92f),
+                Vector2.zero, Vector2.zero, Color.white);
+            MenuTheme.ApplySliced(box.GetComponent<Image>(), MenuTheme.PanelSprite, Color.white, 1.0f);
+            MenuTheme.AddShadow(box.GetComponent<Image>(), new Color32(4, 12, 10, 180), new Vector2(0f, -8f));
+
+            TMP_Text title = MainMenuWidgets.CreateAnchoredText(
+                box, "Title", 22f, new Vector2(0f, 0.90f), new Vector2(0.75f, 0.99f),
+                new Vector2(24f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft, MenuTheme.BrassBright, false);
+            title.fontStyle = FontStyles.Bold;
+            title.text = "황동 철교로 가는 전선 지도 (서 → 동)";
+
+            Button closeBtn = MainMenuWidgets.CreateAnchoredButton(
+                box, "Close", CloseButtonLabel, new Vector2(1f, 0.91f), new Vector2(1f, 0.985f),
+                new Vector2(-128f, 0f), new Vector2(-18f, 0f), 15f, Color.white, ButtonLabelName);
+            MenuTheme.StyleSkinButton(closeBtn, "Honey", MenuTheme.HoneyInk, true, 1.15f);
+            closeBtn.onClick.AddListener(() => { _sound.Play(SoundCues.UiBack); HideInfoPopup(); });
+
+            RectTransform mapClip = MainMenuWidgets.CreateRectBox(
+                box, "MapClip", new Vector2(0.02f, 0.03f), new Vector2(0.98f, 0.89f),
+                Vector2.zero, Vector2.zero, MenuTheme.SlotRecessed);
+            mapClip.gameObject.AddComponent<RectMask2D>();
+            Texture2D mapTex = Resources.Load<Texture2D>("BattleMenus/WorldMap");
+            if (mapTex != null)
+            {
+                RectTransform mapRt = MainMenuWidgets.CreateRectBox(
+                    mapClip, "MapImage", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+                var raw = mapRt.gameObject.AddComponent<RawImage>();
+                raw.texture = mapTex;
+                raw.raycastTarget = false;
+                var fitter = mapRt.gameObject.AddComponent<AspectRatioFitter>();
+                fitter.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
+                fitter.aspectRatio = mapTex.width / (float)Mathf.Max(1, mapTex.height);
+            }
+            MenuTheme.AddFrame(mapClip, "MapFrame", MenuTheme.FrameBrassSprite, 1.2f);
+            _worldMapPopup.SetActive(false);
+        }
+
+        private void BuildStoryArchivePopup(Transform panel)
+        {
+            Transform popup = MainMenuWidgets.FindOrCreateFullPanel(panel, "StoryArchivePopup", new Color32(7, 17, 15, 224));
+            _archivePopup = popup.gameObject;
+
+            RectTransform box = MainMenuWidgets.CreateRectBox(
+                popup, "Box", new Vector2(0.11f, 0.08f), new Vector2(0.89f, 0.92f),
+                Vector2.zero, Vector2.zero, Color.white);
+            MenuTheme.ApplySliced(box.GetComponent<Image>(), MenuTheme.PanelSprite, Color.white, 1.0f);
+            MenuTheme.AddShadow(box.GetComponent<Image>(), new Color32(4, 12, 10, 180), new Vector2(0f, -8f));
+
+            TMP_Text title = MainMenuWidgets.CreateAnchoredText(
+                box, "Title", 23f, new Vector2(0f, 0.89f), new Vector2(0.75f, 0.985f),
+                new Vector2(24f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft, MenuTheme.BrassBright, false);
+            title.fontStyle = FontStyles.Bold;
+            title.text = "전선 연대기 · 스토리 다시 보기";
+
+            Button closeBtn = MainMenuWidgets.CreateAnchoredButton(
+                box, "Close", CloseButtonLabel, new Vector2(1f, 0.905f), new Vector2(1f, 0.98f),
+                new Vector2(-128f, 0f), new Vector2(-18f, 0f), 15f, Color.white, ButtonLabelName);
+            MenuTheme.StyleSkinButton(closeBtn, "Honey", MenuTheme.HoneyInk, true, 1.15f);
+            closeBtn.onClick.AddListener(() => { _sound.Play(SoundCues.UiBack); HideInfoPopup(); });
+
+            MenuTheme.AddGoldRule(box, "Divider", new Vector2(0.025f, 0.885f), new Vector2(0.975f, 0.885f),
+                Vector2.zero, new Vector2(0f, 1.5f), solid: true, color: new Color(MenuTheme.BrassBorder.r, MenuTheme.BrassBorder.g, MenuTheme.BrassBorder.b, 0.55f));
+
+            ScrollRect scroll = MainMenuWidgets.CreateVerticalScrollView(
+                box, "ArchiveList", new Vector2(0.025f, 0.03f), new Vector2(0.975f, 0.865f),
+                Vector2.zero, Vector2.zero, 8f, out _archiveContent);
+            MenuTheme.ApplySliced(scroll.GetComponent<Image>(), MenuTheme.SlotSprite, Color.white, 1.2f);
+            scroll.scrollSensitivity = 30f;
+            _archivePopup.SetActive(false);
+        }
+
+        private void PopulateStoryArchive()
+        {
+            if (_archiveContent == null) return;
+            MainMenuWidgets.ClearChildren(_archiveContent);
+
+            AddArchiveRow("prologue_01", "프롤로그", "황금빛 국경 · 불안한 휴전과 닫힌 철교 (9장면)", "배경 · 효과음", MenuTheme.BrassBright);
+
+            for (int i = 0; i < MainMenuCatalog.Stages.Length; i++)
+            {
+                StageInfo st = MainMenuCatalog.Stages[i];
+                string n = st.Id.ToString("00");
+                AddArchiveRow($"stage{n}_intro", $"제{st.Id}장 도입", $"{st.Name} — 출격 전 대화", "일반 · 이리스", MenuTheme.OpticalCyan);
+                AddArchiveRow($"stage{n}_victory", $"제{st.Id}장 승리", $"{st.Name} — 전투 종료 및 단서 확보", "일반 · 이리스", MenuTheme.JadeReady);
+                AddArchiveRow($"stage{n}_hard", $"제{st.Id}장 어려움", $"{st.Name} — 베라 시점 추가 기록", "어려움 · 베라", MenuTheme.ImperialAmber);
+                AddArchiveRow($"stage{n}_nightmare", $"제{st.Id}장 악몽", $"{st.Name} — 브루노 9호의 기억 기록", "악몽 · 9호", MenuTheme.NightmareCrimson);
+            }
+
+            AddArchiveRow("ending_normal", "일반 결말", "첫 수레가 건넌 날 (이리스)", "엔딩", MenuTheme.BrassBright);
+            AddArchiveRow("ending_hard", "어려움 결말", "공방의 답신 (베라)", "엔딩", MenuTheme.ImperialAmber);
+            AddArchiveRow("ending_nightmare", "악몽 결말", "9호의 마지막 서명 (브루노 9호)", "엔딩", MenuTheme.NightmareCrimson);
+            AddArchiveRow("ending_peace", "진 엔딩", "오늘도 평화로운 전쟁 (모두의 기록)", "엔딩", MenuTheme.JadeReady);
+        }
+
+        private void AddArchiveRow(string sceneId, string badge, string desc, string tag, Color accent)
+        {
+            RectTransform row = MainMenuWidgets.CreateRectBox(
+                _archiveContent, "Story_" + sceneId, Vector2.zero, Vector2.one,
+                Vector2.zero, new Vector2(0f, 54f), Color.white);
+            MenuTheme.ApplySliced(row.GetComponent<Image>(), MenuTheme.CardSprite, Color.white, 1.3f);
+            row.gameObject.AddComponent<LayoutElement>().preferredHeight = 54f;
+
+            RectTransform bar = MainMenuWidgets.CreateRectBox(
+                row, "Accent", new Vector2(0f, 0.16f), new Vector2(0f, 0.84f),
+                new Vector2(2f, 0f), new Vector2(6f, 0f), accent);
+            bar.GetComponent<Image>().raycastTarget = false;
+
+            TMP_Text txt = MainMenuWidgets.CreateAnchoredText(
+                row, "Label", 15f, new Vector2(0f, 0f), new Vector2(0.76f, 1f),
+                new Vector2(18f, 0f), new Vector2(-8f, 0f), TextAlignmentOptions.MidlineLeft, MenuTheme.IvoryText, false);
+            txt.text = $"<b><color=#{ColorUtility.ToHtmlStringRGB(accent)}>[{badge}]</color></b>  {desc}  <size=12><color=#B9CBC0>· {tag}</color></size>";
+
+            Button playBtn = MainMenuWidgets.CreateAnchoredButton(
+                row, "Play_" + sceneId, "보기", new Vector2(0.80f, 0.16f), new Vector2(0.98f, 0.84f),
+                Vector2.zero, Vector2.zero, 14f, Color.white, ButtonLabelName);
+            MenuTheme.StyleSkinButton(playBtn, "Honey", MenuTheme.HoneyInk, true, 1.15f);
+            string captured = sceneId;
+            playBtn.onClick.AddListener(() =>
+            {
+                _sound.Play(SoundCues.UiClick);
+                HideInfoPopup();
+                _archiveSelectHandler?.Invoke(captured);
+            });
+        }
+
         internal void ShowStageBriefing()
         {
             StageInfo stage = MainMenuCatalog.FindStage(SelectedStageId);
@@ -1329,9 +1501,7 @@ namespace DefenceGame.UI
                 MenuTheme.ApplySliced(iconWell.GetComponent<Image>(), MenuTheme.SlotSprite, Color.white, 1.8f);
                 iconWell.GetComponent<Image>().raycastTarget = false;
 
-                Sprite itemSprite = item.Category == SanctumCategory.Hero
-                    ? MenuTheme.LoadHeroPortrait(item.UnitOrHeroId)
-                    : (item.Category == SanctumCategory.Unit ? GameArt.Unit(item.UnitOrHeroId) : null);
+                Sprite itemSprite = MenuTheme.LoadSanctumIcon(item);
 
                 if (itemSprite != null)
                 {

@@ -245,6 +245,7 @@ namespace DefenceGame.UI
 
         private void HandleLobbyTitleRequested()
         {
+            (_sound as IStoryAudioControl)?.StopCuePrefix("story.");
             Flow?.TryGoTo(SceneFlowStep.Title);
         }
 

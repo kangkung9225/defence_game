@@ -4,7 +4,7 @@
     {
       "speaker": "다래 엄마",
       "text": "9호야, 팔을 움직여 봐. 전투 때 망가진 부품을 새로 갈았어. 다시 다리를 지킬 수 있겠니?",
-      "portrait": "",
+      "portrait": "darae_mom",
       "background": "Stage05",
       "bgm": "bgm.story_investigation"
     },
@@ -17,7 +17,7 @@
     {
       "speaker": "다래 엄마",
       "text": "그 명령을 내린 사람은 따로 있어. 이제 우리 힘으로 다시 지키자. 협곡에서 다친 작은 생명체를 수레로 옮겼던 것 기억하니? 보호소에 함께 가 보자.",
-      "portrait": "",
+      "portrait": "darae_mom",
       "background": "Stage05"
     },
     {
@@ -29,7 +29,7 @@
     {
       "speaker": "다래 엄마",
       "text": "겁내지 않도록 천천히. 네가 먼저 도와주면 저 아이도 기다려 줄 거야.",
-      "portrait": "",
+      "portrait": "darae_mom",
       "background": "Stage05"
     },
     {
