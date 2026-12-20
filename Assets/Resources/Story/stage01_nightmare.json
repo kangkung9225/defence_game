@@ -1,0 +1,24 @@
+{
+  "id": "stage01_nightmare",
+  "slides": [
+    {
+      "speaker": "다래 엄마",
+      "text": "9호야, 손가락을 움직여 봐. 내가 매일 다리 신호기를 살필 때 네 몸도 함께 점검하잖니.",
+      "portrait": "darae_mom",
+      "background": "Stage01",
+      "bgm": "bgm.story_peace"
+    },
+    {
+      "speaker": "브루노 9호",
+      "text": "잘 움직입니다. 정비사님이 고쳐 주셔서 오늘도 수레와 사람들의 통행을 지킬 수 있습니다.",
+      "portrait": "bruno",
+      "background": "Stage01"
+    },
+    {
+      "speaker": "다래 엄마",
+      "text": "그래. 도움이 필요한 사람이 보이면 먼저 손을 내밀어 줘. 그게 우리가 이 다리를 지키는 이유야.",
+      "portrait": "darae_mom",
+      "background": "Stage01"
+    }
+  ]
+}

@@ -71,6 +71,12 @@ namespace DefenceGame.UI
         private Button _sanctumButton;
         private Button _retryButton;
         private Button _lobbyButton;
+        private ISoundOut _sound = NullSoundOut.Instance;
+
+        public void SetSoundOut(ISoundOut soundOut)
+        {
+            _sound = soundOut ?? NullSoundOut.Instance;
+        }
 
         public event Action NextStageRequested;
         public event Action SanctumRequested;
@@ -230,6 +236,7 @@ namespace DefenceGame.UI
         {
             if (_nextStageButton != null && _nextStageButton.gameObject.activeSelf && TryLockButtons())
             {
+                _sound.Play(SoundCues.UiClick);
                 NextStageRequested?.Invoke();
             }
         }
@@ -238,6 +245,7 @@ namespace DefenceGame.UI
         {
             if (_sanctumButton != null && _sanctumButton.gameObject.activeSelf && TryLockButtons())
             {
+                _sound.Play(SoundCues.UiClick);
                 SanctumRequested?.Invoke();
             }
         }
@@ -246,6 +254,7 @@ namespace DefenceGame.UI
         {
             if (TryLockButtons())
             {
+                _sound.Play(SoundCues.UiClick);
                 RetryRequested?.Invoke();
             }
         }
@@ -254,6 +263,7 @@ namespace DefenceGame.UI
         {
             if (TryLockButtons())
             {
+                _sound.Play(SoundCues.UiClick);
                 LobbyRequested?.Invoke();
             }
         }

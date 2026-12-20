@@ -5,30 +5,32 @@
       "speaker": "",
       "text": "오랜 옛 전쟁 끝에 간신히 휴전을 맺은 광휘 교단과 증기 제국. 황동 철교를 사이에 둔 두 나라는 아직 서로를 완전히 믿지 못한 채 국경 초소를 세워 두고 있었습니다.",
       "portrait": "",
-      "background": "Stage01"
+      "background": "Stage01",
+      "bgm": "bgm.story_peace"
     },
     {
       "speaker": "",
       "text": "그래도 총부리 너머에 사는 건 같은 사람들이었습니다. 다리가 열린 장날 아침이면 빵 바구니와 연장을 실은 마을 수레가 오가고, 양측 기술자가 함께 신호등을 손보곤 했죠.",
       "portrait": "",
-      "background": "Stage01"
+      "background": "Stage01",
+      "sfx": "story.morning_bell"
     },
     {
       "speaker": "다래",
       "text": "엄마, 오늘도 또 다리 고치러 가? 장날이라면서… 9호 아저씨 손만 봐주고 금방 돌아온다고 약속해!",
-      "portrait": "",
+      "portrait": "darae",
       "background": "Stage01"
     },
     {
       "speaker": "다래 엄마",
       "text": "응, 신호등만 손보고 아빠가 예전에 몰던 구호 수레 첫차 타고 바로 갈게. 아, 삶은 달걀 아직 뜨거우니까 호호 불어 먹고 있어.",
-      "portrait": "",
+      "portrait": "darae_mom",
       "background": "Stage01"
     },
     {
       "speaker": "다래",
       "text": "시러, 엄마 오면 같이 까 먹을 거야! …있지, 엄마 줄 편지도 밤새 써 놨는데, 올 때까진 비밀이야!",
-      "portrait": "",
+      "portrait": "darae",
       "background": "Stage01"
     },
     {
@@ -40,20 +42,24 @@
     {
       "speaker": "다래",
       "text": "경보 종이 왜 울리지…? 아저씨, 엄마는요?! 다리 철문이 닫혀서 못 돌아온다니… 안 돼, 엄마 아직 저기 있는데…!",
-      "portrait": "",
-      "background": "Stage01"
+      "portrait": "darae",
+      "background": "Stage01",
+      "sfx": "story.siren_alarm",
+      "bgm": "bgm.story_crisis"
     },
     {
       "speaker": "교단 수석 사제",
       "text": "이리스 조율관, 들리나! 휴전이 깨졌다— 제국이 국경을 선제공격했다는 경보가 들어왔다. 즉시 병력을 이끌고 적 정찰대를 막아라!",
-      "portrait": "",
-      "background": "Stage01"
+      "portrait": "high_priest",
+      "background": "Stage01",
+      "sfx": "story.radio_static"
     },
     {
       "speaker": "",
       "text": "성소 앞마당에 출격 나팔이 울리고 피란민들의 비명이 뒤엉키던 바로 그 순간— 포연이 피어오르는 길 끝에서 작은 아이 하나가 숨이 턱 끝까지 찬 채 필사적으로 성소 문을 두드리고 있었습니다.",
       "portrait": "",
-      "background": "Stage01"
+      "background": "Stage01",
+      "sfx": "story.war_horn_panic"
     }
   ]
 }

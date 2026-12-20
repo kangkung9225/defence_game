@@ -15,4 +15,14 @@ namespace DefenceGame.Core
         /// <param name="worldX">소리가 날 전장 X 좌표.</param>
         void PlayAt(string cueId, float worldX);
     }
+
+    /// <summary>
+    /// 스토리 장면 전환·종료 시 이전 장면 효과음(예: `story.*`)을 페이드아웃·정리하기 위한 선택 인터페이스.
+    /// 기존 <see cref="ISoundOut"/> 목/구현을 깨지 않도록 분리한다.
+    /// </summary>
+    public interface IStoryAudioControl
+    {
+        void StopCuePrefix(string prefix);
+        void StopMusic();
+    }
 }

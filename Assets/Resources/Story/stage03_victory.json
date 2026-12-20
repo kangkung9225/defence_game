@@ -1,0 +1,48 @@
+{
+  "id": "stage03_victory",
+  "slides": [
+    {
+      "speaker": "베라",
+      "text": "포격을 멈춰! …견습공들은 다 나왔나? 좋아. 이리스, 이제 무슨 부품을 찾는지 보여 줘.",
+      "portrait": "vera",
+      "background": "Stage03",
+      "bgm": "bgm.story_investigation"
+    },
+    {
+      "speaker": "이리스",
+      "text": "송전탑의 통신선에 꽂혀 있던 부품이에요. 여기 주문 번호가 적혀 있었어요.",
+      "portrait": "iris",
+      "background": "Stage03"
+    },
+    {
+      "speaker": "베라",
+      "text": "이건 우리 공방 3선 특수 선반에서 깎은 부품이야! 「황동 철교 합동 점검」에 쓰겠다고 교단 연구소가 주문했었지. 국경에서 주워 왔다는 그 조각들도 똑같은 세 줄 홈이군…",
+      "portrait": "vera",
+      "background": "Stage03"
+    },
+    {
+      "speaker": "이리스",
+      "text": "연구소라면 제가 일하던 곳이에요. 그런데 주문서에 책임자의 이름이 적힌 부분이 찢겨 있어요.",
+      "portrait": "iris",
+      "background": "Stage03"
+    },
+    {
+      "speaker": "이리스",
+      "text": "수석 사제님은 그곳에서 빛의 힘으로 ‘인공 신’을 현현시키는 비밀 사업을 추진 중이셨어요. 하지만 공방 부품까지 몰래 끼워 주문하신 줄은 몰랐습니다.",
+      "portrait": "iris",
+      "background": "Stage03"
+    },
+    {
+      "speaker": "베라",
+      "text": "내가 제대로 확인 안 한 책임이야. 나는 여기 잿빛 공방 통신실에 남아 본토 포대부터 사격 대기 시키고 무전을 열어 둘게. 너희가 서쪽 검문소의 9호에게서 원본을 찾아 이쪽으로 송신해 줘!",
+      "portrait": "vera",
+      "background": "Stage03"
+    },
+    {
+      "speaker": "라울",
+      "text": "알겠습니다. 직통 철로는 아침 포격 잔해와 비상 봉쇄로 막혔으니, 아까 다래 어머니가 일러 준 포자 협곡 옛길로 돌아 서쪽 검문소에 접근하겠습니다.",
+      "portrait": "raul",
+      "background": "Stage03"
+    }
+  ]
+}

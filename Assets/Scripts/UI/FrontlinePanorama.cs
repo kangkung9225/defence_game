@@ -3,9 +3,12 @@ using UnityEngine.UI;
 
 namespace DefenceGame.UI
 {
-    // 전장 비율을 유지하고 제목 아래만 어둡게 칠한다.
+    // 전장 비율을 유지하고 필요 시 왼쪽 제목 영역만 어둡게 칠한다.
     internal sealed class FrontlinePanorama : RawImage
     {
+        public bool UseVertexLeftFade = true;
+        public Color Tint = Color.white;
+
         protected override void OnPopulateMesh(VertexHelper mesh)
         {
             base.OnPopulateMesh(mesh);
@@ -19,7 +22,9 @@ namespace DefenceGame.UI
             {
                 mesh.PopulateUIVertex(ref vertex, i);
                 Vector2 uv = vertex.uv0;
-                vertex.color = Color32.Lerp(new Color32(24, 37, 36, 255), Color.white, uv.x);
+                vertex.color = UseVertexLeftFade
+                    ? Color32.Lerp(new Color32(20, 38, 35, 255), (Color32)Tint, uv.x)
+                    : (Color32)Tint;
                 vertex.uv0 = Vector2.Scale(uv - Vector2.one * .5f, crop) + Vector2.one * .5f;
                 mesh.SetUIVertex(vertex, i);
             }

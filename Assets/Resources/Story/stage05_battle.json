@@ -1,0 +1,35 @@
+{
+  "id": "stage05_battle",
+  "slides": [
+    {
+      "speaker": "라울",
+      "text": "9호가 길을 막고 있습니다! 수레가 가까이 가지 못하게 하고 부대를 앞으로 보내세요!",
+      "portrait": "raul",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "이리스",
+      "text": "9호는 계속 ‘출입 금지’라는 말만 반복해요. 왜 사람들을 적으로 인식하는 걸까요?",
+      "portrait": "iris",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "라울",
+      "text": "공격이 거셉니다! 수레를 뒤로 물리고 성소부터 지킵시다!",
+      "portrait": "raul",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "다래",
+      "text": "구호 수레는 뒤쪽 안전한 곳에 대뒀어요. 엄마만 나오시면 다리 너머 다른 분들도 같이 태워 갈 수 있어요!",
+      "portrait": "darae",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "이리스",
+      "text": "9호가 아직 공격 중이에요! 철교에 닿을 때까지 부대를 지켜 주세요.",
+      "portrait": "iris",
+      "background": "Stage05"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  "id": "stage05_hard",
+  "slides": [
+    {
+      "speaker": "공방 견습공",
+      "text": "지휘관님! 공방 통신실 수신기로 서쪽 검문소 브루노 9호의 원본 서명과 08:03 경보 기록 패킷이 들어왔습니다! 발신자는 교단 수석 사제입니다!",
+      "portrait": "apprentice",
+      "background": "Stage05",
+      "sfx": "story.radio_static",
+      "bgm": "bgm.story_investigation"
+    },
+    {
+      "speaker": "베라",
+      "text": "확인했다. 우리 공방의 경보 시각과 완벽히 일치해. 즉시 본토 사령부와 전 포대에 무전 하달— 사격 전원 중지! 철교 검문소 철문을 올려 저쪽 아이들과 구호 수레부터 건너오게 해!",
+      "portrait": "vera",
+      "background": "Stage05"
+    }
+  ]
+}

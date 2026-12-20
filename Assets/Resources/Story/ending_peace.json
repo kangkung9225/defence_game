@@ -1,0 +1,52 @@
+{
+  "id": "ending_peace",
+  "slides": [
+    {
+      "speaker": "베라",
+      "text": "“이쪽이 새로 닦은 우회로야! 아저씨, 포자 굴 앞은 조심해서 돌아가!” 베라의 손짓에 장날 수레가 빵 바구니를 싣고 달렸다.",
+      "portrait": "vera",
+      "background": "Stage05",
+      "sfx": "story.cart_creak",
+      "bgm": "bgm.ending_warm"
+    },
+    {
+      "speaker": "이리스",
+      "text": "베라 씨, 서쪽 초소의 신호등을 켰어요. 철교 검문소에서도 잘 보이나요? 빵집 수레가 기다리고 있어요.",
+      "portrait": "iris",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "베라",
+      "text": "잘 보여. 문 올린다! 라울, 빵 하나만 빼 둬. 오늘 밤 당직 서는 친구가 좀 많이 먹거든.",
+      "portrait": "vera",
+      "background": "Stage05",
+      "sfx": "story.gate_open_win"
+    },
+    {
+      "speaker": "브루노 9호",
+      "text": "똑똑—똑. …다녀왔어. 라울이 아침에 구워 준 빵이 아직 따뜻합니다. 제 손이 커서 봉투가 조금 눌렸는데… 괜찮습니까?",
+      "portrait": "bruno",
+      "background": "Stage05",
+      "sfx": "story.knock_signal"
+    },
+    {
+      "speaker": "다래",
+      "text": "“와, 진짜 왔네! 엄마, 의자 하나 더! 9호 아저씨가 빵 사 왔어요!”",
+      "portrait": "darae",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "다래 엄마",
+      "text": "“다음엔 노크만 하고 그냥 들어와, 9호야. 빵 식어.” (열린 문틈으로 난간에 매어 둔 아빠의 빛바랜 흰 천이 아침 바람에 살랑 흔들렸다.)",
+      "portrait": "darae_mom",
+      "background": "Stage05",
+      "sfx": "story.warm_chime"
+    },
+    {
+      "speaker": "",
+      "text": "[TRUE ENDING · ALL 15 STAGES CLEAR · FIN] 오늘도 평화로운 아침\n장터에 수레가 돌아오고, 다래네 식탁에는 의자가 하나 늘었습니다.\n(안내: 다섯 전장을 끝까지 함께해 주셔서 고맙습니다. 개발 크레딧이 이어집니다.)",
+      "portrait": "",
+      "background": "Stage05"
+    }
+  ]
+}

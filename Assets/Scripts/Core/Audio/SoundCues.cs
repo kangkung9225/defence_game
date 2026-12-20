@@ -11,7 +11,12 @@ namespace DefenceGame.Core
         public const string BgmLobby = "bgm.lobby";
         public const string BgmBattle = "bgm.battle";
         public const string BgmStory = "bgm.story";
+        public const string BgmStoryPeace = "bgm.story_peace";
+        public const string BgmStoryInvestigation = "bgm.story_investigation";
+        public const string BgmStoryCrisis = "bgm.story_crisis";
+        public const string BgmStoryClimax = "bgm.story_climax";
         public const string BgmEnding = "bgm.ending";
+        public const string BgmEndingWarm = "bgm.ending_warm";
         public const string JingleVictory = "jingle.victory";
         public const string JingleDefeat = "jingle.defeat";
 

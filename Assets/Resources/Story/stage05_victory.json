@@ -1,0 +1,76 @@
+{
+  "id": "stage05_victory",
+  "slides": [
+    {
+      "speaker": "라울",
+      "text": "이제 공격이 멎었습니다. 정비반이 9호를 살피고 있습니다.",
+      "portrait": "raul",
+      "background": "Stage05",
+      "bgm": "bgm.ending_warm"
+    },
+    {
+      "speaker": "다래 엄마",
+      "text": "다래야, 엄마야! 방금 2층 관제실 안전문 비상 잠금이 풀렸어! 창문 밖 검문소 앞에 네가 다 보여… 엄마 지금 바로 계단으로 내려갈게!",
+      "portrait": "darae_mom",
+      "background": "Stage05",
+      "sfx": "story.door_unlock"
+    },
+    {
+      "speaker": "다래",
+      "text": "엄마! 조금만 기다려요. 우리도 이제 다리 앞에 왔어요!",
+      "portrait": "darae",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "브루노 9호",
+      "text": "기록을 복구했습니다. 원래 임무는 ‘민간 통행과 구호 수레 최우선 보호’였습니다. 교단·제국 합동 검문 프로토콜 위에 최고 보안 등급으로 ‘비상 봉쇄’가 덧씌워졌으나, 모든 비상 코드의 발신자 서명은 보조 저장소에 자동 기록됩니다.",
+      "portrait": "bruno",
+      "background": "Stage05",
+      "sfx": "story.robot_boot"
+    },
+    {
+      "speaker": "이리스",
+      "text": "그 명령과 송전탑의 경보, 수레에 연구 장비를 실으라는 지시를 누가 내렸는지 확인할 수 있나요?",
+      "portrait": "iris",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "브루노 9호",
+      "text": "네. 철교에 보관된 원본을 찾았습니다. 세 지시 모두 교단 수석 사제의 승인으로 내려졌습니다.",
+      "portrait": "bruno",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "이리스",
+      "text": "사제님, 이 기록을 보고 계시죠? 왜 양쪽에 거짓 경보를 보냈고, 사람들을 태울 수레까지 빼앗으신 건가요?",
+      "portrait": "iris",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "교단 수석 사제",
+      "text": "잿빛 공방에서 만든 정밀 코어가 없으면 인공 신 실험을 마칠 수 없었다! 합동 점검 서류와 증인을 묶어 두고, 전시 징발령으로 마을 구호 수레를 돌려 협곡 길로 장비를 빼돌려야만 했단 말이다!",
+      "portrait": "high_priest",
+      "background": "Stage05",
+      "sfx": "story.radio_static"
+    },
+    {
+      "speaker": "이리스",
+      "text": "그래서 사람들을 속이고 서로 공격하게 만들었습니까? 다래의 엄마도, 다친 사람들도 모두 그 일 때문에 집에 가지 못했어요.",
+      "portrait": "iris",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "교단 수석 사제",
+      "text": "이 위태로운 휴전이 영원할 줄 알았나! 제국 놈들은 지금 이 순간에도 철교 너머에 화포를 쌓아 두고 있다! 우리가 먼저 ‘인공 신’을 완성해 압도적인 힘으로 찍어 누르는 것— 오직 그것만이 교단을 지킬 유일한 길이다! 너희처럼 안일한 자들이 뭘 안다고 감히 날 막아서는 거냐!",
+      "portrait": "high_priest",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "이리스",
+      "text": "공포로 찍어 누르는 건 평화가 아닙니다, 사제님! 9호— 그 추악한 조작 서명과 08:03 경보 기록, 교단 본부와 제국 공방 양쪽에 당장 전부 송신해요! 이 진실이 세상에 까발려지면, 사제님 편에 섰던 병사들조차 결코 가만히 있지 않을 겁니다!",
+      "portrait": "iris",
+      "background": "Stage05",
+      "sfx": "story.truth_transmit"
+    }
+  ]
+}

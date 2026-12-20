@@ -1,0 +1,57 @@
+{
+  "id": "stage02_victory",
+  "slides": [
+    {
+      "speaker": "라울",
+      "text": "중계 기지가 멈췄습니다. 수리반이 통신선을 다시 연결하고 있습니다.",
+      "portrait": "raul",
+      "background": "Stage02",
+      "sfx": "story.comm_connect",
+      "bgm": "bgm.story_investigation"
+    },
+    {
+      "speaker": "다래",
+      "text": "(통신기 마이크를 똑똑—똑 두드리며) 엄마, 들려요? 우리 집 신호— 두 번 짧게, 한 번 길게! 나 다래야… 대답해 줘요!",
+      "portrait": "darae",
+      "background": "Stage02",
+      "sfx": "story.knock_signal"
+    },
+    {
+      "speaker": "다래 엄마",
+      "text": "이 소리는… 다래니?! 엄마는 서쪽 철교 검문소 2층 관제실에 무사히 있어. 아래층 9호가 갑자기 비상 철문을 내리더니 관제실 안전문까지 자동으로 잠겨 버렸단다. 내 말도 듣질 않아.",
+      "portrait": "darae_mom",
+      "background": "Stage02",
+      "sfx": "story.comm_connect"
+    },
+    {
+      "speaker": "이리스",
+      "text": "네, 다래와 함께 있어요. 정비사님, 혹시 첫 총성이 언제 났는지 기억하세요?",
+      "portrait": "iris",
+      "background": "Stage02"
+    },
+    {
+      "speaker": "다래 엄마",
+      "text": "당직 일지에 적어 뒀어요. 아침 여덟 시 십사 분이었어요.",
+      "portrait": "darae_mom",
+      "background": "Stage02"
+    },
+    {
+      "speaker": "다래 엄마",
+      "text": "조심해요, 이리스 씨… 지금 철교로 이어지는 큰길은 아침 포격 잔해랑 바리케이드 때문에 지나올 수 없어요. 혹시 다리까지 오셔야 한다면, 다래 아빠가 예전에 다니던 포자 협곡 옛길로 돌아오셔야 해요. 좁긴 해도 검문소 옆길로 바로 이어지거든요.",
+      "portrait": "darae_mom",
+      "background": "Stage02"
+    },
+    {
+      "speaker": "라울",
+      "text": "이상합니다. 저희가 받은 ‘제국이 공격했다’는 경보에는 여덟 시 삼 분이라고 적혀 있습니다. 총성보다 열한 분이나 빠릅니다.",
+      "portrait": "raul",
+      "background": "Stage02"
+    },
+    {
+      "speaker": "이리스",
+      "text": "아직 이유는 모르겠지만, 확인해 봐야겠어요. 통신선에 꽂혀 있던 부품에 잿빛 공방의 주문 번호도 적혀 있네요. 그곳으로 가 봅시다.",
+      "portrait": "iris",
+      "background": "Stage02"
+    }
+  ]
+}

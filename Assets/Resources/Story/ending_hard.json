@@ -1,0 +1,73 @@
+{
+  "id": "ending_hard",
+  "slides": [
+    {
+      "speaker": "베라",
+      "text": "이 포격 명령서는 조사관에게 내가 직접 제출할게. 거짓 경보에 속았더라도 포문을 열라고 한 건 나야. 그 책임까지 없던 일이 되진 않아.",
+      "portrait": "vera",
+      "background": "Stage05",
+      "bgm": "bgm.story_investigation"
+    },
+    {
+      "speaker": "공방 견습공",
+      "text": "지휘관님, 포탄이 떨어진 마을 분들이 아직도 공방을 두려워한대요. 그래도 정말 직접 가실 건가요?",
+      "portrait": "apprentice",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "베라",
+      "text": "내가 저지른 일은 내가 마주해야지. 연장부터 챙겨. …그리고 욕을 먹든 문전박대를 당하든, 절대 변명하지 마라. 그럴 자격 없어, 우린.",
+      "portrait": "vera",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "협곡 주민",
+      "text": "당신들이 여길 무슨 낯짝으로 와?! 아침에 떨어진 포탄 때문에 애들 자던 지붕이 내려앉고 우물까지 무너졌어! 이제 와서 미안하다고 하면 다 끝나는 줄 알아?! 당장 꺼져!",
+      "portrait": "villager",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "베라",
+      "text": "…변명하지 않겠습니다. 경보에 속았다는 핑계도 대지 않겠습니다. 발포 명령을 내린 건 제 입이었고, 여기 지붕을 무너뜨린 포탄도 제 책임입니다. 용서해 달라고 온 게 아닙니다. …그저, 무너진 집과 우물을 제 손으로 다시 세울 기회만 주십시오.",
+      "portrait": "vera",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "협곡 주민",
+      "text": "…흥, 군인들 말은 이제 콩으로 메주를 쑨대도 못 믿어. …근데, 애들이 오늘 저녁 마실 물이 없어. 정말로 할 거면— 저 망가진 우물 도르래부터 고쳐 놔. 엉터리로 손대면 그땐 진짜 가만 안 둘 테니까.",
+      "portrait": "villager",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "공방 견습공",
+      "text": "손잡이를 고쳤습니다! 아이도 쉽게 돌릴 수 있게 조금 가볍게 만들었어요. …지휘관님, 물이 나와요!",
+      "portrait": "apprentice",
+      "background": "Stage05",
+      "sfx": "story.well_water"
+    },
+    {
+      "speaker": "협곡 주민",
+      "text": "…목마르지? 한 모금 마셔. 우물은 뭐, 생각보다 튼튼하게 고쳤네. …저기, 안방 지붕도 아직 비 새는데— 내일도 올 거지? 올 거면 점심때 맞춰 와. 국수라도 삶아 놓을 테니까.",
+      "portrait": "villager",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "베라",
+      "text": "…고맙습니다. 내일 아침 일찍 연장 챙겨서 다시 오겠습니다. 지붕에 비 한 방울 안 샐 때까지는 끝까지 올게요.",
+      "portrait": "vera",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "",
+      "text": "며칠 뒤 교단은 수석 사제를 체포해 거짓 경보와 수레 징발 조작 혐의로 징역 10년을 선고했다. 양국의 경계병들도 국경 합동 순찰을 재개했다.",
+      "portrait": "",
+      "background": "Stage05"
+    },
+    {
+      "speaker": "",
+      "text": "[HARD ENDING · FIN] 베라가 다시 찾은 마을\n베라는 자신의 책임을 인정하고, 주민들의 이야기를 들으며 무너진 마을을 고치는 일을 시작했습니다.\n(안내: 악몽 난이도에서 브루노 9호의 추가 기록을 확인할 수 있습니다.)",
+      "portrait": "",
+      "background": "Stage05"
+    }
+  ]
+}

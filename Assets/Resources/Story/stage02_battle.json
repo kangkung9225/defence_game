@@ -1,0 +1,35 @@
+{
+  "id": "stage02_battle",
+  "slides": [
+    {
+      "speaker": "라울",
+      "text": "수리반이 접근할 수 있도록 적 병사들을 막아 주십시오!",
+      "portrait": "raul",
+      "background": "Stage02"
+    },
+    {
+      "speaker": "이리스",
+      "text": "끊어진 선 근처에 국경에서 주운 조각과 비슷한 부품이 있어요. 싸움이 끝나면 확인해 보죠.",
+      "portrait": "iris",
+      "background": "Stage02"
+    },
+    {
+      "speaker": "라울",
+      "text": "적의 사격이 거셉니다! 수리반이 있는 쪽으로 방어선을 좁히세요.",
+      "portrait": "raul",
+      "background": "Stage02"
+    },
+    {
+      "speaker": "다래",
+      "text": "구호 수레에 타고 온 통신병 아저씨가 경보 도착 시각이 적힌 쪽지를 줬어요! 엄마가 들은 총성 시간이랑 비교해 봐요!",
+      "portrait": "darae",
+      "background": "Stage02"
+    },
+    {
+      "speaker": "라울",
+      "text": "수리반이 탑에 다가가고 있습니다. 조금만 더 길을 지켜 주세요!",
+      "portrait": "raul",
+      "background": "Stage02"
+    }
+  ]
+}

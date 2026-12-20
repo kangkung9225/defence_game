@@ -9,6 +9,12 @@ namespace DefenceGame.UI
     internal sealed class LobbyAudioSettings : MonoBehaviour
     {
         private ISoundSettings _settings;
+        private ISoundOut _sound = NullSoundOut.Instance;
+
+        public void SetSoundOut(ISoundOut soundOut)
+        {
+            _sound = soundOut ?? NullSoundOut.Instance;
+        }
         private MenuVolumeSlider _volume;
         private TMP_Text _percent;
         private Image _switchTrack;
@@ -29,8 +35,11 @@ namespace DefenceGame.UI
                 new Vector2(260, 42), new Vector2(-54, 93));
             heading.alignment = TextAlignmentOptions.MidlineLeft;
             heading.fontStyle = FontStyles.Bold;
+            MenuTheme.AddGoldRule(transform, "Divider", Center, Center,
+                new Vector2(-184, 65), new Vector2(184, 67), solid: true,
+                color: new Color32(174, 140, 82, 185));
             _close = ModalWidgets.FindOrCreateButton(transform, "Close", "×", new Vector2(44, 44), new Vector2(172, 94));
-            _close.onClick.AddListener(() => close());
+            _close.onClick.AddListener(() => { _sound.Play(SoundCues.UiBack); close(); });
 
             var label = ModalWidgets.FindOrCreateText(transform, "VolumeLabel", "전체 음량", 20,
                 new Vector2(145, 34), new Vector2(-112, 40));
@@ -45,7 +54,7 @@ namespace DefenceGame.UI
 
             var title = ModalWidgets.FindOrCreateButton(transform, LobbyView.TitleButtonName, LobbyView.TitleButtonLabel,
                 new Vector2(104, 40), new Vector2(-133, -102), labelStyle: FontStyles.Normal);
-            title.onClick.AddListener(() => showTitle());
+            title.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); showTitle(); });
             gameObject.SetActive(false);
         }
 
@@ -58,9 +67,11 @@ namespace DefenceGame.UI
             var left = new Vector2(0, .5f);
             var right = new Vector2(1, .5f);
             RectTransform rail = MainMenuWidgets.CreateRectBox(track, "Rail", left, right,
-                new Vector2(10, -5), new Vector2(-10, 5), new Color32(178, 161, 130, 255));
+                new Vector2(10, -6), new Vector2(-10, 6), new Color32(178, 161, 130, 255));
+            MenuTheme.ApplySliced(rail.GetComponent<Image>(), MenuTheme.PillSprite, new Color32(178, 161, 130, 255), 2.2f);
             _volume.fillRect = MainMenuWidgets.CreateRectBox(rail, "Fill", Vector2.zero, Vector2.one,
                 Vector2.zero, Vector2.zero, Jade);
+            MenuTheme.ApplySliced(_volume.fillRect.GetComponent<Image>(), MenuTheme.PillSprite, Jade, 2.2f);
             var thumbArea = MainMenuWidgets.CreateRectBox(track, "ThumbArea", left, right,
                 new Vector2(10, -14), new Vector2(-10, 14));
             _volume.handleRect = MainMenuWidgets.CreateRectBox(thumbArea, "Handle", left, left,
@@ -93,7 +104,7 @@ namespace DefenceGame.UI
             var knob = _switchThumb.GetComponent<Image>();
             ModalWidgets.ApplySkin(knob, "Ivory");
             _mute.targetGraphic = knob;
-            _mute.onClick.AddListener(() => _settings.ToggleMute());
+            _mute.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); _settings.ToggleMute(); });
         }
 
         public void Bind(ISoundSettings settings)

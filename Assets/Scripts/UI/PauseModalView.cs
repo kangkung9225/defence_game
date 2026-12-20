@@ -54,6 +54,12 @@ namespace DefenceGame.UI
         private Button _resumeButton;
         private Button _retryButton;
         private Button _quitButton;
+        private ISoundOut _sound = NullSoundOut.Instance;
+
+        public void SetSoundOut(ISoundOut soundOut)
+        {
+            _sound = soundOut ?? NullSoundOut.Instance;
+        }
 
         /// <summary>재도전 버튼. 첫 클릭 한 번만 보낸다.</summary>
         public event Action RetryRequested;
@@ -191,6 +197,7 @@ namespace DefenceGame.UI
         {
             if (IsShown && TryLockButtons())
             {
+                _sound.Play(SoundCues.UiBack);
                 Close();
             }
         }
@@ -199,6 +206,7 @@ namespace DefenceGame.UI
         {
             if (IsShown && TryLockButtons())
             {
+                _sound.Play(SoundCues.UiClick);
                 RetryRequested?.Invoke();
             }
         }
@@ -208,6 +216,7 @@ namespace DefenceGame.UI
             // onClick.Invoke()는 interactable을 무시하므로 직접 확인한다(재도전 후 잠긴 상태 등).
             if (IsShown && _quitButton.IsInteractable())
             {
+                _sound.Play(SoundCues.UiClick);
                 QuitRequested?.Invoke();
             }
         }
@@ -266,6 +275,9 @@ namespace DefenceGame.UI
             ModalWidgets.AddCard(panel);
             var title = ModalWidgets.FindOrCreateText(panel, TitleName, TitleText, TitleFontSize, TitleSize, TitlePosition);
             title.fontStyle = FontStyles.Bold;
+            MenuTheme.AddGoldRule(panel, "Divider", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-150f, 44f), new Vector2(150f, 46f), solid: true,
+                color: new Color32(174, 140, 82, 170));
             _resumeButton = ModalWidgets.FindOrCreateButton(panel, ResumeName, ResumeLabel, ResumeSize, ResumePosition, "Honey", fontSize: 24f);
             _retryButton = ModalWidgets.FindOrCreateButton(panel, RetryName, RetryLabel, ButtonSize, RetryPosition);
             _quitButton = ModalWidgets.FindOrCreateButton(panel, QuitName, QuitLabel, ButtonSize, QuitPosition, ink: ModalWidgets.Rust);

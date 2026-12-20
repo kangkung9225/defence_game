@@ -1,0 +1,25 @@
+{
+  "id": "stage04_nightmare",
+  "slides": [
+    {
+      "speaker": "다래 엄마",
+      "text": "9호, 협곡 옆 순찰길에서 길을 잃고 다친 작은 포자 유충을 찾았어. 철교 옆 보호소까지 구호 상자로 조심히 옮겨 주자.",
+      "portrait": "darae_mom",
+      "background": "Stage04",
+      "sfx": "story.spore_rustle",
+      "bgm": "bgm.story_peace"
+    },
+    {
+      "speaker": "브루노 9호",
+      "text": "제국 철도청 매뉴얼에 없는 개체입니다만… 손상 상태가 확인되었습니다. 예외 1건으로 등록해 다치지 않게 옮기겠습니다.",
+      "portrait": "bruno",
+      "background": "Stage04"
+    },
+    {
+      "speaker": "다래 엄마",
+      "text": "고마워. 사람도 저 작은 생명체도 다치면 누군가의 도움이 필요하잖아. 그게 우리가 지킬 철교의 첫 번째 규칙이야.",
+      "portrait": "darae_mom",
+      "background": "Stage04"
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "id": "stage01_hard",
+  "slides": [
+    {
+      "speaker": "공방 견습공",
+      "text": "지휘관님, 그날 국경에 보낸 방패병들이 돌아왔어요. 제 동생도 무사하대요.",
+      "portrait": "apprentice",
+      "background": "Stage01",
+      "bgm": "bgm.story_investigation"
+    },
+    {
+      "speaker": "베라",
+      "text": "다행이다. 하지만 경보를 확인하기도 전에 포대를 움직인 건 나야. 왜 그 경보가 왔는지 끝까지 알아보자.",
+      "portrait": "vera",
+      "background": "Stage01"
+    }
+  ]
+}

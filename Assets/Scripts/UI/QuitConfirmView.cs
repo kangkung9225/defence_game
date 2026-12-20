@@ -38,6 +38,12 @@ namespace DefenceGame.UI
         private GameObject _panel;
         private Button _confirmButton;
         private Button _cancelButton;
+        private ISoundOut _sound = NullSoundOut.Instance;
+
+        public void SetSoundOut(ISoundOut soundOut)
+        {
+            _sound = soundOut ?? NullSoundOut.Instance;
+        }
 
         /// <summary>포기 확인. 첫 클릭 한 번만 보낸다.</summary>
         public event Action Confirmed;
@@ -113,6 +119,7 @@ namespace DefenceGame.UI
         {
             if (IsShown && TryLockButtons())
             {
+                _sound.Play(SoundCues.UiClick);
                 Confirmed?.Invoke();
             }
         }
@@ -121,6 +128,7 @@ namespace DefenceGame.UI
         {
             if (IsShown && TryLockButtons())
             {
+                _sound.Play(SoundCues.UiBack);
                 Close();
             }
         }
@@ -174,6 +182,9 @@ namespace DefenceGame.UI
                 17f, new Vector2(400, 40), new Vector2(0, 13));
             var title = ModalWidgets.FindOrCreateText(panel, MessageName, MessageText, MessageFontSize, MessageSize, MessagePosition);
             title.fontStyle = TMPro.FontStyles.Bold;
+            MenuTheme.AddGoldRule(panel, "Divider", new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f),
+                new Vector2(-150f, 40f), new Vector2(150f, 42f), solid: true,
+                color: new Color32(174, 140, 82, 170));
             _confirmButton = ModalWidgets.FindOrCreateButton(panel, ConfirmName, ConfirmLabel, ButtonSize, ConfirmPosition, "Brick", Color.white);
             _cancelButton = ModalWidgets.FindOrCreateButton(panel, CancelName, CancelLabel, ButtonSize, CancelPosition,
                 labelStyle: TMPro.FontStyles.Normal);

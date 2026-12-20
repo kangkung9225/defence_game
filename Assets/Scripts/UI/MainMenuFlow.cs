@@ -16,6 +16,14 @@ namespace DefenceGame.UI
             "Google 로그인 연동 준비 중입니다. 게스트로 바로 시작할 수 있습니다.";
 
         private bool _isBound;
+        private ISoundOut _sound = NullSoundOut.Instance;
+
+        public void SetSoundOut(ISoundOut soundOut)
+        {
+            _sound = soundOut ?? NullSoundOut.Instance;
+            Title?.SetSoundOut(_sound);
+            Lobby?.SetSoundOut(_sound);
+        }
 
         public event Action<int, string> BattleStartRequested;
         public event Action GoogleSignInRequested;
@@ -64,12 +72,14 @@ namespace DefenceGame.UI
 
             if (Title != null)
             {
+                Title.SetSoundOut(_sound);
                 Title.GoogleSignInRequested += HandleTitleGoogleSignInRequested;
                 Title.GuestStartRequested += HandleTitleGuestStartRequested;
             }
 
             if (Lobby != null)
             {
+                Lobby.SetSoundOut(_sound);
                 Lobby.Bind(progress, soundSettings);
                 Lobby.BattleRequested += HandleLobbyBattleRequested;
                 Lobby.BriefingRequested += HandleLobbyBriefingRequested;
@@ -150,10 +160,12 @@ namespace DefenceGame.UI
                 case SceneFlowStep.Title:
                 case SceneFlowStep.SignIn:
                     Title?.Show();
+                    _sound.Play(SoundCues.BgmTitle);
                     break;
 
                 case SceneFlowStep.Lobby:
                     Lobby?.Show(Flow != null ? Flow.RequestedLobbyTab : LobbyTab.Frontline);
+                    _sound.Play(SoundCues.BgmLobby);
                     break;
             }
         }
@@ -166,6 +178,7 @@ namespace DefenceGame.UI
                 return;
             }
 
+            _sound.Play(SoundCues.UiReject);
             Title?.SetStatus(GoogleUnavailableMessage);
         }
 
@@ -232,6 +245,7 @@ namespace DefenceGame.UI
 
         private void HandleLobbyTitleRequested()
         {
+            (_sound as IStoryAudioControl)?.StopCuePrefix("story.");
             Flow?.TryGoTo(SceneFlowStep.Title);
         }
 
@@ -242,16 +256,22 @@ namespace DefenceGame.UI
                 return false;
             }
 
-            if (Lobby != null && Lobby.CloseAudioSettings()) return true;
+            if (Lobby != null && Lobby.CloseAudioSettings())
+            {
+                _sound.Play(SoundCues.UiBack);
+                return true;
+            }
 
             if (Lobby != null && Lobby.IsInfoPopupShown)
             {
+                _sound.Play(SoundCues.UiBack);
                 Lobby.HideInfoPopup();
                 return true;
             }
 
             if (Flow.Current == SceneFlowStep.Lobby && Lobby != null && Lobby.ActiveTab != LobbyTab.Frontline)
             {
+                _sound.Play(SoundCues.UiTab);
                 Lobby.SelectTab(LobbyTab.Frontline);
                 return true;
             }

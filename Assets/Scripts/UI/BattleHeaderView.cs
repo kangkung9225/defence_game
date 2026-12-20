@@ -31,6 +31,7 @@ namespace DefenceGame.UI
         [SerializeField] private RectTransform _allyBase, _enemyBase;
         private bool _tracking;
         internal ISoundSettings SoundSettings { get; private set; }
+        private ISoundOut _soundOut = NullSoundOut.Instance;
         private int _lastDebugSecond = -1;
 
         private BattleState _state;
@@ -45,8 +46,9 @@ namespace DefenceGame.UI
 
         public void Bind(BattleState state, BattleClock clock, EscortRunner escortRunner, BattleLayout layout,
             Camera camera, IBattlefield field, string stage, string difficulty, System.Action<float> focus, System.Action follow,
-            ISoundSettings soundSettings = null)
+            ISoundSettings soundSettings = null, ISoundOut soundOut = null)
         {
+            _soundOut = soundOut ?? NullSoundOut.Instance;
             _state = state;
             _clock = clock;
             _escortRunner = escortRunner;
@@ -128,6 +130,7 @@ namespace DefenceGame.UI
         private void Pause()
         {
             if (_state.IsFinished || _clock.IsPaused) return;
+            _soundOut.Play(SoundCues.UiClick);
             if (PauseRequested != null)
             {
                 PauseRequested.Invoke();
@@ -140,6 +143,7 @@ namespace DefenceGame.UI
 
         private void Resume()
         {
+            _soundOut.Play(SoundCues.UiBack);
             _clock.Resume();
             _pauseOverlay.SetActive(false);
         }
@@ -147,6 +151,7 @@ namespace DefenceGame.UI
         private void ChangeSpeed()
         {
             if (_state.IsFinished || _clock.IsPaused) return;
+            _soundOut.Play(SoundCues.UiClick);
             bool fast = _clock.TimeScale <= 1f;
             _clock.SetTimeScale(fast ? 2f : 1f);
             RefreshSpeedLabel();

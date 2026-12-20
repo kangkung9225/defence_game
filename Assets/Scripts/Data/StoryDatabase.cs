@@ -172,7 +172,8 @@ namespace DefenceGame.Data
                     return false;
                 }
 
-                slides.Add(new StorySlide(slide.speaker, slide.text, slide.portrait, slide.background));
+                slides.Add(new StorySlide(
+                    slide.speaker, slide.text, slide.portrait, slide.background, slide.sfx, slide.bgm));
             }
 
             try
@@ -203,5 +204,7 @@ namespace DefenceGame.Data
         public string text;
         public string portrait;
         public string background;
+        public string sfx;
+        public string bgm;
     }
 }

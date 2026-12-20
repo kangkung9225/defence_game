@@ -1,0 +1,36 @@
+{
+  "id": "stage01_battle",
+  "slides": [
+    {
+      "speaker": "라울",
+      "text": "병사들은 앞으로! 뒤에 있는 마을 사람들이 수레를 탈 시간을 벌어야 합니다.",
+      "portrait": "raul",
+      "background": "Stage01"
+    },
+    {
+      "speaker": "이리스",
+      "text": "적 병사들이 다시 오고 있어요. 저쪽에도 다친 사람이 있군요. 전투가 멈추면 함께 살펴봐요.",
+      "portrait": "iris",
+      "background": "Stage01"
+    },
+    {
+      "speaker": "라울",
+      "text": "성소가 위험합니다! 부대를 모아 수레가 빠져나갈 길을 지킵시다.",
+      "portrait": "raul",
+      "background": "Stage01"
+    },
+    {
+      "speaker": "다래",
+      "text": "수레가 무사히 성소 뒤로 들어왔어요! 다친 아저씨들도 이제 안전해요!",
+      "portrait": "darae",
+      "background": "Stage01",
+      "sfx": "story.cart_creak"
+    },
+    {
+      "speaker": "라울",
+      "text": "조금만 더 버티면 길목이 열립니다. 수레가 다닐 길을 비워 주세요!",
+      "portrait": "raul",
+      "background": "Stage01"
+    }
+  ]
+}

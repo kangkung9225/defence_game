@@ -1,0 +1,18 @@
+{
+  "id": "stage02_hard",
+  "slides": [
+    {
+      "speaker": "공방 견습공",
+      "text": "지휘관님이 받은 경보에도 아침 여덟 시 삼 분이라고 적혀 있어요. 그런데 총성은 그보다 나중이었네요.",
+      "portrait": "apprentice",
+      "background": "Stage02",
+      "bgm": "bgm.story_investigation"
+    },
+    {
+      "speaker": "베라",
+      "text": "우리도 저쪽도 잘못된 말을 믿었을 수 있어. 원본을 확인하기 전에는 누구 탓이라고 단정하지 말자.",
+      "portrait": "vera",
+      "background": "Stage02"
+    }
+  ]
+}
