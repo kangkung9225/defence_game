@@ -924,18 +924,18 @@ namespace DefenceGame.UI
             h.text = "만든 사람들 · 앱 개발 원정대";
             y += 18f;
 
-            (string role, string member, string detail)[] members =
+            (string displayName, string handle)[] members =
             {
-                ("총괄 · 기획 · 디렉팅", "kangkung9225", "크레타스 · 프로젝트 총괄"),
-                ("아키텍처 · Core · Bootstrap", "lazycat0813", "나만고양이없어"),
-                ("전투 HUD · 스토리", "beom205", "일도"),
-                ("UI/UX · 모달 · 로비", "jjw4376", "인터페이스 · 퀘스트 연결"),
-                ("유닛 · 적군 · 애니메이션", "somacho1", "이은혜 (으네)"),
-                ("사운드 · 오디오", "mumyung3", "자취2회차")
+                ("호걸이", "kangkung9225"),
+                ("나만고양이없어", "lazycat0813"),
+                ("일도", "beom205"),
+                ("jjw4376", ""),
+                ("으네", "somacho1"),
+                ("자취2회차", "mumyung3")
             };
 
-            const float cardW = 456f;
-            const float cardH = 74f;
+            const float cardW = 420f;
+            const float cardH = 58f;
             const float gapX = 24f;
             const float gapY = 14f;
 
@@ -945,27 +945,24 @@ namespace DefenceGame.UI
                 {
                     var m = members[i + col];
                     float left = col == 0 ? -(cardW + gapX * 0.5f) : (gapX * 0.5f);
+                    string key = string.IsNullOrEmpty(m.handle) ? m.displayName : m.handle;
                     RectTransform card = MainMenuWidgets.CreateRectBox(
-                        _roll, "Member_" + m.member, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
+                        _roll, "Member_" + key, new Vector2(0.5f, 1f), new Vector2(0.5f, 1f),
                         new Vector2(left, -y - cardH), new Vector2(left + cardW, -y), Color.white);
                     MenuTheme.ApplySliced(card.GetComponent<Image>(), MenuTheme.CardSprite, new Color(1f, 1f, 1f, 0.92f), 1.35f);
                     card.GetComponent<Image>().raycastTarget = false;
 
                     RectTransform bar = MainMenuWidgets.CreateRectBox(
-                        card, "Accent", new Vector2(0f, 0.18f), new Vector2(0f, 0.82f),
+                        card, "Accent", new Vector2(0f, 0.22f), new Vector2(0f, 0.78f),
                         new Vector2(2f, 0f), new Vector2(5f, 0f), MenuTheme.BrassBright);
                     bar.GetComponent<Image>().raycastTarget = false;
 
-                    TMP_Text roleTxt = MainMenuWidgets.CreateAnchoredText(
-                        card, "Role", 13f, new Vector2(0f, 0.52f), new Vector2(1f, 0.92f),
-                        new Vector2(18f, 0f), new Vector2(-14f, 0f), TextAlignmentOptions.MidlineLeft, MenuTheme.BrassBright, false);
-                    roleTxt.fontStyle = FontStyles.Bold;
-                    roleTxt.text = m.role;
-
                     TMP_Text nameTxt = MainMenuWidgets.CreateAnchoredText(
-                        card, "Name", 17f, new Vector2(0f, 0.10f), new Vector2(1f, 0.54f),
-                        new Vector2(18f, 0f), new Vector2(-14f, 0f), TextAlignmentOptions.MidlineLeft, MenuTheme.IvoryText, false);
-                    nameTxt.text = $"<b>{m.member}</b>  <size=13><color=#B9CBC0>· {m.detail}</color></size>";
+                        card, "Name", 18f, Vector2.zero, Vector2.one,
+                        new Vector2(20f, 0f), new Vector2(-16f, 0f), TextAlignmentOptions.Center, MenuTheme.IvoryText, false);
+                    nameTxt.text = string.IsNullOrEmpty(m.handle)
+                        ? $"<b>{m.displayName}</b>"
+                        : $"<b>{m.displayName}</b>  <size=13><color=#B9CBC0>· {m.handle}</color></size>";
                 }
                 y += cardH + gapY;
             }
