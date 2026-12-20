@@ -327,7 +327,7 @@ namespace DefenceGame.UI
 
         private void HandleSortie(int stageId, string difficultyId)
         {
-            BattleLaunch.Select(stageId, difficultyId);
+            BattleLaunch.Select(stageId, difficultyId, playIntro: true);
             if (BattleLaunch.LoadStage() != null && BattleLaunch.LoadDifficulty() != null)
             {
                 ReloadBattle();
@@ -336,7 +336,10 @@ namespace DefenceGame.UI
 
             BattleLaunch.Clear();
             if (int.TryParse(_stageId, out int currentStage) && stageId == currentStage && difficultyId == _difficultyId)
+            {
+                BattleLaunch.Select(stageId, difficultyId, playIntro: true);
                 ReloadBattle();
+            }
             else
                 _menu.Lobby.ShowInfoPopup("출격 준비 중", "이 전장과 난이도의 전투 씬은 아직 연결되지 않았습니다.");
         }

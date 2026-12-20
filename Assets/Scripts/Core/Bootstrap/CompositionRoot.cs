@@ -551,18 +551,30 @@ namespace DefenceGame.Bootstrap
             Clock?.Pause();
             Waves?.Stop();
 
+            // 15곳 완주(진 엔딩) 판정을 정확히 하기 위해 승리 스토리 큐잉 전에 진행도를 먼저 기록한다.
+            RecordBattle(result);
+
             if (result.Outcome == BattleOutcome.Victory && !StoriesAreSkipped && TryPlayVictoryStory())
             {
-                RecordBattle(result);
+                if (_navigation != null && _navigation.Result != null)
+                {
+                    _navigation.Result.gameObject.SetActive(false);
+                }
+
                 return;
             }
 
             Flow?.TryGoTo(SceneFlowStep.Result);
-            RecordBattle(result);
+            if (_navigation != null && _navigation.Result != null)
+            {
+                _navigation.Result.gameObject.SetActive(true);
+                _navigation.Result.transform.SetAsLastSibling();
+            }
         }
 
         private void TryPlayBootStory()
         {
+            bool playFromSortie = BattleLaunch.ConsumePlayIntro();
             if (StoriesAreSkipped)
             {
                 return;
@@ -580,7 +592,13 @@ namespace DefenceGame.Bootstrap
             }
 
             string sceneId = StageStorySceneId("intro");
-            if (sceneId == null || !Story.EnqueueOnce(sceneId) || !TryPlayNextStory())
+            if (sceneId == null || _storyDatabase == null || !_storyDatabase.Scenes.ContainsKey(sceneId))
+            {
+                return;
+            }
+
+            bool queued = playFromSortie ? Story.EnqueueAlways(sceneId) : Story.EnqueueOnce(sceneId);
+            if (!queued || !TryPlayNextStory())
             {
                 return;
             }
@@ -612,14 +630,15 @@ namespace DefenceGame.Bootstrap
                 return false;
             }
 
+            // 승리 시 이미 본 장면이어도 해당 전장 승리·난이도·엔딩 스토리를 순서대로 재생한다(건너뛰기 가능).
             string sceneId = StageStorySceneId("victory");
-            if (sceneId == null || !Story.EnqueueOnce(sceneId))
+            bool anyQueued = false;
+            if (sceneId != null && _storyDatabase != null && _storyDatabase.Scenes.ContainsKey(sceneId))
             {
-                Flow.TryGoTo(SceneFlowStep.Result);
-                return false;
+                anyQueued |= Story.EnqueueAlways(sceneId);
             }
 
-            // 난이도별 추가 컷신(어려움: 베라 / 악몽: 브루노 9호)도 이어서 큐에 등록
+            // 난이도별 추가 컷신(어려움: 베라 / 악몽: 브루노 9호)
             DifficultyDefinition diff = ResolveDifficulty();
             string diffId = diff != null ? diff.Id : "normal";
             if (diffId == "hard" || diffId == "nightmare")
@@ -627,11 +646,11 @@ namespace DefenceGame.Bootstrap
                 string extraId = StageStorySceneId(diffId);
                 if (extraId != null && _storyDatabase != null && _storyDatabase.Scenes.ContainsKey(extraId))
                 {
-                    Story.EnqueueOnce(extraId);
+                    anyQueued |= Story.EnqueueAlways(extraId);
                 }
             }
 
-            // 5장(황동 철교) 승리 시 난이도별 엔딩 컷신까지 연속 재생
+            // 5장(황동 철교) 승리 시 난이도별 엔딩 컷신 연속 재생
             if (_stageDefinition != null && _stageDefinition.StageId == "5")
             {
                 string endingId = diffId == "nightmare"
@@ -639,11 +658,20 @@ namespace DefenceGame.Bootstrap
                     : (diffId == "hard" ? "ending_hard" : "ending_normal");
                 if (_storyDatabase != null && _storyDatabase.Scenes.ContainsKey(endingId))
                 {
-                    Story.EnqueueOnce(endingId);
+                    anyQueued |= Story.EnqueueAlways(endingId);
                 }
             }
 
-            if (!TryPlayNextStory())
+            // 3개 난이도 전장 15곳 모두 완주 시 진 엔딩('오늘도 평화로운 아침') 연속 재생
+            bool allCleared = MainMenuCatalog.CountClearedStages(Progress, "normal") >= MainMenuCatalog.Stages.Length
+                && MainMenuCatalog.CountClearedStages(Progress, "hard") >= MainMenuCatalog.Stages.Length
+                && MainMenuCatalog.CountClearedStages(Progress, "nightmare") >= MainMenuCatalog.Stages.Length;
+            if (allCleared && _storyDatabase != null && _storyDatabase.Scenes.ContainsKey("ending_peace"))
+            {
+                anyQueued |= Story.EnqueueOnce("ending_peace");
+            }
+
+            if (!anyQueued || !TryPlayNextStory())
             {
                 Flow.TryGoTo(SceneFlowStep.Result);
                 return false;
@@ -719,6 +747,12 @@ namespace DefenceGame.Bootstrap
             if (Flow != null && Flow.Current == SceneFlowStep.Victory)
             {
                 Flow.TryGoTo(SceneFlowStep.Result);
+                if (_navigation != null && _navigation.Result != null)
+                {
+                    _navigation.Result.gameObject.SetActive(true);
+                    _navigation.Result.transform.SetAsLastSibling();
+                }
+
                 return;
             }
 
