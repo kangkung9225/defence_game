@@ -1,0 +1,1590 @@
+{
+  "count": 95,
+  "total_bytes": 4855096,
+  "items": [
+    {
+      "file": "unit.warrior.deploy.wav",
+      "cue": "unit.warrior.deploy",
+      "category": "ally",
+      "label": "빛의 전사 · 소환",
+      "desc": "광학 창 전개 + 수정 공명",
+      "dur_s": 0.378,
+      "bytes": 33420,
+      "peak_dbfs": -3.0,
+      "rms_dbfs": -16.86,
+      "mixkit_ids": [
+        "2350",
+        "2857",
+        "3108"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.warrior.attack_01.wav",
+      "cue": "unit.warrior.attack_01",
+      "category": "ally",
+      "label": "빛의 전사 · 공격 1",
+      "desc": "광학 창 빠른 찌르기 + 수정 잔향",
+      "dur_s": 0.234,
+      "bytes": 20666,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -12.73,
+      "mixkit_ids": [
+        "2792",
+        "2166",
+        "3108"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.warrior.attack_02.wav",
+      "cue": "unit.warrior.attack_02",
+      "category": "ally",
+      "label": "빛의 전사 · 공격 2",
+      "desc": "수정창 베기 변주 (빠른 스윙)",
+      "dur_s": 0.227,
+      "bytes": 20024,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -15.15,
+      "mixkit_ids": [
+        "2762",
+        "1485",
+        "2353"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.warrior.hit.wav",
+      "cue": "unit.warrior.hit",
+      "category": "ally",
+      "label": "빛의 전사 · 피격",
+      "desc": "경갑 광학 망토/사슬 충격",
+      "dur_s": 0.189,
+      "bytes": 16694,
+      "peak_dbfs": -3.2,
+      "rms_dbfs": -18.37,
+      "mixkit_ids": [
+        "2776",
+        "2183"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.warrior.die.wav",
+      "cue": "unit.warrior.die",
+      "category": "ally",
+      "label": "빛의 전사 · 사망",
+      "desc": "광학 창 파열 + 잔광 소멸",
+      "dur_s": 0.66,
+      "bytes": 58256,
+      "peak_dbfs": -2.2,
+      "rms_dbfs": -16.97,
+      "mixkit_ids": [
+        "759",
+        "2765",
+        "3108"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.archer.deploy.wav",
+      "cue": "unit.archer.deploy",
+      "category": "ally",
+      "label": "빛의 궁수 · 소환",
+      "desc": "렌즈 초점 락온 + 광학 점등",
+      "dur_s": 0.274,
+      "bytes": 24210,
+      "peak_dbfs": -3.0,
+      "rms_dbfs": -16.6,
+      "mixkit_ids": [
+        "901",
+        "2353"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.archer.attack_01.wav",
+      "cue": "unit.archer.attack_01",
+      "category": "ally",
+      "label": "빛의 궁수 · 공격 1",
+      "desc": "광학 렌즈 총 단발 펄스 사격",
+      "dur_s": 0.196,
+      "bytes": 17330,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -15.37,
+      "mixkit_ids": [
+        "1670",
+        "1467",
+        "3108"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.archer.attack_02.wav",
+      "cue": "unit.archer.attack_02",
+      "category": "ally",
+      "label": "빛의 궁수 · 공격 2",
+      "desc": "프리즘 빔 라이플 변주",
+      "dur_s": 0.204,
+      "bytes": 18058,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -12.13,
+      "mixkit_ids": [
+        "3110",
+        "1678",
+        "2183"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.archer.hit.wav",
+      "cue": "unit.archer.hit",
+      "category": "ally",
+      "label": "빛의 궁수 · 피격",
+      "desc": "광학 모노클/경장비 타격",
+      "dur_s": 0.191,
+      "bytes": 16864,
+      "peak_dbfs": -3.0,
+      "rms_dbfs": -16.48,
+      "mixkit_ids": [
+        "2177",
+        "2183"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.archer.die.wav",
+      "cue": "unit.archer.die",
+      "category": "ally",
+      "label": "빛의 궁수 · 사망",
+      "desc": "렌즈 파손 + 광학 방전 정지",
+      "dur_s": 0.46,
+      "bytes": 40630,
+      "peak_dbfs": -2.3,
+      "rms_dbfs": -13.93,
+      "mixkit_ids": [
+        "2183",
+        "759",
+        "2941"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.priest.deploy.wav",
+      "cue": "unit.priest.deploy",
+      "category": "ally",
+      "label": "프리즘 결계병 · 소환",
+      "desc": "성소 수정 종 + 결계 전개",
+      "dur_s": 0.49,
+      "bytes": 43262,
+      "peak_dbfs": -2.8,
+      "rms_dbfs": -18.95,
+      "mixkit_ids": [
+        "3109",
+        "2583"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.priest.attack_01.wav",
+      "cue": "unit.priest.attack_01",
+      "category": "ally",
+      "label": "프리즘 결계병 · 공격 1",
+      "desc": "수정 공명구 발사 + 방벽 파동",
+      "dur_s": 0.339,
+      "bytes": 29904,
+      "peak_dbfs": -2.6,
+      "rms_dbfs": -18.82,
+      "mixkit_ids": [
+        "3108",
+        "2586",
+        "2350"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.priest.attack_02.wav",
+      "cue": "unit.priest.attack_02",
+      "category": "ally",
+      "label": "프리즘 결계병 · 공격 2",
+      "desc": "프리즘 화음 변주 (+2반음)",
+      "dur_s": 0.303,
+      "bytes": 26744,
+      "peak_dbfs": -2.6,
+      "rms_dbfs": -18.77,
+      "mixkit_ids": [
+        "3108",
+        "2353",
+        "2609"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.priest.hit.wav",
+      "cue": "unit.priest.hit",
+      "category": "ally",
+      "label": "프리즘 결계병 · 피격",
+      "desc": "유리 결계 반사 울림",
+      "dur_s": 0.17,
+      "bytes": 15012,
+      "peak_dbfs": -3.3,
+      "rms_dbfs": -17.69,
+      "mixkit_ids": [
+        "2609",
+        "2183"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.priest.die.wav",
+      "cue": "unit.priest.die",
+      "category": "ally",
+      "label": "프리즘 결계병 · 사망",
+      "desc": "성당 유리 파열 + 저음 종 잔향",
+      "dur_s": 0.708,
+      "bytes": 62482,
+      "peak_dbfs": -2.4,
+      "rms_dbfs": -17.97,
+      "mixkit_ids": [
+        "619",
+        "759",
+        "2583"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.enforcer.deploy.wav",
+      "cue": "unit.enforcer.deploy",
+      "category": "ally",
+      "label": "광휘 집행관 · 소환",
+      "desc": "중장갑 착지 + 성소 징 울림",
+      "dur_s": 0.65,
+      "bytes": 57374,
+      "peak_dbfs": -1.8,
+      "rms_dbfs": -11.74,
+      "mixkit_ids": [
+        "3057",
+        "619",
+        "2775"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.enforcer.attack_01.wav",
+      "cue": "unit.enforcer.attack_01",
+      "category": "ally",
+      "label": "광휘 집행관 · 공격 1",
+      "desc": "거대 광학 대검 강타 + 충격파",
+      "dur_s": 0.458,
+      "bytes": 40440,
+      "peak_dbfs": -1.5,
+      "rms_dbfs": -11.51,
+      "mixkit_ids": [
+        "2795",
+        "2793",
+        "557"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.enforcer.attack_02.wav",
+      "cue": "unit.enforcer.attack_02",
+      "category": "ally",
+      "label": "광휘 집행관 · 공격 2",
+      "desc": "대검 번개 파쇄 + 넉백 울림",
+      "dur_s": 0.427,
+      "bytes": 37664,
+      "peak_dbfs": -1.5,
+      "rms_dbfs": -13.49,
+      "mixkit_ids": [
+        "2794",
+        "2601",
+        "565"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.enforcer.hit.wav",
+      "cue": "unit.enforcer.hit",
+      "category": "ally",
+      "label": "광휘 집행관 · 피격",
+      "desc": "두꺼운 황금 판금 둔탁한 울림",
+      "dur_s": 0.28,
+      "bytes": 24740,
+      "peak_dbfs": -2.8,
+      "rms_dbfs": -11.98,
+      "mixkit_ids": [
+        "2775",
+        "833"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.enforcer.die.wav",
+      "cue": "unit.enforcer.die",
+      "category": "ally",
+      "label": "광휘 집행관 · 사망",
+      "desc": "중장갑 붕괴 + 수정 대검 파열",
+      "dur_s": 0.661,
+      "bytes": 58312,
+      "peak_dbfs": -1.8,
+      "rms_dbfs": -12.24,
+      "mixkit_ids": [
+        "2958",
+        "2765",
+        "759"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.clockwork.attack_01.wav",
+      "cue": "unit.clockwork.attack_01",
+      "category": "steam",
+      "label": "태엽 시계병 · 공격 1",
+      "desc": "태엽 기어 맞물림 + 증기 + 황동 타격",
+      "dur_s": 0.234,
+      "bytes": 20710,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -17.22,
+      "mixkit_ids": [
+        "2857",
+        "2177",
+        "1458"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.clockwork.attack_02.wav",
+      "cue": "unit.clockwork.attack_02",
+      "category": "steam",
+      "label": "태엽 시계병 · 공격 2",
+      "desc": "태엽 스프링 튕김 + 금속 박치기",
+      "dur_s": 0.244,
+      "bytes": 21548,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -11.16,
+      "mixkit_ids": [
+        "1064",
+        "2302",
+        "1458"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.clockwork.hit.wav",
+      "cue": "unit.clockwork.hit",
+      "category": "steam",
+      "label": "태엽 시계병 · 피격",
+      "desc": "속 빈 황동 껍질/스프링 반향",
+      "dur_s": 0.163,
+      "bytes": 14456,
+      "peak_dbfs": -3.2,
+      "rms_dbfs": -20.4,
+      "mixkit_ids": [
+        "2302",
+        "2856"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.clockwork.die.wav",
+      "cue": "unit.clockwork.die",
+      "category": "steam",
+      "label": "태엽 시계병 · 사망",
+      "desc": "태엽 붕괴 + 증기 분출 정지",
+      "dur_s": 0.517,
+      "bytes": 45618,
+      "peak_dbfs": -2.2,
+      "rms_dbfs": -13.99,
+      "mixkit_ids": [
+        "3153",
+        "1458",
+        "2858"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.shield.attack_01.wav",
+      "cue": "unit.shield.attack_01",
+      "category": "steam",
+      "label": "증기 방패병 · 공격 1",
+      "desc": "리벳 강철 방패 강타",
+      "dur_s": 0.343,
+      "bytes": 30294,
+      "peak_dbfs": -1.8,
+      "rms_dbfs": -11.39,
+      "mixkit_ids": [
+        "833",
+        "2774"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.shield.attack_02.wav",
+      "cue": "unit.shield.attack_02",
+      "category": "steam",
+      "label": "증기 방패병 · 공격 2",
+      "desc": "철문형 방패 밀치기 + 증기",
+      "dur_s": 0.349,
+      "bytes": 30822,
+      "peak_dbfs": -1.8,
+      "rms_dbfs": -14.9,
+      "mixkit_ids": [
+        "2980",
+        "1458"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.shield.hit.wav",
+      "cue": "unit.shield.hit",
+      "category": "steam",
+      "label": "증기 방패병 · 피격",
+      "desc": "강철 방패 도탄음 (피해감소 35% 체감)",
+      "dur_s": 0.26,
+      "bytes": 22976,
+      "peak_dbfs": -2.8,
+      "rms_dbfs": -17.02,
+      "mixkit_ids": [
+        "2765",
+        "2177"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.shield.die.wav",
+      "cue": "unit.shield.die",
+      "category": "steam",
+      "label": "증기 방패병 · 사망",
+      "desc": "철방패 추락 + 갑옷 파열 증기",
+      "dur_s": 0.588,
+      "bytes": 51866,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -13.62,
+      "mixkit_ids": [
+        "2980",
+        "1458",
+        "2958"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.rifle.attack_01.wav",
+      "cue": "unit.rifle.attack_01",
+      "category": "steam",
+      "label": "제국 소총수 · 공격 1",
+      "desc": "화약 황동 소총 단발 + 노리쇠 클릭",
+      "dur_s": 0.292,
+      "bytes": 25810,
+      "peak_dbfs": -1.8,
+      "rms_dbfs": -14.37,
+      "mixkit_ids": [
+        "1700",
+        "1665",
+        "1674"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.rifle.attack_02.wav",
+      "cue": "unit.rifle.attack_02",
+      "category": "steam",
+      "label": "제국 소총수 · 공격 2",
+      "desc": "증기 소총 격발 변주",
+      "dur_s": 0.267,
+      "bytes": 23618,
+      "peak_dbfs": -1.8,
+      "rms_dbfs": -13.53,
+      "mixkit_ids": [
+        "1700",
+        "1458",
+        "1664"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.rifle.hit.wav",
+      "cue": "unit.rifle.hit",
+      "category": "steam",
+      "label": "제국 소총수 · 피격",
+      "desc": "강철 헬멧/가죽 탄피 타격",
+      "dur_s": 0.165,
+      "bytes": 14602,
+      "peak_dbfs": -3.2,
+      "rms_dbfs": -12.69,
+      "mixkit_ids": [
+        "2775",
+        "1668"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.rifle.die.wav",
+      "cue": "unit.rifle.die",
+      "category": "steam",
+      "label": "제국 소총수 · 사망",
+      "desc": "소총 낙하 + 증기 팩 방출",
+      "dur_s": 0.429,
+      "bytes": 37898,
+      "peak_dbfs": -2.4,
+      "rms_dbfs": -18.81,
+      "mixkit_ids": [
+        "1664",
+        "2980",
+        "1458"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.cannon.attack_01.wav",
+      "cue": "unit.cannon.attack_01",
+      "category": "steam",
+      "label": "제국 포병 · 공격 1",
+      "desc": "묵직한 황동 곡사 대포 발사!",
+      "dur_s": 0.72,
+      "bytes": 63586,
+      "peak_dbfs": -1.2,
+      "rms_dbfs": -10.35,
+      "mixkit_ids": [
+        "2801",
+        "2777",
+        "1458"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.cannon.attack_02.wav",
+      "cue": "unit.cannon.attack_02",
+      "category": "steam",
+      "label": "제국 포병 · 공격 2",
+      "desc": "황동 박격포 폭발 변주",
+      "dur_s": 0.718,
+      "bytes": 63404,
+      "peak_dbfs": -1.2,
+      "rms_dbfs": -11.95,
+      "mixkit_ids": [
+        "2800",
+        "565",
+        "1458"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.cannon.hit.wav",
+      "cue": "unit.cannon.hit",
+      "category": "steam",
+      "label": "제국 포병 · 피격",
+      "desc": "황동 포신/차륜 묵직한 타격",
+      "dur_s": 0.32,
+      "bytes": 28268,
+      "peak_dbfs": -2.8,
+      "rms_dbfs": -12.29,
+      "mixkit_ids": [
+        "2795",
+        "2302"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.cannon.die.wav",
+      "cue": "unit.cannon.die",
+      "category": "steam",
+      "label": "제국 포병 · 사망",
+      "desc": "화약고 유폭 + 황동 잔해 붕괴",
+      "dur_s": 0.927,
+      "bytes": 81800,
+      "peak_dbfs": -1.5,
+      "rms_dbfs": -10.43,
+      "mixkit_ids": [
+        "1687",
+        "2958"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.larva.attack_01.wav",
+      "cue": "unit.larva.attack_01",
+      "category": "spore",
+      "label": "포자 유충 · 공격 1",
+      "desc": "빠른 생체 깨물기/점액질 타격",
+      "dur_s": 0.163,
+      "bytes": 14456,
+      "peak_dbfs": -2.4,
+      "rms_dbfs": -18.42,
+      "mixkit_ids": [
+        "324",
+        "2184",
+        "3192"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.larva.attack_02.wav",
+      "cue": "unit.larva.attack_02",
+      "category": "spore",
+      "label": "포자 유충 · 공격 2",
+      "desc": "꿈틀 돌진 + 포자 톡",
+      "dur_s": 0.139,
+      "bytes": 12286,
+      "peak_dbfs": -2.4,
+      "rms_dbfs": -17.1,
+      "mixkit_ids": [
+        "3155",
+        "3192",
+        "2651"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.larva.hit.wav",
+      "cue": "unit.larva.hit",
+      "category": "spore",
+      "label": "포자 유충 · 피격",
+      "desc": "말랑한 외피 스퀄치",
+      "dur_s": 0.143,
+      "bytes": 12616,
+      "peak_dbfs": -3.4,
+      "rms_dbfs": -18.77,
+      "mixkit_ids": [
+        "3155",
+        "324"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.larva.die.wav",
+      "cue": "unit.larva.die",
+      "category": "spore",
+      "label": "포자 유충 · 사망",
+      "desc": "포자 주머니 펑 파열",
+      "dur_s": 0.322,
+      "bytes": 28408,
+      "peak_dbfs": -2.5,
+      "rms_dbfs": -19.5,
+      "mixkit_ids": [
+        "3192",
+        "263",
+        "324"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.creeper.attack_01.wav",
+      "cue": "unit.creeper.attack_01",
+      "category": "spore",
+      "label": "포자 크리퍼 · 공격 1",
+      "desc": "톱니 뼈낫 난도질 + 괴수 울음",
+      "dur_s": 0.272,
+      "bytes": 24036,
+      "peak_dbfs": -1.9,
+      "rms_dbfs": -12.43,
+      "mixkit_ids": [
+        "2788",
+        "1957",
+        "2651"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.creeper.attack_02.wav",
+      "cue": "unit.creeper.attack_02",
+      "category": "spore",
+      "label": "포자 크리퍼 · 공격 2",
+      "desc": "키틴질 낫 찢기 + 뼈 파열",
+      "dur_s": 0.254,
+      "bytes": 22470,
+      "peak_dbfs": -1.9,
+      "rms_dbfs": -16.16,
+      "mixkit_ids": [
+        "2766",
+        "2937",
+        "324"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.creeper.hit.wav",
+      "cue": "unit.creeper.hit",
+      "category": "spore",
+      "label": "포자 크리퍼 · 피격",
+      "desc": "단단한 갑각 균열 + 점액",
+      "dur_s": 0.214,
+      "bytes": 18896,
+      "peak_dbfs": -2.8,
+      "rms_dbfs": -15.54,
+      "mixkit_ids": [
+        "2937",
+        "3155"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.creeper.die.wav",
+      "cue": "unit.creeper.die",
+      "category": "spore",
+      "label": "포자 크리퍼 · 사망",
+      "desc": "사마귀 괴수 단말마 + 체액 파열",
+      "dur_s": 0.529,
+      "bytes": 46662,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -15.09,
+      "mixkit_ids": [
+        "2208",
+        "263",
+        "2937"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.spitter.attack_01.wav",
+      "cue": "unit.spitter.attack_01",
+      "category": "spore",
+      "label": "포자 사수 · 공격 1",
+      "desc": "압축 산성 포자 박격포 발사",
+      "dur_s": 0.277,
+      "bytes": 24500,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -12.64,
+      "mixkit_ids": [
+        "3000",
+        "3192",
+        "1458"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.spitter.attack_02.wav",
+      "cue": "unit.spitter.attack_02",
+      "category": "spore",
+      "label": "포자 사수 · 공격 2",
+      "desc": "점액 포자탄 뱉기 변주",
+      "dur_s": 0.309,
+      "bytes": 27314,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -15.51,
+      "mixkit_ids": [
+        "3155",
+        "3000",
+        "263"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.spitter.hit.wav",
+      "cue": "unit.spitter.hit",
+      "category": "spore",
+      "label": "포자 사수 · 피격",
+      "desc": "탄력 있는 두꺼비 피부 타격",
+      "dur_s": 0.24,
+      "bytes": 21212,
+      "peak_dbfs": -3.1,
+      "rms_dbfs": -20.33,
+      "mixkit_ids": [
+        "3155"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.spitter.die.wav",
+      "cue": "unit.spitter.die",
+      "category": "spore",
+      "label": "포자 사수 · 사망",
+      "desc": "괴수 비명 + 포자 탱크 대폭발",
+      "dur_s": 0.76,
+      "bytes": 67076,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -13.3,
+      "mixkit_ids": [
+        "307",
+        "263",
+        "3000"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.vera.attack_01.wav",
+      "cue": "unit.vera.attack_01",
+      "category": "boss",
+      "label": "베라(보스) · 공격 1",
+      "desc": "정지 호루라기 + 황동 포격 탄착!",
+      "dur_s": 0.779,
+      "bytes": 68782,
+      "peak_dbfs": -1.2,
+      "rms_dbfs": -9.37,
+      "mixkit_ids": [
+        "615",
+        "2809",
+        "1066"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.vera.attack_02.wav",
+      "cue": "unit.vera.attack_02",
+      "category": "boss",
+      "label": "베라(보스) · 공격 2",
+      "desc": "회중시계 초침 신호 + 금속 포격",
+      "dur_s": 0.711,
+      "bytes": 62722,
+      "peak_dbfs": -1.2,
+      "rms_dbfs": -11.51,
+      "mixkit_ids": [
+        "1061",
+        "1687",
+        "1458"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.vera.hit.wav",
+      "cue": "unit.vera.hit",
+      "category": "boss",
+      "label": "베라(보스) · 피격",
+      "desc": "지휘관 제복 장갑 + 회중시계 울림",
+      "dur_s": 0.247,
+      "bytes": 21832,
+      "peak_dbfs": -2.8,
+      "rms_dbfs": -19.7,
+      "mixkit_ids": [
+        "2765",
+        "1061"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.vera.die.wav",
+      "cue": "unit.vera.die",
+      "category": "boss",
+      "label": "베라(보스) · 사망",
+      "desc": "회중시계 종 파열 + 지휘 포대 폭발",
+      "dur_s": 1.536,
+      "bytes": 135538,
+      "peak_dbfs": -1.2,
+      "rms_dbfs": -13.81,
+      "mixkit_ids": [
+        "1067",
+        "1687",
+        "1458"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.bruno.attack_01.wav",
+      "cue": "unit.bruno.attack_01",
+      "category": "boss",
+      "label": "브루노 9호(보스) · 공격 1",
+      "desc": "기관차 충각 강타 + 대지 진동 + 증기 폭발!",
+      "dur_s": 0.742,
+      "bytes": 65448,
+      "peak_dbfs": -1.4,
+      "rms_dbfs": -10.45,
+      "mixkit_ids": [
+        "3057",
+        "2980",
+        "1458"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.bruno.attack_02.wav",
+      "cue": "unit.bruno.attack_02",
+      "category": "boss",
+      "label": "브루노 9호(보스) · 공격 2",
+      "desc": "유압 피스톤 강타 + 중저음 드럼",
+      "dur_s": 0.673,
+      "bytes": 59444,
+      "peak_dbfs": -1.4,
+      "rms_dbfs": -11.95,
+      "mixkit_ids": [
+        "2795",
+        "557",
+        "1458"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.bruno.hit.wav",
+      "cue": "unit.bruno.hit",
+      "category": "boss",
+      "label": "브루노 9호(보스) · 피격",
+      "desc": "두꺼운 기관차 장갑판 중저음 울림",
+      "dur_s": 0.359,
+      "bytes": 31724,
+      "peak_dbfs": -2.5,
+      "rms_dbfs": -11.58,
+      "mixkit_ids": [
+        "783",
+        "833"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.bruno.die.wav",
+      "cue": "unit.bruno.die",
+      "category": "boss",
+      "label": "브루노 9호(보스) · 사망",
+      "desc": "거대 증기 보일러 대폭발 + 철교 골렘 붕괴!",
+      "dur_s": 1.799,
+      "bytes": 158746,
+      "peak_dbfs": -1.4,
+      "rms_dbfs": -11.79,
+      "mixkit_ids": [
+        "2777",
+        "2958",
+        "1630",
+        "1654"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.deploy.wav",
+      "cue": "unit.deploy",
+      "category": "fallback",
+      "label": "범용 배치 (unit.deploy)",
+      "desc": "광학 소환 공명 (미지정 병종 폴백)",
+      "dur_s": 0.392,
+      "bytes": 34618,
+      "peak_dbfs": -2.8,
+      "rms_dbfs": -16.78,
+      "mixkit_ids": [
+        "2350",
+        "2857",
+        "3108"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.attack_01.wav",
+      "cue": "unit.attack_01",
+      "category": "fallback",
+      "label": "범용 공격 1",
+      "desc": "강철+광학 타격 (폴백 변주 1)",
+      "dur_s": 0.27,
+      "bytes": 23858,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -14.42,
+      "mixkit_ids": [
+        "2792",
+        "2765"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.attack_02.wav",
+      "cue": "unit.attack_02",
+      "category": "fallback",
+      "label": "범용 공격 2",
+      "desc": "강철+광학 타격 (폴백 변주 2)",
+      "dur_s": 0.254,
+      "bytes": 22470,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -12.09,
+      "mixkit_ids": [
+        "2166",
+        "1485"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.attack_03.wav",
+      "cue": "unit.attack_03",
+      "category": "fallback",
+      "label": "범용 공격 3",
+      "desc": "강철+광학 타격 (폴백 변주 3)",
+      "dur_s": 0.25,
+      "bytes": 22094,
+      "peak_dbfs": -2.0,
+      "rms_dbfs": -14.62,
+      "mixkit_ids": [
+        "1506",
+        "2762"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.hit_01.wav",
+      "cue": "unit.hit_01",
+      "category": "fallback",
+      "label": "범용 피격 1",
+      "desc": "갑옷 충격 (폴백 변주 1)",
+      "dur_s": 0.2,
+      "bytes": 17684,
+      "peak_dbfs": -3.0,
+      "rms_dbfs": -13.5,
+      "mixkit_ids": [
+        "2775"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.hit_02.wav",
+      "cue": "unit.hit_02",
+      "category": "fallback",
+      "label": "범용 피격 2",
+      "desc": "갑옷 충격 (폴백 변주 2)",
+      "dur_s": 0.218,
+      "bytes": 19280,
+      "peak_dbfs": -3.0,
+      "rms_dbfs": -16.87,
+      "mixkit_ids": [
+        "2776"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.hit_03.wav",
+      "cue": "unit.hit_03",
+      "category": "fallback",
+      "label": "범용 피격 3",
+      "desc": "갑옷 충격 (폴백 변주 3)",
+      "dur_s": 0.191,
+      "bytes": 16864,
+      "peak_dbfs": -3.0,
+      "rms_dbfs": -19.57,
+      "mixkit_ids": [
+        "2177"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.die_01.wav",
+      "cue": "unit.die_01",
+      "category": "fallback",
+      "label": "범용 사망 1",
+      "desc": "파열 + 쓰러짐 (폴백 변주 1)",
+      "dur_s": 0.511,
+      "bytes": 45098,
+      "peak_dbfs": -2.2,
+      "rms_dbfs": -15.25,
+      "mixkit_ids": [
+        "2765",
+        "2958",
+        "759"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "unit.die_02.wav",
+      "cue": "unit.die_02",
+      "category": "fallback",
+      "label": "범용 사망 2",
+      "desc": "증기 붕괴 (폴백 변주 2)",
+      "dur_s": 0.48,
+      "bytes": 42380,
+      "peak_dbfs": -2.2,
+      "rms_dbfs": -17.95,
+      "mixkit_ids": [
+        "2980",
+        "1458",
+        "3153"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "wave.start.wav",
+      "cue": "wave.start",
+      "category": "tension",
+      "label": "웨이브 개시 (wave.start)",
+      "desc": "전쟁 호른 + 출격 북소리 — 긴장감 개막!",
+      "dur_s": 2.007,
+      "bytes": 177074,
+      "peak_dbfs": -1.2,
+      "rms_dbfs": -11.94,
+      "mixkit_ids": [
+        "2289",
+        "2780",
+        "549"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "wave.boss.wav",
+      "cue": "wave.boss",
+      "category": "tension",
+      "label": "보스 출현 (wave.boss)",
+      "desc": "압도적 저음 종말 호른 + 기관차 경적 + 전함 경보!",
+      "dur_s": 2.65,
+      "bytes": 233774,
+      "peak_dbfs": -0.9,
+      "rms_dbfs": -10.75,
+      "mixkit_ids": [
+        "724",
+        "2908",
+        "1654",
+        "1001"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "base.ally.hit_01.wav",
+      "cue": "base.ally.hit_01",
+      "category": "base",
+      "label": "광학 성소 피격 1",
+      "desc": "성소 방벽 균열 + 유리 파편 + 종 공명",
+      "dur_s": 0.66,
+      "bytes": 58256,
+      "peak_dbfs": -1.6,
+      "rms_dbfs": -16.55,
+      "mixkit_ids": [
+        "759",
+        "619",
+        "565"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "base.ally.hit_02.wav",
+      "cue": "base.ally.hit_02",
+      "category": "base",
+      "label": "광학 성소 피격 2",
+      "desc": "성소 피격 변주 (저음 유리)",
+      "dur_s": 0.516,
+      "bytes": 45584,
+      "peak_dbfs": -1.6,
+      "rms_dbfs": -12.93,
+      "mixkit_ids": [
+        "759",
+        "2609",
+        "557"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "base.ally.hit_03.wav",
+      "cue": "base.ally.hit_03",
+      "category": "base",
+      "label": "광학 성소 피격 3",
+      "desc": "성소 피격 변주 (파열 잔향)",
+      "dur_s": 0.64,
+      "bytes": 56492,
+      "peak_dbfs": -1.6,
+      "rms_dbfs": -13.0,
+      "mixkit_ids": [
+        "2183",
+        "619",
+        "559"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "base.enemy.hit_01.wav",
+      "cue": "base.enemy.hit_01",
+      "category": "base",
+      "label": "증기 요새 피격 1",
+      "desc": "강철 장갑판 대폭발 + 증기 압력 새는 소리",
+      "dur_s": 0.614,
+      "bytes": 54242,
+      "peak_dbfs": -1.6,
+      "rms_dbfs": -10.99,
+      "mixkit_ids": [
+        "1687",
+        "2980",
+        "1458"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "base.enemy.hit_02.wav",
+      "cue": "base.enemy.hit_02",
+      "category": "base",
+      "label": "증기 요새 피격 2",
+      "desc": "요새 강타 변주",
+      "dur_s": 0.611,
+      "bytes": 53906,
+      "peak_dbfs": -1.6,
+      "rms_dbfs": -11.24,
+      "mixkit_ids": [
+        "2809",
+        "783",
+        "1458"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "base.enemy.hit_03.wav",
+      "cue": "base.enemy.hit_03",
+      "category": "base",
+      "label": "증기 요새 피격 3",
+      "desc": "요새 철골 파손 변주",
+      "dur_s": 0.572,
+      "bytes": 50504,
+      "peak_dbfs": -1.6,
+      "rms_dbfs": -10.47,
+      "mixkit_ids": [
+        "2958",
+        "2774",
+        "1458"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "base.ally.danger.wav",
+      "cue": "base.ally.danger",
+      "category": "tension",
+      "label": "성소 위험 경보 (HP≤30%)",
+      "desc": "긴박한 심장박동 + 성소 침해 사이렌 + 경종!",
+      "dur_s": 1.45,
+      "bytes": 127934,
+      "peak_dbfs": -1.3,
+      "rms_dbfs": -12.35,
+      "mixkit_ids": [
+        "559",
+        "994",
+        "619"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "ability.use.wav",
+      "cue": "ability.use",
+      "category": "ability",
+      "label": "성소 광학 포격 (ability.use)",
+      "desc": "프리즘 집광 → 광학 벼락 대폭발!",
+      "dur_s": 1.29,
+      "bytes": 113822,
+      "peak_dbfs": -1.2,
+      "rms_dbfs": -10.36,
+      "mixkit_ids": [
+        "2602",
+        "1287",
+        "2599"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "ability.iris.wav",
+      "cue": "ability.iris",
+      "category": "ability",
+      "label": "이리스 · 관통 사격",
+      "desc": "초정밀 락온 → 전장 직선 광학 하이퍼 빔!",
+      "dur_s": 0.797,
+      "bytes": 70320,
+      "peak_dbfs": -1.1,
+      "rms_dbfs": -15.78,
+      "mixkit_ids": [
+        "901",
+        "2614",
+        "1678",
+        "1467",
+        "3108"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "ability.raul.wav",
+      "cue": "ability.raul",
+      "category": "ability",
+      "label": "라울 · 아군 구조",
+      "desc": "성소 수호종 + 치유의 광휘 결계 전개",
+      "dur_s": 1.114,
+      "bytes": 98266,
+      "peak_dbfs": -1.6,
+      "rms_dbfs": -15.68,
+      "mixkit_ids": [
+        "619",
+        "3109",
+        "2586",
+        "2350"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "ability.vera.wav",
+      "cue": "ability.vera",
+      "category": "ability",
+      "label": "베라 · 정지 신호 · 황동 포격",
+      "desc": "호루라기 → 회중시계 틱 → 황동 3연발 포격!",
+      "dur_s": 1.631,
+      "bytes": 143862,
+      "peak_dbfs": -1.0,
+      "rms_dbfs": -12.17,
+      "mixkit_ids": [
+        "615",
+        "1063",
+        "2800",
+        "2809",
+        "2777"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "ability.bruno.wav",
+      "cue": "ability.bruno",
+      "category": "ability",
+      "label": "브루노 9호 · 철교 돌파",
+      "desc": "기관차 기적 → 압도적 충각 돌진 → 대지 충격파!",
+      "dur_s": 1.478,
+      "bytes": 130368,
+      "peak_dbfs": -0.9,
+      "rms_dbfs": -9.72,
+      "mixkit_ids": [
+        "1654",
+        "1458",
+        "3057",
+        "2980"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "economy.emitter.craft.wav",
+      "cue": "economy.emitter.craft",
+      "category": "system",
+      "label": "출력기 제작 시작",
+      "desc": "황동 기어 결합 + 광학 충전",
+      "dur_s": 0.369,
+      "bytes": 32550,
+      "peak_dbfs": -2.8,
+      "rms_dbfs": -16.78,
+      "mixkit_ids": [
+        "2858",
+        "2602"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "economy.emitter.done.wav",
+      "cue": "economy.emitter.done",
+      "category": "system",
+      "label": "출력기 제작 완료",
+      "desc": "수정 완료 공명 + 기계 잠금",
+      "dur_s": 0.381,
+      "bytes": 33646,
+      "peak_dbfs": -2.8,
+      "rms_dbfs": -19.4,
+      "mixkit_ids": [
+        "3108",
+        "266",
+        "2857"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "economy.emitter.recovered.wav",
+      "cue": "economy.emitter.recovered",
+      "category": "system",
+      "label": "출력기 회수",
+      "desc": "기계 복귀 락 + 상승 차임",
+      "dur_s": 0.379,
+      "bytes": 33442,
+      "peak_dbfs": -2.8,
+      "rms_dbfs": -15.51,
+      "mixkit_ids": [
+        "2857",
+        "2353"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "draft.open.wav",
+      "cue": "draft.open",
+      "category": "system",
+      "label": "드래프트 개방",
+      "desc": "카드 전개 스월 + 신비 광휘",
+      "dur_s": 0.585,
+      "bytes": 51658,
+      "peak_dbfs": -2.8,
+      "rms_dbfs": -18.22,
+      "mixkit_ids": [
+        "2350",
+        "549"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "draft.choose.wav",
+      "cue": "draft.choose",
+      "category": "system",
+      "label": "드래프트 선택",
+      "desc": "명쾌한 종소리 + 기계 확정 클릭",
+      "dur_s": 0.491,
+      "bytes": 43334,
+      "peak_dbfs": -2.6,
+      "rms_dbfs": -16.96,
+      "mixkit_ids": [
+        "600",
+        "2857"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "escort.ready.wav",
+      "cue": "escort.ready",
+      "category": "system",
+      "label": "호위 준비 (수레 대기)",
+      "desc": "맑은 출발 종 예고",
+      "dur_s": 0.689,
+      "bytes": 60784,
+      "peak_dbfs": -2.8,
+      "rms_dbfs": -20.19,
+      "mixkit_ids": [
+        "3109",
+        "2858"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "escort.depart.wav",
+      "cue": "escort.depart",
+      "category": "system",
+      "label": "호위 출발",
+      "desc": "철문 해정 + 증기 출발",
+      "dur_s": 0.68,
+      "bytes": 60020,
+      "peak_dbfs": -2.4,
+      "rms_dbfs": -19.9,
+      "mixkit_ids": [
+        "2858",
+        "1458",
+        "2289"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "escort.rescued.wav",
+      "cue": "escort.rescued",
+      "category": "system",
+      "label": "호위 성공 (구출)",
+      "desc": "따뜻한 구출 팡파르 차임!",
+      "dur_s": 1.15,
+      "bytes": 101474,
+      "peak_dbfs": -2.2,
+      "rms_dbfs": -18.16,
+      "mixkit_ids": [
+        "2015",
+        "3109",
+        "2350"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "escort.lost.wav",
+      "cue": "escort.lost",
+      "category": "system",
+      "label": "호위 실패",
+      "desc": "무거운 저음 실패 공명",
+      "dur_s": 1.25,
+      "bytes": 110294,
+      "peak_dbfs": -2.2,
+      "rms_dbfs": -14.09,
+      "mixkit_ids": [
+        "2028",
+        "619"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "escort.lantern.wav",
+      "cue": "escort.lantern",
+      "category": "system",
+      "label": "호위 등불 점화",
+      "desc": "등불 점화 불꽃 + 따뜻한 광휘 종",
+      "dur_s": 0.561,
+      "bytes": 49556,
+      "peak_dbfs": -2.6,
+      "rms_dbfs": -18.03,
+      "mixkit_ids": [
+        "1326",
+        "2350"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "jingle.victory.wav",
+      "cue": "jingle.victory",
+      "category": "jingle",
+      "label": "승리 팡파르 (jingle.victory)",
+      "desc": "승전 황동 호른 팡파르 + 찬란한 차임!",
+      "dur_s": 2.25,
+      "bytes": 198494,
+      "peak_dbfs": -1.3,
+      "rms_dbfs": -13.81,
+      "mixkit_ids": [
+        "722",
+        "2015",
+        "619"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "jingle.defeat.wav",
+      "cue": "jingle.defeat",
+      "category": "jingle",
+      "label": "패배 징글 (jingle.defeat)",
+      "desc": "침통한 시계탑 종 + 패배의 북소리",
+      "dur_s": 2.3,
+      "bytes": 202904,
+      "peak_dbfs": -1.6,
+      "rms_dbfs": -15.77,
+      "mixkit_ids": [
+        "2028",
+        "2023",
+        "1067"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "ui.click.wav",
+      "cue": "ui.click",
+      "category": "ui",
+      "label": "UI 클릭 (ui.click)",
+      "desc": "맑은 황동/광학 기계 버튼 틱",
+      "dur_s": 0.107,
+      "bytes": 9474,
+      "peak_dbfs": -4.0,
+      "rms_dbfs": -17.1,
+      "mixkit_ids": [
+        "900",
+        "2577"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "ui.back.wav",
+      "cue": "ui.back",
+      "category": "ui",
+      "label": "UI 뒤로 (ui.back)",
+      "desc": "부드러운 기계 레버 복귀",
+      "dur_s": 0.14,
+      "bytes": 12392,
+      "peak_dbfs": -3.4,
+      "rms_dbfs": -15.82,
+      "mixkit_ids": [
+        "2577",
+        "900"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "ui.reject.wav",
+      "cue": "ui.reject",
+      "category": "ui",
+      "label": "UI 거절 (ui.reject)",
+      "desc": "단호한 잠금 거부 경고",
+      "dur_s": 0.233,
+      "bytes": 20602,
+      "peak_dbfs": -3.6,
+      "rms_dbfs": -17.43,
+      "mixkit_ids": [
+        "896",
+        "2856"
+      ],
+      "has_nan": false
+    },
+    {
+      "file": "ui.tab.wav",
+      "cue": "ui.tab",
+      "category": "ui",
+      "label": "UI 탭 전환 (ui.tab)",
+      "desc": "가벼운 황동 스위치 전환음",
+      "dur_s": 0.138,
+      "bytes": 12192,
+      "peak_dbfs": -3.6,
+      "rms_dbfs": -19.98,
+      "mixkit_ids": [
+        "1132",
+        "2577"
+      ],
+      "has_nan": false
+    }
+  ]
+}

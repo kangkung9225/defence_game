@@ -70,6 +70,22 @@ namespace DefenceGame.Tests.EditMode
         }
 
         [Test]
+        public void Boss_SpawnsOnceWhenEnemyBaseBelowHalfHp_BeforeBossTime()
+        {
+            var runner = new WaveRunner(Schedule(new WaveStep[0], bossUnitId: "vera", bossAt: 95f));
+            var spawner = new CapturingSpawner();
+
+            runner.Tick(20f, spawner, 0.51f);
+            Assert.That(spawner.UnitIds, Is.Empty);
+
+            runner.Tick(25f, spawner, 0.50f);
+            runner.Tick(100f, spawner, 0.20f);
+
+            Assert.That(spawner.UnitIds, Is.EqualTo(new[] { "vera" }));
+            Assert.That(runner.BossSpawned, Is.True);
+        }
+
+        [Test]
         public void Tick_CapsSpawnsPerFrame()
         {
             var runner = new WaveRunner(Schedule(new WaveStep[0], periodicUnitId: "clockwork", interval: 1f));

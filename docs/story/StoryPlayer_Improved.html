@@ -1,0 +1,1480 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>오늘도 평화로운 전쟁 — 개선 스토리 플레이어 &amp; 인과 검수기</title>
+<style>
+  :root {
+    --bg: #0f1219;
+    --panel: #171c26;
+    --panel-2: #1f2634;
+    --border: rgba(235, 198, 120, 0.25);
+    --gold: #f0c465;
+    --gold-dim: #b68d3a;
+    --cyan: #6bd5f7;
+    --amber: #f49b4e;
+    --green: #7fe09a;
+    --rose: #f37b87;
+    --text: #eef1f7;
+    --muted: #9aa5b9;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0; height: 100%;
+    background: var(--bg); color: var(--text);
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+    overflow: hidden;
+  }
+  button {
+    font-family: inherit; cursor: pointer; border: none; background: none; color: inherit;
+  }
+  /* Top Navigation Bar */
+  .topbar {
+    height: 54px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 16px; background: rgba(14, 17, 24, 0.96);
+    border-bottom: 1px solid var(--border); z-index: 50; position: relative;
+  }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 14.5px; white-space: nowrap; flex-shrink: 0; }
+  .brand-badge {
+    padding: 2px 7px; border-radius: 6px; font-size: 10.5px; font-weight: 700; white-space: nowrap;
+    background: rgba(240, 196, 101, 0.16); color: var(--gold); border: 1px solid var(--border);
+  }
+  .top-actions { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; white-space: nowrap; }
+  .pill-btn {
+    padding: 5px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
+    background: var(--panel-2); border: 1px solid rgba(255,255,255,0.12);
+    transition: 0.15s ease;
+    display: inline-flex; align-items: center; gap: 5px;
+  }
+  .pill-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .pill-btn.active {
+    background: rgba(240, 196, 101, 0.2); border-color: var(--gold); color: var(--gold);
+  }
+  .mode-switch {
+    display: inline-flex; padding: 3px; border-radius: 999px;
+    background: #0c0f15; border: 1px solid var(--border); flex-shrink: 0;
+  }
+  .mode-switch button {
+    padding: 4px 10px; border-radius: 999px; font-size: 11.5px; font-weight: 700; color: var(--muted); white-space: nowrap;
+  }
+  .mode-switch button.active-after { background: linear-gradient(135deg, #3c7c57, #27583c); color: #fff; }
+  .mode-switch button.active-before { background: linear-gradient(135deg, #7e4b2e, #57311d); color: #fff; }
+
+  /* Main Stage Area */
+  .stage-shell {
+    position: relative; width: 100%; height: calc(100vh - 54px); overflow-y: auto;
+  }
+
+  /* Title Screen */
+  .title-screen {
+    position: relative; min-height: 100%; display: flex; align-items: center; justify-content: center;
+    padding: 32px 20px; background: radial-gradient(circle at 50% 30%, #242d40 0%, #0d1017 75%);
+  }
+  .title-bg {
+    position: absolute; inset: 0; background-size: cover; background-position: center;
+    opacity: 0.28; filter: blur(2px) saturate(0.95);
+  }
+  .title-card {
+    position: relative; z-index: 2; max-width: 820px; width: 100%;
+    background: rgba(18, 23, 33, 0.9); border: 1px solid var(--border);
+    border-radius: 18px; padding: 34px; box-shadow: 0 24px 70px rgba(0,0,0,0.6);
+  }
+  .title-kicker { color: var(--gold); font-size: 13px; font-weight: 700; letter-spacing: 0.08em; }
+  .title-h1 { margin: 8px 0 12px; font-size: 32px; line-height: 1.25; }
+  .title-desc { color: #cfd6e3; line-height: 1.65; font-size: 14.5px; margin-bottom: 22px; }
+  .title-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 12px; margin-bottom: 24px;
+  }
+  .mini-feature {
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 12px; padding: 12px 14px; font-size: 13px; line-height: 1.5;
+  }
+  .mini-feature b { color: var(--gold); display: block; margin-bottom: 4px; }
+  .cta-row { display: flex; flex-wrap: wrap; gap: 12px; }
+  .btn-primary {
+    padding: 12px 22px; border-radius: 10px; font-size: 15px; font-weight: 700;
+    background: linear-gradient(135deg, #e5b756, #b8822b); color: #16120a;
+    box-shadow: 0 8px 24px rgba(229, 183, 86, 0.28);
+  }
+  .btn-primary:hover { filter: brightness(1.07); }
+  .btn-secondary {
+    padding: 12px 20px; border-radius: 10px; font-size: 14px; font-weight: 600;
+    background: var(--panel-2); border: 1px solid var(--border); color: var(--text);
+  }
+  .btn-secondary:hover { border-color: var(--gold); color: var(--gold); }
+
+  /* World Map View */
+  .map-view {
+    max-width: 1180px; margin: 0 auto; padding: 22px 20px 44px;
+  }
+  .section-head {
+    display: flex; justify-content: space-between; align-items: flex-end; gap: 12px;
+    margin-bottom: 14px; flex-wrap: wrap;
+  }
+  .section-head h2 { margin: 0; font-size: 22px; }
+  .section-sub { color: var(--muted); font-size: 13px; margin-top: 4px; }
+  .map-canvas-box {
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 14px; margin-bottom: 18px;
+  }
+  .map-svg { width: 100%; height: auto; display: block; border-radius: 10px; background: #10151f; }
+  .world-map-stage {
+    position: relative; width: 100%; aspect-ratio: 16 / 9;
+    border-radius: 12px; overflow: hidden; border: 1px solid rgba(240,196,101,0.35);
+    background: #10151f;
+  }
+  .world-map-bg {
+    position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+  }
+  .world-map-overlay {
+    position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none;
+  }
+  .map-pin {
+    position: absolute; transform: translate(-50%, -50%);
+    background: rgba(13, 17, 25, 0.90); border: 1.8px solid var(--gold);
+    border-radius: 10px; padding: 5px 10px; text-align: center;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.65); transition: 0.15s ease;
+    white-space: nowrap; z-index: 4;
+  }
+  .map-pin:hover { transform: translate(-50%, -54%) scale(1.06); border-color: #fff; }
+  .map-pin .pin-tag { display: block; font-size: 10.5px; font-weight: 800; color: var(--gold); }
+  .map-pin .pin-name { display: block; font-size: 12.5px; font-weight: 700; color: #fff; }
+  .map-pin.order { border-color: var(--cyan); }
+  .map-pin.order .pin-tag { color: var(--cyan); }
+  .map-pin.empire { border-color: var(--amber); }
+  .map-pin.empire .pin-tag { color: var(--amber); }
+  .map-pin.canyon { border-color: var(--green); }
+  .map-pin.canyon .pin-tag { color: var(--green); }
+  .map-pin.static { cursor: default; pointer-events: none; }
+  .map-pin.mini {
+    padding: 3px 7px; border-width: 1.2px; border-radius: 7px;
+    background: rgba(12, 16, 24, 0.84);
+  }
+  .map-pin.mini .pin-tag { font-size: 9.5px; }
+  .map-pin.mini .pin-name { font-size: 10.5px; font-weight: 600; color: #e2e7f0; }
+  .map-pin.blocked { border-color: var(--rose); background: rgba(42, 16, 22, 0.92); }
+  .map-pin.blocked .pin-tag { color: var(--rose); }
+  .map-zone-badge {
+    position: absolute; top: 12px; padding: 5px 12px; border-radius: 999px;
+    background: rgba(12, 16, 24, 0.86); font-size: 12px; font-weight: 700;
+    border: 1px solid rgba(255,255,255,0.16); z-index: 3; pointer-events: none;
+  }
+  .stage-cards {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px;
+    margin-bottom: 22px;
+  }
+  .stage-card {
+    background: var(--panel); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px;
+    overflow: hidden; display: flex; flex-direction: column; transition: 0.15s;
+  }
+  .stage-card:hover { border-color: var(--gold); transform: translateY(-2px); }
+  .stage-card.locked { opacity: 0.48; pointer-events: none; }
+  .stage-thumb { height: 96px; background-size: cover; background-position: center; position: relative; }
+  .stage-thumb::after {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(23,28,38,0.95), rgba(23,28,38,0.15));
+  }
+  .stage-num {
+    position: absolute; bottom: 8px; left: 10px; z-index: 2;
+    font-size: 11px; font-weight: 700; color: var(--gold);
+  }
+  .stage-body { padding: 10px 12px 12px; flex: 1; display: flex; flex-direction: column; gap: 6px; }
+  .stage-title { font-weight: 700; font-size: 14.5px; }
+  .stage-clue { font-size: 12px; color: var(--muted); line-height: 1.4; flex: 1; }
+  .ending-row {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px;
+  }
+  .ending-card {
+    background: var(--panel-2); border: 1px solid rgba(255,255,255,0.1); border-radius: 12px;
+    padding: 12px 14px; text-align: left; transition: 0.15s;
+  }
+  .ending-card:hover { border-color: var(--gold); }
+  .ending-card .tag { font-size: 11px; font-weight: 700; color: var(--gold); margin-bottom: 4px; }
+  .ending-card .name { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+  .ending-card .sub { font-size: 12px; color: var(--muted); }
+
+  /* VN Scene View */
+  .vn-wrap {
+    position: relative; width: 100%; height: 100%; display: flex; flex-direction: column;
+    background: #0b0e14;
+  }
+  .vn-backdrop {
+    position: absolute; inset: 0; background-size: cover; background-position: center;
+    opacity: 0.48; filter: brightness(0.75);
+    transition: background-image 0.35s ease;
+  }
+  .vn-gradient {
+    position: absolute; inset: 0;
+    background: linear-gradient(to bottom, rgba(10,13,20,0.65) 0%, rgba(10,13,20,0.22) 45%, rgba(10,13,20,0.94) 100%);
+  }
+  .vn-hud {
+    position: relative; z-index: 4; padding: 12px 20px;
+    display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .vn-loc-pill {
+    padding: 6px 14px; border-radius: 999px; background: rgba(16, 20, 29, 0.85);
+    border: 1px solid var(--border); font-size: 13px; font-weight: 600;
+  }
+  .vn-actors {
+    position: relative; z-index: 3; flex: 1; display: flex; align-items: flex-end;
+    justify-content: center; gap: 28px; padding: 0 24px 8px; overflow: hidden;
+  }
+  .portrait-card {
+    display: flex; flex-direction: column; align-items: center; transition: 0.25s ease;
+    max-width: 240px;
+  }
+  .portrait-img {
+    width: 190px; height: 240px; object-fit: contain;
+    filter: drop-shadow(0 12px 28px rgba(0,0,0,0.75));
+    border-radius: 14px;
+  }
+  .portrait-svg-box {
+    width: 150px; height: 165px; border-radius: 18px;
+    background: rgba(20, 26, 38, 0.88); border: 2px solid var(--border);
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.6);
+  }
+
+  /* Dialogue Box */
+  .dialogue-area {
+    position: relative; z-index: 5; max-width: 980px; width: calc(100% - 32px);
+    margin: 0 auto 18px;
+  }
+  .diff-drawer {
+    background: rgba(21, 35, 29, 0.96); border: 1px solid rgba(127, 224, 154, 0.42);
+    border-radius: 12px; padding: 12px 15px; margin-bottom: 10px; font-size: 13px; line-height: 1.55;
+  }
+  .diff-drawer .row { margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(255,255,255,0.12); }
+  .dialogue-box {
+    background: rgba(15, 19, 28, 0.94); border: 1.5px solid var(--border);
+    border-radius: 16px; padding: 18px 22px 16px;
+    box-shadow: 0 16px 46px rgba(0,0,0,0.65);
+  }
+  .speaker-row {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 10px; flex-wrap: wrap;
+  }
+  .speaker-badge {
+    padding: 4px 12px; border-radius: 8px; font-size: 13.5px; font-weight: 700;
+    display: inline-flex; align-items: center; gap: 6px;
+  }
+  .faction-order { background: rgba(107, 213, 247, 0.16); color: var(--cyan); border: 1px solid rgba(107, 213, 247, 0.35); }
+  .faction-empire { background: rgba(244, 155, 78, 0.16); color: var(--amber); border: 1px solid rgba(244, 155, 78, 0.35); }
+  .faction-town { background: rgba(127, 224, 154, 0.16); color: var(--green); border: 1px solid rgba(127, 224, 154, 0.35); }
+  .faction-nar { background: rgba(240, 196, 101, 0.16); color: var(--gold); border: 1px solid rgba(240, 196, 101, 0.35); }
+  .tag-improved {
+    padding: 3px 9px; border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    background: rgba(127, 224, 154, 0.18); color: var(--green); border: 1px solid rgba(127, 224, 154, 0.45);
+  }
+  .sfx-pill {
+    display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px;
+    border-radius: 999px; font-size: 11.5px; font-weight: 700;
+    background: rgba(244, 155, 78, 0.16); color: var(--amber);
+    border: 1px solid rgba(244, 155, 78, 0.48); transition: 0.15s ease;
+  }
+  .sfx-pill:hover { background: rgba(244, 155, 78, 0.28); transform: translateY(-1px); }
+  .sfx-pill code { font-size: 11px; color: #ffe0be; }
+  .fx-alarm { animation: fxAlarmFlash 0.85s ease-out; }
+  .fx-boom { animation: fxBoomShake 0.42s ease-out; }
+  .fx-panic { animation: fxPanicCombo 0.9s ease-out; }
+  .fx-radio { animation: fxRadioFlicker 0.35s ease-out; }
+  .fx-pulse { animation: fxTruthPulse 0.75s ease-out; }
+  @keyframes fxAlarmFlash {
+    0%, 30%, 60% { box-shadow: inset 0 0 90px rgba(243, 123, 135, 0.48); }
+    15%, 45%, 100% { box-shadow: inset 0 0 0 rgba(243, 123, 135, 0); }
+  }
+  @keyframes fxBoomShake {
+    0% { transform: translate(0, 0); }
+    18% { transform: translate(-8px, 4px); }
+    36% { transform: translate(7px, -4px); }
+    54% { transform: translate(-5px, 2px); }
+    72% { transform: translate(3px, -1px); }
+    100% { transform: translate(0, 0); }
+  }
+  @keyframes fxPanicCombo {
+    0% { transform: translate(0, 0); box-shadow: inset 0 0 80px rgba(243, 123, 135, 0.45); }
+    15% { transform: translate(-6px, 3px); }
+    30% { transform: translate(6px, -3px); box-shadow: inset 0 0 20px rgba(243, 123, 135, 0.15); }
+    45% { transform: translate(-4px, 2px); box-shadow: inset 0 0 70px rgba(243, 123, 135, 0.38); }
+    70% { transform: translate(2px, -1px); }
+    100% { transform: translate(0, 0); box-shadow: inset 0 0 0 rgba(0, 0, 0, 0); }
+  }
+  @keyframes fxRadioFlicker {
+    0%, 100% { filter: none; }
+    25% { filter: contrast(1.12) brightness(1.06); }
+    60% { filter: contrast(0.95) brightness(0.92); }
+  }
+  @keyframes fxTruthPulse {
+    0% { box-shadow: inset 0 0 0 rgba(107, 213, 247, 0); }
+    35% { box-shadow: inset 0 0 95px rgba(107, 213, 247, 0.45); }
+    100% { box-shadow: inset 0 0 0 rgba(107, 213, 247, 0); }
+  }
+  .dialogue-text {
+    font-size: 17px; line-height: 1.65; min-height: 60px; color: #f6f8fc;
+    cursor: pointer; user-select: text;
+  }
+  .dialogue-controls {
+    display: flex; justify-content: space-between; align-items: center; margin-top: 14px;
+    padding-top: 10px; border-top: 1px solid rgba(255,255,255,0.08); font-size: 12.5px; color: var(--muted);
+    flex-wrap: wrap; gap: 8px;
+  }
+  .ctrl-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  .ctrl-btn {
+    padding: 6px 12px; border-radius: 8px; background: var(--panel-2);
+    border: 1px solid rgba(255,255,255,0.12); color: var(--text); font-weight: 600; font-size: 12.5px;
+  }
+  .ctrl-btn:hover { border-color: var(--gold); color: var(--gold); }
+  .ctrl-btn.primary { background: linear-gradient(135deg, #e5b756, #b8822b); color: #16120a; border: none; }
+
+  /* Brief / Battle / Debrief Cards */
+  .center-card {
+    max-width: 920px; margin: 22px auto; padding: 24px; border-radius: 16px;
+    background: rgba(18, 23, 33, 0.94); border: 1px solid var(--border);
+    box-shadow: 0 20px 54px rgba(0,0,0,0.6); position: relative; z-index: 4;
+  }
+  .battle-lane {
+    height: 180px; border-radius: 12px; position: relative; overflow: hidden;
+    border: 1px solid var(--border); margin: 14px 0;
+    background-size: cover; background-position: center;
+    display: flex; align-items: flex-end; justify-content: space-between; padding: 14px 22px;
+  }
+  .battle-lane::before {
+    content: ""; position: absolute; inset: 0;
+    background: linear-gradient(to top, rgba(8,11,17,0.88) 0%, rgba(8,11,17,0.2) 55%);
+  }
+  .squad-strip { position: relative; z-index: 2; display: flex; align-items: flex-end; gap: 8px; }
+  .unit-sprite {
+    height: 76px; object-fit: contain;
+    filter: drop-shadow(0 6px 10px rgba(0,0,0,0.8));
+    animation: bob 1.6s ease-in-out infinite;
+  }
+  .unit-sprite.enemy { transform: scaleX(-1); animation-delay: 0.4s; }
+  .unit-sprite.boss { height: 108px; }
+  @keyframes bob {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-4px); }
+  }
+  .unit-sprite.enemy { animation-name: bobEnemy; }
+  @keyframes bobEnemy {
+    0%, 100% { transform: scaleX(-1) translateY(0px); }
+    50% { transform: scaleX(-1) translateY(-4px); }
+  }
+  .beat-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .beat-pill {
+    padding: 5px 10px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    background: var(--panel-2); border: 1px solid rgba(255,255,255,0.1); color: var(--muted);
+  }
+  .beat-pill.done { color: var(--green); border-color: rgba(127,224,154,0.4); }
+  .beat-pill.current { color: var(--gold); border-color: var(--gold); background: rgba(240,196,101,0.16); }
+
+  .debrief-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 12px; margin: 16px 0; }
+  .debrief-box {
+    background: rgba(255,255,255,0.03); border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 12px; padding: 14px; font-size: 13.5px; line-height: 1.55;
+  }
+  .debrief-box h4 { margin: 0 0 8px; color: var(--gold); font-size: 14px; }
+
+  /* Modal Overlay */
+  .modal-backdrop {
+    position: fixed; inset: 0; background: rgba(6, 8, 13, 0.78);
+    z-index: 90; display: flex; align-items: center; justify-content: center; padding: 20px;
+  }
+  .modal-panel {
+    max-width: 860px; width: 100%; max-height: 86vh; overflow-y: auto;
+    background: var(--panel); border: 1px solid var(--border); border-radius: 16px;
+    padding: 22px 24px; box-shadow: 0 24px 64px rgba(0,0,0,0.7);
+  }
+  .modal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+  .modal-head h3 { margin: 0; font-size: 19px; color: var(--gold); }
+  textarea.memo-input {
+    width: 100%; min-height: 82px; background: #0d1118; color: var(--text);
+    border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; font-family: inherit; font-size: 13.5px;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <span>⚔️ 오늘도 평화로운 전쟁</span>
+    <span class="brand-badge">스토리 검증기</span>
+  </div>
+  <div class="top-actions">
+    <div class="mode-switch" title="개선안과 원작 원문을 실시간 전환합니다">
+      <button id="btnModeAfter" class="active-after" onclick="setMode('after')">✨ 개선안</button>
+      <button id="btnModeBefore" onclick="setMode('before')">📜 원작</button>
+    </div>
+    <button class="pill-btn" onclick="openMap()">🗺️ 지도</button>
+    <button id="btnBgmToggle" class="pill-btn active" onclick="toggleBgm()" title="배경음악 켜기/끄기">🎵 BGM</button>
+    <button id="btnSfxToggle" class="pill-btn active" onclick="toggleSfx()" title="효과음 켜기/끄기">🔊 SFX</button>
+    <button class="pill-btn" onclick="openSfxSheet()">🎧 오디오 큐시트</button>
+    <button class="pill-btn" onclick="openClues()">🔎 단서 수첩</button>
+    <button class="pill-btn" onclick="openMemos()">📝 메모 <span id="memoCountBadge">(0)</span></button>
+    <button id="btnUnlockAll" class="pill-btn active" onclick="toggleUnlockAll()">🔓 해금</button>
+  </div>
+</header>
+
+<main id="app" class="stage-shell"></main>
+<div id="modalRoot"></div>
+
+<script>
+const STORY_DATA = {"prologue": [{"id": "prologue_01", "stage": "세계관 프롤로그", "perspective": "공통", "timing": "슬라이드 1/9", "origSpeaker": "국경의 이야기 (빛과 증기의 세계)", "origText": "빛의 힘을 쓰는 광휘 교단과 증기기관을 발전시킨 증기 제국. 황동 철교를 사이에 둔 두 나라는 서로의 힘을 두려워하며 오랫동안 경계해 왔습니다.", "afterSpeaker": "국경의 이야기 (불안한 휴전)", "afterText": "오랜 옛 전쟁 끝에 간신히 휴전을 맺은 광휘 교단과 증기 제국. 황동 철교를 사이에 둔 두 나라는 아직 서로를 완전히 믿지 못한 채 국경 초소를 세워 두고 있었습니다.", "reason": "두 나라가 '완전한 평화'도 '전면전'도 아닌 불안한 휴전 중임을 명확히 해 08:03 거짓 경보의 개연성을 세웠습니다.", "changed": true, "isNew": false}, {"id": "prologue_02", "stage": "세계관 프롤로그", "perspective": "공통", "timing": "슬라이드 2/9", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "우리 교단의 성소는 빛으로 병사와 방어막을 만들어요. 라울 기사님, 저 힘은 사람들을 지키는 데 써야 해요. 다리 건너에서 온 사람이라도요.", "afterSpeaker": "국경의 이야기 (다리 위의 장날)", "afterText": "그래도 총부리 너머에 사는 건 같은 사람들이었습니다. 다리가 열린 장날 아침이면 빵 바구니와 연장을 실은 마을 수레가 오가고, 양측 기술자가 함께 신호등을 손보곤 했죠.", "reason": "혼란스러웠던 '야전 성소·빛으로 병사를 만든다' 설명을 삭제하고, 휴전 속에서도 민간 장터와 공동 정비가 오가던 일상을 그렸습니다.", "changed": true, "isNew": false, "sfx": "story.morning_bell", "sfxNote": "다리 위 장날 아침 — 잔잔한 종소리"}, {"id": "prologue_03", "stage": "세계관 프롤로그", "perspective": "공통", "timing": "슬라이드 3/9", "origSpeaker": "베라 (증기 제국 포병 지휘관)", "origText": "우리 제국의 공방에선 증기로 기계와 포를 움직이지. 교단이 무슨 생각을 하든, 내 임무는 병사와 공방 사람들을 지키는 거야.", "afterSpeaker": "다래 (철교 정비사의 딸)", "afterText": "엄마, 오늘도 또 다리 고치러 가? 장날이라면서… 9호 아저씨 손만 봐주고 금방 돌아온다고 약속해!", "reason": "각 진영 자기소개 대신, 아침에 다리로 일하러 가는 엄마를 붙잡는 다래의 자연스러운 아이 말투로 시작합니다.", "changed": true, "isNew": false}, {"id": "prologue_04", "stage": "세계관 프롤로그", "perspective": "공통", "timing": "슬라이드 4/9", "origSpeaker": "06번 수레꾼 (황동 철교의 장날)", "origText": "군인들은 서로를 못 믿어도, 다리 양쪽 마을 사람들은 오가며 물건을 나누고 가족을 만나요. 자, 서쪽 성소로 가실 분들 모두 타셨죠?", "afterSpeaker": "다래 엄마 (철교 신호 정비사)", "afterText": "응, 신호등만 손보고 아빠가 예전에 몰던 구호 수레 첫차 타고 바로 갈게. 아, 삶은 달걀 아직 뜨거우니까 호호 불어 먹고 있어.", "reason": "뜬금없는 수레꾼 설명을 빼고, '수레' 용어로 통일하면서 엄마와 다래의 아침 대화를 자연스럽게 살렸습니다.", "changed": true, "isNew": false}, {"id": "prologue_05", "stage": "세계관 프롤로그", "perspective": "공통", "timing": "슬라이드 5/9", "origSpeaker": "06번 수레꾼 (철교로 가는 옛길)", "origText": "철교까지는 버섯이 자라는 협곡 길도 있어요. 그곳에 사는 포자 생명체들은 낯선 사람이 보금자리에 다가오면 덤벼들기도 하니, 조심해서 지나야 하죠.", "afterSpeaker": "다래 (철교 정비사의 딸)", "afterText": "시러, 엄마 오면 같이 까 먹을 거야! …있지, 엄마 줄 편지도 밤새 써 놨는데, 올 때까진 비밀이야!", "reason": "뜬금없는 장소 설명(포자 협곡)을 제거하고, 편지와 삶은 달걀의 감정적 동기를 자연스럽게 세웠습니다.", "changed": true, "isNew": false}, {"id": "prologue_06", "stage": "세계관 프롤로그", "perspective": "공통", "timing": "슬라이드 6/9", "origSpeaker": "다래 (철교 서쪽 마을)", "origText": "엄마, 다리 신호등이랑 사람들을 지키는 경비기 9호를 점검하고 나면 06번 수레 타고 바로 와요! 돌아오면 이 편지 줄게요. 아직은 비밀이에요!", "afterSpeaker": "베라 (제국 제3전선 전초 공방)", "afterText": "오늘도 다리 위 장날 수레가 시끄럽군. 교단 놈들이야 아직 영 못 미덥지만… 저렇게 사람 사는 소리가 들리는 동안엔 내 공방 화포도 쉬고 있어도 좋겠지.", "reason": "06호 수레 같은 작위적 표현을 빼고, 다리를 바라보는 베라의 입을 통해 '휴전 속 경계와 소박한 평화'를 함께 보여줍니다.", "changed": true, "isNew": false}, {"id": "prologue_07", "stage": "세계관 프롤로그", "perspective": "공통", "timing": "슬라이드 7/9", "origSpeaker": "다래 (경보가 울린 아침)", "origText": "엄마, 왜 아직 안 와요? ...경보? 철교 문이 닫히고 있어! 엄마는 아직 저쪽에 있는데... 안 돼, 성소에 도움을 청해야 해!", "afterSpeaker": "다래 (경보가 울린 아침)", "afterText": "경보 종이 왜 울리지…? 아저씨, 엄마는요?! 다리 철문이 닫혀서 못 돌아온다니… 안 돼, 엄마 아직 저기 있는데…!", "reason": "다래가 알 수 없는 지리 설명이나 '성소로 달려갈래요!' 같은 작위적 예고 대사를 빼고, 경보 종과 빈 수레를 마주한 아이의 순수한 충격과 걱정만 남겼습니다.", "changed": true, "isNew": false, "sfx": "story.siren_alarm", "sfxNote": "웨에에엥~ 경보 사이렌 + 경보 종 급변"}, {"id": "prologue_08", "stage": "세계관 프롤로그", "perspective": "공통", "timing": "슬라이드 8/9", "origSpeaker": "교단 수석 사제 (성소로 온 긴급 연락)", "origText": "제국이 먼저 공격했다는 보고다. 이리스, 성소를 지키고 국경의 적을 막아라. 지체할 시간이 없다.", "afterSpeaker": "교단 수석 사제 (성소로 온 긴급 연락)", "afterText": "이리스 조율관, 들리나! 휴전이 깨졌다— 제국이 국경을 선제공격했다는 경보가 들어왔다. 즉시 병력을 이끌고 적 정찰대를 막아라!", "reason": "불안한 휴전이 깨졌다는 긴박한 명분으로 자연스럽게 이어집니다.", "changed": true, "isNew": false, "sfx": "story.radio_static", "sfxNote": "지직— 지직— 수석 사제 긴급 무전"}, {"id": "prologue_09", "stage": "세계관 프롤로그", "perspective": "공통", "timing": "슬라이드 9/9", "origSpeaker": "첫 전투의 시작 (국경의 성소)", "origText": "교단은 이리스에게 적을 막으라고 명령했습니다. 그때 다래는 다리 건너 돌아오지 못한 엄마를 찾아 달라며 성소로 향합니다. 명령을 따라 싸워야 하는 이리스는 아이의 부탁 앞에서 어떤 선택을 할까요?", "afterSpeaker": "첫 전투의 시작 (국경의 성소)", "afterText": "성소 앞마당에 출격 나팔이 울리고 피란민들의 비명이 뒤엉키던 바로 그 순간— 포연이 피어오르는 길 끝에서 작은 아이 하나가 숨이 턱 끝까지 찬 채 필사적으로 성소 문을 두드리고 있었습니다.", "reason": "출격 직전의 긴박한 위기감을 살려 1장 도입부(라울이 다래를 데려오는 장면)로 자연스럽게 이어지게 다듬었습니다.", "changed": true, "isNew": false, "sfx": "story.war_horn_panic", "sfxNote": "출격 나팔 + 쿵 포성 + 피란민 비명 + 문 두드림"}], "chapters": [{"num": 1, "code": "Stage01", "title": "제1전장 · 황금빛 국경", "subtitle": "닫힌 철교", "bg": "../../Assets/Resources/BattleMenus/Frontline/Stage01.png", "clueTitle": "단서 ① · 세 줄 홈이 파인 장비 조각", "clueOrig": "교단과 제국 양쪽 장비 조각에 똑같은 세 줄 자국이 남았다. 왜 같은 자국이 생겼는지는 아직 모른다.", "clueAfter": "교단 교란기와 제국 병사 장비 조각 양쪽에서 똑같이 ‘기계로 깎은 세 줄 홈’이 발견됐다. 제3전선 잿빛 공방 선반과 같은 가공 흔적이다.", "allies": ["warrior", "archer"], "enemies": ["clockwork", "shield", "rifle"], "boss": null, "positions": {"iris": "① 황금빛 국경 (서쪽 초입)", "vera": "③ 잿빛 공방 (제국 서쪽 교두보 · 포대 경계)", "mom": "⑤ 서쪽 검문소 2층 관제실 (고립)", "bruno": "⑤ 서쪽 검문소 1층 철문 (봉쇄)"}, "brief": {"id": "s1_brief", "stage": "제1전장 · 황금빛 국경", "perspective": "공통", "timing": "작전 브리핑", "origSpeaker": "사령부 안내", "origText": "[목표] 성소를 지키고 마을 사람들이 대피할 시간을 번다.\n[상황] 철교가 닫히고 국경에서 전투가 시작됐다. 이리스와 라울은 다래를 보호하며 다친 사람들을 구한다.\n[확보 단서] 서로 다른 진영의 장비 조각에 같은 세 줄 자국이 남았다. 왜 같은 자국이 생겼는지는 아직 모른다.", "afterSpeaker": "사령부 안내", "afterText": "[목표] 성소를 지키고 마을 사람들이 대피할 시간을 번다.\n[상황] 철교가 닫히고 국경에서 전투가 시작됐다. 이리스와 라울은 다래를 보호하며 다친 사람들을 구한다.\n[확보 단서] 서로 다른 진영의 장비 조각에 같은 세 줄 자국이 남았다. 왜 같은 자국이 생겼는지는 아직 모른다.", "reason": "", "changed": false, "isNew": false}, "intro": [{"id": "s1_normal_intro_1", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "도입 컷신 (1/8)", "origSpeaker": "라울 (성소 수호기사)", "origText": "조율관님, 철교가 닫혔답니다. 마을에 있던 이 아이가 성소까지 뛰어왔습니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "조율관님, 철교가 닫혔답니다. 마을에 있던 이 아이가 성소까지 뛰어왔습니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s1_normal_intro_2", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "도입 컷신 (2/8)", "origSpeaker": "다래 (철교 정비사의 딸)", "origText": "저는 다래예요. 엄마가 아침에 철교 신호등을 고치러 갔는데, 돌아오기로 한 수레에 안 탔어요. 다리도 못 건너게 해요.", "afterSpeaker": "다래 (철교 정비사의 딸)", "afterText": "언니, 저 다래예요! 엄마가 아침에 철교 신호등을 고치러 갔는데… 돌아오기로 한 수레에 안 탔어요! 다리 문이 닫혀서 못 건너온대요!", "reason": "'장날 마차' 대신 작품 전체 호칭('수레')으로 통일하고, 어린아이의 다급한 어조를 살렸습니다.", "changed": true, "isNew": false}, {"id": "s1_normal_intro_3", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "도입 컷신 (3/8)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "많이 놀랐겠다. 나는 이리스야. 성소에서 빛의 힘을 다루고 있어. 일단 여기서 같이 연락을 기다려 보자.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "진정해, 다래야. 나는 조율관 이리스야. 절대 혼자 두지 않을 테니 성소 안쪽에서 잠깐만 숨을 고르고 있자.", "reason": "전투 직전 다급한 상황에서 어색한 자기소개('빛의 힘을 다루고 있어')를 덜어내고 인물에 집중했습니다.", "changed": true, "isNew": false}, {"id": "s1_normal_intro_4", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "도입 컷신 (4/8)", "origSpeaker": "교단 수석 사제 (교단 본부 · 통신기)", "origText": "이리스, 본부다. 제국이 먼저 공격했다는 보고가 들어왔다. 병사들을 보내 정찰 요새를 제압하라.", "afterSpeaker": "교단 수석 사제 (교단 본부 · 통신기)", "afterText": "이리스, 본부다. 제국이 먼저 공격했다는 보고가 들어왔다. 병사들을 보내 정찰 요새를 제압하라.", "reason": "", "changed": false, "isNew": false, "sfx": "story.radio_static", "sfxNote": "지직— 본부 통신기 연결"}, {"id": "s1_normal_intro_5", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "도입 컷신 (5/8)", "origSpeaker": "라울 (성소 수호기사)", "origText": "조율관님, 길에 다친 사람들이 남아 있습니다. 제국 병사들도 다가오고 있어요. 지금 출격하지 않으면 저분들이 위험합니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "조율관님, 길에 다친 사람들이 남아 있습니다. 제국 병사들도 다가오고 있어요. 지금 출격하지 않으면 저분들이 위험합니다.", "reason": "", "changed": false, "isNew": false, "sfx": "story.cannon_distant", "sfxNote": "쿵—! 먼 국경 포성"}, {"id": "s1_normal_intro_6", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "도입 컷신 (6/8)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "본부에 보고하세요. 우리는 먼저 마을 사람들을 구하고, 공격해 오는 병사들도 막겠습니다.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "본부에 보고하세요. 우리는 먼저 마을 사람들을 구하고, 공격해 오는 병사들도 막겠습니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s1_normal_intro_7", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "도입 컷신 (7/8)", "origSpeaker": "다래 (철교 정비사의 딸)", "origText": "엄마가 어디 있는지 알게 되면 이 편지도 전해 줄래요? 같이 먹으려고 삶은 달걀은 제가 잘 가지고 있을게요.", "afterSpeaker": "다래 (철교 정비사의 딸)", "afterText": "…고마워요, 언니. 혹시 엄마 만나면 이 편지 좀 꼭 전해 줄래요? 아침에 같이 먹으려고 싸 온 삶은 달걀은 제가 안 깨지게 잘 들고 있을게요.", "reason": "어린아이 특유의 어투와 다짐이 살도록 매끄럽게 다듬었습니다.", "changed": true, "isNew": false}, {"id": "s1_normal_intro_8", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "도입 컷신 (8/8)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "응, 꼭 전할게. 라울 기사님, 사람들을 수레에 태워 성소 뒤로 보내 주세요. 우리는 이 길을 지켜요.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "응, 꼭 전할게. 라울 기사님, 사람들을 수레에 태워 성소 뒤로 보내 주세요. 우리는 이 길을 지켜요.", "reason": "", "changed": false, "isNew": false}], "battle": {"opening": {"id": "s1_normal_opening", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "개전 대사", "origSpeaker": "라울 (성소 수호기사)", "origText": "병사들은 앞으로! 뒤에 있는 마을 사람들이 수레를 탈 시간을 벌어야 합니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "병사들은 앞으로! 뒤에 있는 마을 사람들이 수레를 탈 시간을 벌어야 합니다.", "reason": "", "changed": false, "isNew": false}, "mid": {"id": "s1_normal_mid", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "중반 대사", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "적 병사들이 다시 오고 있어요. 저쪽에도 다친 사람이 있군요. 전투가 멈추면 함께 살펴봐요.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "적 병사들이 다시 오고 있어요. 저쪽에도 다친 사람이 있군요. 전투가 멈추면 함께 살펴봐요.", "reason": "", "changed": false, "isNew": false}, "lowHp": {"id": "s1_normal_lowHp", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "성소 위기(45%↓)", "origSpeaker": "라울 (성소 수호기사)", "origText": "성소가 위험합니다! 부대를 모아 수레가 빠져나갈 길을 지킵시다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "성소가 위험합니다! 부대를 모아 수레가 빠져나갈 길을 지킵시다.", "reason": "", "changed": false, "isNew": false}, "rescue": {"id": "s1_normal_rescue", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "06번 수레", "origSpeaker": "다래 (철교 정비사의 딸)", "origText": "수레가 무사히 돌아왔어요! 타고 있던 분들은 성소 뒤쪽에서 쉬고 있어요.", "afterSpeaker": "다래 (철교 정비사의 딸)", "afterText": "수레가 무사히 성소 뒤로 들어왔어요! 다친 아저씨들도 이제 안전해요!", "reason": "호칭을 '수레'로 통일하면서 구어체로 다듬었습니다.", "changed": true, "isNew": false, "sfx": "story.cart_creak", "sfxNote": "덜컹덜컹 구호 수레 안전 귀환"}, "finalPush": {"id": "s1_normal_finalPush", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "막판 대사", "origSpeaker": "라울 (성소 수호기사)", "origText": "조금만 더 버티면 길목이 열립니다. 수레가 다닐 길을 비워 주세요!", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "조금만 더 버티면 길목이 열립니다. 수레가 다닐 길을 비워 주세요!", "reason": "", "changed": false, "isNew": false}, "crisis": [{"id": "s1_normal_crisis_1", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "위기 컷신 (1/3)", "origSpeaker": "교단 수석 사제 (교단 본부 · 통신기)", "origText": "아직도 요새를 공격하고 있나? 부상자는 신경 쓰지 말고 적부터 물리쳐라.", "afterSpeaker": "교단 수석 사제 (교단 본부 · 통신기)", "afterText": "아직도 정찰 요새를 제압하지 못했나? 부상자는 뒤로 미루고 적부터 밀어붙여라.", "reason": "이슈 #27 반영: 도입부 명령('정찰 요새를 제압하라')과 호응하도록 다듬었습니다.", "changed": true, "isNew": false, "sfx": "story.radio_static", "sfxNote": "지직— 수석 사제 독촉 무전"}, {"id": "s1_normal_crisis_2", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "위기 컷신 (2/3)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "저희가 멈추면 여기 남은 사람들도 다칩니다. 싸움은 막겠지만, 부상자들도 그냥 두지 않겠습니다.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "저희가 멈추면 여기 남은 사람들도 다칩니다. 싸움은 막겠지만, 부상자들도 그냥 두지 않겠습니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s1_normal_crisis_3", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "위기 컷신 (3/3)", "origSpeaker": "라울 (성소 수호기사)", "origText": "길목을 확보하는 대로 제가 사람들을 데려오겠습니다. 조율관님, 부대를 부탁드립니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "길목을 확보하는 대로 제가 사람들을 데려오겠습니다. 조율관님, 부대를 부탁드립니다.", "reason": "", "changed": false, "isNew": false}]}, "victory": [{"id": "s1_normal_victory_1", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "승리 컷신 (1/5)", "origSpeaker": "라울 (성소 수호기사)", "origText": "전투가 멈췄습니다. 다친 사람들을 옮기다가 교단 장비와 제국 장비의 부서진 조각도 주웠습니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "전투가 멈췄습니다. 다친 사람들을 옮기다가 교단 장비와 제국 장비의 부서진 조각도 주웠습니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s1_normal_victory_2", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "승리 컷신 (2/5)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "두 조각에 똑같이 세 줄이 파여 있네요. 우연일 수도 있으니, 일단 챙겨서 더 알아봐요.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "이상하네요. 교단 교란기 조각에도, 제국 병사 장비에도 똑같이 기계로 깎은 세 줄 홈이 파여 있어요. 챙겨 두고 출처를 알아봐야겠어요.", "reason": "1장 핵심 단서 '세 줄 홈'이 3장 잿빛 공방 선반 흔적으로 회수되도록 구체적 암시를 넣었습니다.", "changed": true, "isNew": false}, {"id": "s1_normal_victory_3", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "승리 컷신 (3/5)", "origSpeaker": "다래 (철교 정비사의 딸)", "origText": "엄마는 괜찮을까요? 다리 쪽에 연락할 방법이 없어요?", "afterSpeaker": "다래 (철교 정비사의 딸)", "afterText": "엄마는 괜찮을까요? 다리 쪽에 연락할 방법이 없어요?", "reason": "", "changed": false, "isNew": false}, {"id": "s1_normal_victory_4", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "승리 컷신 (4/5)", "origSpeaker": "라울 (성소 수호기사)", "origText": "철교로 이어지는 통신선이 녹슨 송전탑을 지나갑니다. 지금은 끊겨 있지만 그곳으로 가면 다시 연결할 수 있을 겁니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "철교로 이어지는 통신선이 녹슨 송전탑을 지나갑니다. 지금은 끊겨 있지만 그곳으로 가면 다시 연결할 수 있을 겁니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s1_normal_victory_5", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "승리 컷신 (5/5)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "좋아. 다래야, 철교에 연락할 수 있게 송전탑으로 가 보자. 편지도 내가 잘 가지고 있을게.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "좋아. 다래야, 철교에 연락할 수 있게 송전탑으로 가 보자. 편지도 내가 잘 가지고 있을게.", "reason": "", "changed": false, "isNew": false}], "letters": {"normal": {"id": "s1_letter_normal", "stage": "제1전장 · 황금빛 국경", "perspective": "일반 · 이리스", "timing": "전선 우편(편지)", "origSpeaker": "이리스 기록", "origText": "철교가 닫히자 다래는 성소로 달려왔다. 이리스는 다래의 편지를 맡고 라울과 함께 국경의 사람들을 구했다.\n싸움이 멈춘 뒤 두 진영의 장비 조각에서 같은 세 줄 자국이 발견됐다.", "afterSpeaker": "이리스 기록", "afterText": "철교가 닫히자 다래는 성소로 달려왔다. 이리스는 다래의 편지를 맡고 라울과 함께 국경의 사람들을 구했다.\n싸움이 멈춘 뒤 두 진영의 장비 조각에서 같은 세 줄 자국이 발견됐다.", "reason": "", "changed": false, "isNew": false}, "hard": {"id": "s1_letter_hard", "stage": "제1전장 · 황금빛 국경", "perspective": "어려움 · 베라", "timing": "전선 우편(편지)", "origSpeaker": "베라 기록", "origText": "지휘관님, 그날 국경에 보낸 방패병들이 돌아왔어요. 제 동생도 무사하대요.\n다행이다. 하지만 경보를 확인하기도 전에 포대를 움직인 건 나야. 왜 그 경보가 왔는지 끝까지 알아보자.", "afterSpeaker": "베라 기록", "afterText": "지휘관님, 그날 국경에 보낸 방패병들이 돌아왔어요. 제 동생도 무사하대요.\n다행이다. 하지만 경보를 확인하기도 전에 포대를 움직인 건 나야. 왜 그 경보가 왔는지 끝까지 알아보자.", "reason": "", "changed": false, "isNew": false}, "nightmare": {"id": "s1_letter_nightmare", "stage": "제1전장 · 황금빛 국경", "perspective": "악몽 · 브루노 9호", "timing": "전선 우편(편지)", "origSpeaker": "브루노 9호 기록", "origText": "다래 엄마는 오래전부터 철교 신호기와 경비기 브루노 9호를 함께 정비했다. 두 사람은 다리를 건너는 사람과 수레를 안전하게 지키는 일을 맡았다.", "afterSpeaker": "브루노 9호 기록", "afterText": "다래 엄마는 오래전부터 철교 신호기와 경비기 브루노 9호를 함께 정비했다. 두 사람은 다리를 건너는 사람과 수레를 안전하게 지키는 일을 맡았다.", "reason": "", "changed": false, "isNew": false}, "cart06": {"id": "s1_cart06", "stage": "제1전장 · 황금빛 국경", "perspective": "공통", "timing": "06번 수레 증언", "origSpeaker": "수레에 탄 피란민", "origText": "수레에 탔던 사람들이 성소 뒤쪽으로 대피했다.", "afterSpeaker": "수레에 탄 피란민", "afterText": "수레에 탔던 사람들이 성소 뒤쪽으로 대피했다.", "reason": "", "changed": false, "isNew": false}}, "hardCutscene": [{"id": "s1_hard_victory_1", "stage": "제1전장 · 황금빛 국경", "perspective": "어려움 · 베라", "timing": "승리 컷신 (1/2)", "origSpeaker": "공방 견습공 (잿빛 공방)", "origText": "지휘관님, 그날 국경에 보낸 방패병들이 돌아왔어요. 제 동생도 무사하대요.", "afterSpeaker": "공방 견습공 (잿빛 공방)", "afterText": "지휘관님, 그날 국경에 보낸 방패병들이 돌아왔어요. 제 동생도 무사하대요.", "reason": "", "changed": false, "isNew": false}, {"id": "s1_hard_victory_2", "stage": "제1전장 · 황금빛 국경", "perspective": "어려움 · 베라", "timing": "승리 컷신 (2/2)", "origSpeaker": "베라 (증기 제국 포병 지휘관)", "origText": "다행이다. 하지만 경보를 확인하기도 전에 포대를 움직인 건 나야. 왜 그 경보가 왔는지 끝까지 알아보자.", "afterSpeaker": "베라 (증기 제국 포병 지휘관)", "afterText": "다행이다. 하지만 경보를 확인하기도 전에 포대를 움직인 건 나야. 왜 그 경보가 왔는지 끝까지 알아보자.", "reason": "", "changed": false, "isNew": false}], "nightmareCutscene": [{"id": "s1_nightmare_victory_1", "stage": "제1전장 · 황금빛 국경", "perspective": "악몽 · 브루노 9호", "timing": "승리 컷신 (1/3)", "origSpeaker": "다래 엄마 (철교 정비사 · 전쟁 전)", "origText": "9호야, 손가락을 움직여 봐. 내가 매일 다리 신호기를 살필 때 네 몸도 함께 점검하잖니.", "afterSpeaker": "다래 엄마 (철교 정비사 · 전쟁 전)", "afterText": "9호야, 손가락을 움직여 봐. 내가 매일 다리 신호기를 살필 때 네 몸도 함께 점검하잖니.", "reason": "", "changed": false, "isNew": false}, {"id": "s1_nightmare_victory_2", "stage": "제1전장 · 황금빛 국경", "perspective": "악몽 · 브루노 9호", "timing": "승리 컷신 (2/3)", "origSpeaker": "브루노 9호 (철교 경비기 · 전쟁 전)", "origText": "잘 움직입니다. 정비사님이 고쳐 주셔서 오늘도 수레와 사람들의 통행을 지킬 수 있습니다.", "afterSpeaker": "브루노 9호 (철교 경비기 · 전쟁 전)", "afterText": "잘 움직입니다. 정비사님이 고쳐 주셔서 오늘도 수레와 사람들의 통행을 지킬 수 있습니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s1_nightmare_victory_3", "stage": "제1전장 · 황금빛 국경", "perspective": "악몽 · 브루노 9호", "timing": "승리 컷신 (3/3)", "origSpeaker": "다래 엄마 (철교 정비사 · 전쟁 전)", "origText": "그래. 도움이 필요한 사람이 보이면 먼저 손을 내밀어 줘. 그게 우리가 이 다리를 지키는 이유야.", "afterSpeaker": "다래 엄마 (철교 정비사 · 전쟁 전)", "afterText": "그래. 도움이 필요한 사람이 보이면 먼저 손을 내밀어 줘. 그게 우리가 이 다리를 지키는 이유야.", "reason": "", "changed": false, "isNew": false}]}, {"num": 2, "code": "Stage02", "title": "제2전장 · 녹슨 송전탑", "subtitle": "열한 분의 차이", "bg": "../../Assets/Resources/BattleMenus/Frontline/Stage02.png", "clueTitle": "단서 ② · 08:03 가짜 경보 (11분 차이) & 옛 수레길", "clueOrig": "경보는 08시 03분, 첫 총성은 08시 14분. 통신선에 꽂힌 부품에는 잿빛 공방 주문 번호가 있었다.", "clueAfter": "똑똑—똑 노크로 엄마와 통화 성공! 08:03 경보 → 08:14 첫 총성(11분 앞섬). 송전탑 연결쇠는 잿빛 공방 주문품이며, 엄마는 포자 협곡 옛 수레길 우회로를 일러주었다.", "allies": ["warrior", "archer", "priest"], "enemies": ["clockwork", "shield", "rifle"], "boss": null, "positions": {"iris": "② 녹슨 송전탑 (샛길 언덕의 구 통신탑)", "vera": "③ 잿빛 공방 (제국 철교 전초 · 통신실)", "mom": "⑤ 서쪽 검문소 2층 관제실 (무선 연결)", "bruno": "⑤ 서쪽 검문소 1층 철문 (봉쇄 유지)"}, "brief": {"id": "s2_brief", "stage": "제2전장 · 녹슨 송전탑", "perspective": "공통", "timing": "작전 브리핑", "origSpeaker": "사령부 안내", "origText": "[목표] 송전탑의 중계 기지를 멈추고 철교와 연락한다.\n[상황] 철교에 있는 다래 엄마에게 연락하려면 송전탑의 끊어진 통신선을 고쳐야 한다.\n[확보 단서] 경보는 08시 03분, 철교의 첫 총성은 08시 14분으로 기록됐다. 통신선에 꽂힌 부품에는 잿빛 공방의 주문 번호가 있었다.", "afterSpeaker": "사령부 안내", "afterText": "[목표] 송전탑의 중계 기지를 멈추고 철교와 연락한다.\n[상황] 철교에 있는 다래 엄마에게 연락하려면 송전탑의 끊어진 통신선을 고쳐야 한다.\n[확보 단서] 경보는 08시 03분, 철교의 첫 총성은 08시 14분으로 기록됐다. 통신선에 꽂힌 부품에는 잿빛 공방의 주문 번호가 있었다.", "reason": "", "changed": false, "isNew": false}, "intro": [{"id": "s2_normal_intro_1", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "도입 컷신 (1/4)", "origSpeaker": "라울 (성소 수호기사)", "origText": "송전탑의 통신선이 끊겨 있습니다. 탑을 지키는 제국 병사들 때문에 수리반도 들어가지 못했습니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "송전탑의 통신선이 끊겨 있습니다. 탑을 지키는 제국 병사들 때문에 수리반도 들어가지 못했습니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s2_normal_intro_2", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "도입 컷신 (2/4)", "origSpeaker": "다래 (철교 정비사의 딸)", "origText": "저 선만 고치면 철교에 있는 엄마 목소리를 들을 수 있어요?", "afterSpeaker": "다래 (철교 정비사의 딸)", "afterText": "저 선만 고치면 철교에 있는 엄마 목소리를 들을 수 있어요?", "reason": "", "changed": false, "isNew": false}, {"id": "s2_normal_intro_3", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "도입 컷신 (3/4)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "응. 하지만 병사들이 우리를 공격하고 있어. 라울 기사님, 수리반이 안전하게 일할 수 있도록 길을 열어 주세요.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "응. 하지만 병사들이 우리를 공격하고 있어. 라울 기사님, 수리반이 안전하게 일할 수 있도록 길을 열어 주세요.", "reason": "", "changed": false, "isNew": false}, {"id": "s2_normal_intro_4", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "도입 컷신 (4/4)", "origSpeaker": "라울 (성소 수호기사)", "origText": "알겠습니다. 성소를 지키며 제국의 중계 기지를 멈추겠습니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "알겠습니다. 성소를 지키며 제국의 중계 기지를 멈추겠습니다.", "reason": "", "changed": false, "isNew": false}], "battle": {"opening": {"id": "s2_normal_opening", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "개전 대사", "origSpeaker": "라울 (성소 수호기사)", "origText": "수리반이 접근할 수 있도록 적 병사들을 막아 주십시오!", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "수리반이 접근할 수 있도록 적 병사들을 막아 주십시오!", "reason": "", "changed": false, "isNew": false}, "mid": {"id": "s2_normal_mid", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "중반 대사", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "끊어진 선 근처에 국경에서 주운 조각과 비슷한 부품이 있어요. 싸움이 끝나면 확인해 보죠.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "끊어진 선 근처에 국경에서 주운 조각과 비슷한 부품이 있어요. 싸움이 끝나면 확인해 보죠.", "reason": "", "changed": false, "isNew": false}, "lowHp": {"id": "s2_normal_lowHp", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "성소 위기(45%↓)", "origSpeaker": "라울 (성소 수호기사)", "origText": "적의 사격이 거셉니다! 수리반이 있는 쪽으로 방어선을 좁히세요.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "적의 사격이 거셉니다! 수리반이 있는 쪽으로 방어선을 좁히세요.", "reason": "", "changed": false, "isNew": false}, "rescue": {"id": "s2_normal_rescue", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "06번 수레", "origSpeaker": "다래 (철교 정비사의 딸)", "origText": "수레에 탄 통신병이 경보가 도착했던 시간을 적은 종이를 줬어요. 엄마가 들은 시간과 비교해 봐요.", "afterSpeaker": "다래 (철교 정비사의 딸)", "afterText": "구호 수레에 타고 온 통신병 아저씨가 경보 도착 시각이 적힌 쪽지를 줬어요! 엄마가 들은 총성 시간이랑 비교해 봐요!", "reason": "'수레' 호칭으로 통일했습니다.", "changed": true, "isNew": false}, "finalPush": {"id": "s2_normal_finalPush", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "막판 대사", "origSpeaker": "라울 (성소 수호기사)", "origText": "수리반이 탑에 다가가고 있습니다. 조금만 더 길을 지켜 주세요!", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "수리반이 탑에 다가가고 있습니다. 조금만 더 길을 지켜 주세요!", "reason": "", "changed": false, "isNew": false}, "crisis": [{"id": "s2_normal_crisis_1", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "위기 컷신 (1/4)", "origSpeaker": "교단 수석 사제 (교단 본부 · 통신기)", "origText": "이리스, 통신이 복구되면 경보 기록부터 본부로 보내라. 다리의 민간인과 연락할 필요는 없다.", "afterSpeaker": "교단 수석 사제 (교단 본부 · 통신기)", "afterText": "이리스, 통신이 복구되면 경보 기록부터 본부로 보내라. 다리의 민간인과 연락할 필요는 없다.", "reason": "", "changed": false, "isNew": false, "sfx": "story.radio_static", "sfxNote": "지직— 통신 차단 명령 무전"}, {"id": "s2_normal_crisis_2", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "위기 컷신 (2/4)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "철교에 사람들이 갇혀 있습니다. 먼저 안부를 확인하고, 거기서 들은 총성의 시각도 함께 보고하겠습니다.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "철교에 사람들이 갇혀 있습니다. 먼저 안부를 확인하고, 거기서 들은 총성의 시각도 함께 보고하겠습니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s2_normal_crisis_3", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "위기 컷신 (3/4)", "origSpeaker": "교단 수석 사제 (교단 본부 · 통신기)", "origText": "내 명령을 어기겠다는 건가?", "afterSpeaker": "교단 수석 사제 (교단 본부 · 통신기)", "afterText": "내 명령을 어기겠다는 건가?", "reason": "", "changed": false, "isNew": false}, {"id": "s2_normal_crisis_4", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "위기 컷신 (4/4)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "사람을 구하는 일도 교단의 임무입니다. 그 책임은 제가 지겠습니다.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "사람을 구하는 일도 교단의 임무입니다. 그 책임은 제가 지겠습니다.", "reason": "", "changed": false, "isNew": false}]}, "victory": [{"id": "s2_normal_victory_1", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "승리 컷신 (1/7)", "origSpeaker": "라울 (성소 수호기사)", "origText": "중계 기지가 멈췄습니다. 수리반이 통신선을 다시 연결하고 있습니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "중계 기지가 멈췄습니다. 수리반이 통신선을 다시 연결하고 있습니다.", "reason": "", "changed": false, "isNew": false, "sfx": "story.comm_connect", "sfxNote": "치지직… 삐빅— 통신선 복구"}, {"id": "s2_normal_victory_2", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "승리 컷신 (2/7)", "origSpeaker": "다래 (철교 정비사의 딸)", "origText": "엄마, 들려요? 나 다래야! …대답해 줘요!", "afterSpeaker": "다래 (철교 정비사의 딸)", "afterText": "(통신기 마이크를 똑똑—똑 두드리며) 엄마, 들려요? 우리 집 신호— 두 번 짧게, 한 번 길게! 나 다래야… 대답해 줘요!", "reason": "연대기 2장과 진 엔딩의 핵심 감정선인 '다래네 노크(똑똑—똑)' 복선을 2장 통화 대사에 심었습니다.", "changed": true, "isNew": false, "sfx": "story.knock_signal", "sfxNote": "똑똑—똑 (통신기 노크 신호!)"}, {"id": "s2_normal_victory_3", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "승리 컷신 (3/7)", "origSpeaker": "다래 엄마 (철교 신호 정비사)", "origText": "다래야, 엄마는 무사해. 다리의 신호등을 조작하는 관제실에 있어. 9호가 갑자기 다리를 봉쇄하더니 관제실 문까지 자동으로 잠겼어. 내 말도 듣지 않아.", "afterSpeaker": "다래 엄마 (철교 신호 정비사)", "afterText": "이 소리는… 다래니?! 엄마는 서쪽 철교 검문소 2층 관제실에 무사히 있어. 아래층 9호가 갑자기 비상 철문을 내리더니 관제실 안전문까지 자동으로 잠겨 버렸단다. 내 말도 듣질 않아.", "reason": "노크 신호 응답 + 엄마 위치를 '황동 철교 서쪽 검문소 2층 관제실(1층 브루노 9호 위층)'로 명확히 고정했습니다.", "changed": true, "isNew": false, "sfx": "story.comm_connect", "sfxNote": "삐빅— 엄마 목소리 연결"}, {"id": "s2_normal_victory_4", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "승리 컷신 (4/7)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "네, 다래와 함께 있어요. 정비사님, 혹시 첫 총성이 언제 났는지 기억하세요?", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "네, 다래와 함께 있어요. 정비사님, 혹시 첫 총성이 언제 났는지 기억하세요?", "reason": "", "changed": false, "isNew": false}, {"id": "s2_normal_victory_5", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "승리 컷신 (5/7)", "origSpeaker": "다래 엄마 (철교 신호 정비사)", "origText": "당직 일지에 적어 뒀어요. 아침 여덟 시 십사 분이었어요.", "afterSpeaker": "다래 엄마 (철교 신호 정비사)", "afterText": "당직 일지에 적어 뒀어요. 아침 여덟 시 십사 분이었어요.", "reason": "", "changed": false, "isNew": false}, {"id": "s2_normal_victory_5b", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "신규 보강", "origSpeaker": "", "origText": "", "afterSpeaker": "다래 엄마 (철교 신호 정비사)", "afterText": "조심해요, 이리스 씨… 지금 철교로 이어지는 큰길은 아침 포격 잔해랑 바리케이드 때문에 지나올 수 없어요. 혹시 다리까지 오셔야 한다면, 다래 아빠가 예전에 다니던 포자 협곡 옛길로 돌아오셔야 해요. 좁긴 해도 검문소 옆길로 바로 이어지거든요.", "reason": "아빠의 생사나 거취를 단정 짓지 않고 열어 둔 채, 직통 큰길이 포격 잔해·봉쇄로 막혀 우회해야 하는 이유를 분명히 안내합니다.", "changed": true, "isNew": true}, {"id": "s2_normal_victory_6", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "승리 컷신 (6/7)", "origSpeaker": "라울 (성소 수호기사)", "origText": "이상합니다. 저희가 받은 ‘제국이 공격했다’는 경보에는 여덟 시 삼 분이라고 적혀 있습니다. 총성보다 열한 분이나 빠릅니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "이상합니다. 저희가 받은 ‘제국이 공격했다’는 경보에는 여덟 시 삼 분이라고 적혀 있습니다. 총성보다 열한 분이나 빠릅니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s2_normal_victory_7", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "승리 컷신 (7/7)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "아직 이유는 모르겠지만, 확인해 봐야겠어요. 통신선에 꽂혀 있던 부품에 잿빛 공방의 주문 번호도 적혀 있네요. 그곳으로 가 봅시다.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "아직 이유는 모르겠지만, 확인해 봐야겠어요. 통신선에 꽂혀 있던 부품에 잿빛 공방의 주문 번호도 적혀 있네요. 그곳으로 가 봅시다.", "reason": "", "changed": false, "isNew": false}], "letters": {"normal": {"id": "s2_letter_normal", "stage": "제2전장 · 녹슨 송전탑", "perspective": "일반 · 이리스", "timing": "전선 우편(편지)", "origSpeaker": "이리스 기록", "origText": "송전탑의 통신선을 고치자 다래는 철교에 갇힌 엄마의 목소리를 들을 수 있었다.\n엄마가 기록한 첫 총성은 08시 14분, 공격 경보는 그보다 열한 분 이른 08시 03분이었다. 통신 부품에 적힌 번호는 잿빛 공방을 가리켰다.", "afterSpeaker": "이리스 기록", "afterText": "송전탑의 통신선을 고치자 다래는 철교에 갇힌 엄마의 목소리를 들을 수 있었다.\n엄마가 기록한 첫 총성은 08시 14분, 공격 경보는 그보다 열한 분 이른 08시 03분이었다. 통신 부품에 적힌 번호는 잿빛 공방을 가리켰다.", "reason": "", "changed": false, "isNew": false}, "hard": {"id": "s2_letter_hard", "stage": "제2전장 · 녹슨 송전탑", "perspective": "어려움 · 베라", "timing": "전선 우편(편지)", "origSpeaker": "베라 기록", "origText": "지휘관님이 받은 경보에도 아침 여덟 시 삼 분이라고 적혀 있어요. 그런데 총성은 그보다 나중이었네요.\n우리도 저쪽도 잘못된 말을 믿었을 수 있어. 원본을 확인하기 전에는 누구 탓이라고 단정하지 말자.", "afterSpeaker": "베라 기록", "afterText": "지휘관님이 받은 경보에도 아침 여덟 시 삼 분이라고 적혀 있어요. 그런데 총성은 그보다 나중이었네요.\n우리도 저쪽도 잘못된 말을 믿었을 수 있어. 원본을 확인하기 전에는 누구 탓이라고 단정하지 말자.", "reason": "", "changed": false, "isNew": false}, "nightmare": {"id": "s2_letter_nightmare", "stage": "제2전장 · 녹슨 송전탑", "perspective": "악몽 · 브루노 9호", "timing": "전선 우편(편지)", "origSpeaker": "브루노 9호 기록", "origText": "전쟁이 시작된 아침, 다래 엄마는 첫 총성을 듣기 전에 공격 경보를 받았다. 그 직후 9호에게 다리를 닫으라는 새 명령이 내려왔다.", "afterSpeaker": "브루노 9호 기록", "afterText": "전쟁이 시작된 아침, 다래 엄마는 첫 총성을 듣기 전에 공격 경보를 받았다. 그 직후 9호에게 다리를 닫으라는 새 명령이 내려왔다.", "reason": "", "changed": false, "isNew": false}, "cart06": {"id": "s2_cart06", "stage": "제2전장 · 녹슨 송전탑", "perspective": "공통", "timing": "06번 수레 증언", "origSpeaker": "통신병의 경보 기록", "origText": "수레에 탄 통신병이 경보를 받은 시각이 적힌 기록을 건넸다.", "afterSpeaker": "통신병의 경보 기록", "afterText": "수레에 탄 통신병이 경보를 받은 시각이 적힌 기록을 건넸다.", "reason": "", "changed": false, "isNew": false}}, "hardCutscene": [{"id": "s2_hard_victory_1", "stage": "제2전장 · 녹슨 송전탑", "perspective": "어려움 · 베라", "timing": "승리 컷신 (1/2)", "origSpeaker": "공방 견습공 (잿빛 공방)", "origText": "지휘관님이 받은 경보에도 아침 여덟 시 삼 분이라고 적혀 있어요. 그런데 총성은 그보다 나중이었네요.", "afterSpeaker": "공방 견습공 (잿빛 공방)", "afterText": "지휘관님이 받은 경보에도 아침 여덟 시 삼 분이라고 적혀 있어요. 그런데 총성은 그보다 나중이었네요.", "reason": "", "changed": false, "isNew": false}, {"id": "s2_hard_victory_2", "stage": "제2전장 · 녹슨 송전탑", "perspective": "어려움 · 베라", "timing": "승리 컷신 (2/2)", "origSpeaker": "베라 (증기 제국 포병 지휘관)", "origText": "우리도 저쪽도 잘못된 말을 믿었을 수 있어. 원본을 확인하기 전에는 누구 탓이라고 단정하지 말자.", "afterSpeaker": "베라 (증기 제국 포병 지휘관)", "afterText": "우리도 저쪽도 잘못된 말을 믿었을 수 있어. 원본을 확인하기 전에는 누구 탓이라고 단정하지 말자.", "reason": "", "changed": false, "isNew": false}], "nightmareCutscene": [{"id": "s2_nightmare_victory_1", "stage": "제2전장 · 녹슨 송전탑", "perspective": "악몽 · 브루노 9호", "timing": "승리 컷신 (1/3)", "origSpeaker": "다래 엄마 (철교 정비사 · 경보가 울린 아침)", "origText": "9호, 공격 경보가 왔지만 아직 총성은 못 들었어. 나는 관제실에서 신호등을 확인할게. 너는 다리에 사람이 남아 있는지 살펴봐.", "afterSpeaker": "다래 엄마 (철교 정비사 · 경보가 울린 아침)", "afterText": "9호, 공격 경보가 왔지만 아직 총성은 못 들었어. 나는 관제실에서 신호등을 확인할게. 너는 다리에 사람이 남아 있는지 살펴봐.", "reason": "", "changed": false, "isNew": false, "sfx": "story.siren_alarm", "sfxNote": "08:03 거짓 공격 경보 사이렌"}, {"id": "s2_nightmare_victory_2", "stage": "제2전장 · 녹슨 송전탑", "perspective": "악몽 · 브루노 9호", "timing": "승리 컷신 (2/3)", "origSpeaker": "브루노 9호 (철교 경비기 · 경보가 울린 아침)", "origText": "새 명령 수신. 철교 봉쇄. 관제실 안전문을 잠그고 접근하는 병력을 공격합니다.", "afterSpeaker": "브루노 9호 (철교 경비기 · 경보가 울린 아침)", "afterText": "새 명령 수신. 철교 봉쇄. 관제실 안전문을 잠그고 접근하는 병력을 공격합니다.", "reason": "", "changed": false, "isNew": false, "sfx": "story.iron_gate_slam", "sfxNote": "콰앙—! 철교 비상 봉쇄 · 안전문 잠금"}, {"id": "s2_nightmare_victory_3", "stage": "제2전장 · 녹슨 송전탑", "perspective": "악몽 · 브루노 9호", "timing": "승리 컷신 (3/3)", "origSpeaker": "다래 엄마 (철교 정비사 · 경보가 울린 아침)", "origText": "잠깐, 나도 아직 관제실 안이야! 9호, 문을 열어 줘! …안 돼, 내 말이 들리지 않는 거니?", "afterSpeaker": "다래 엄마 (철교 정비사 · 경보가 울린 아침)", "afterText": "잠깐, 나도 아직 관제실 안이야! 9호, 문을 열어 줘! …안 돼, 내 말이 들리지 않는 거니?", "reason": "", "changed": false, "isNew": false}]}, {"num": 3, "code": "Stage03", "title": "제3전장 · 잿빛 공방", "subtitle": "공방의 주문서", "bg": "../../Assets/Resources/BattleMenus/Frontline/Stage03.png", "clueTitle": "단서 ③ · 3선 선반(세 줄 홈) & 합동 점검 주문서", "clueOrig": "통신 부품은 교단 연구소가 주문했다. 승인자 이름이 찢겨 있어 철교의 원본을 확인하기로 했다.", "clueAfter": "1장 세 줄 홈 = 공방 3선 특수 선반 자국! 교단 연구소가 ‘황동 철교 합동 점검’ 명목으로 정밀 부품을 주문(결재자 이름 찢김). 베라는 잿빛 공방 통신실에 남아 본토 포대를 통제하고, 일행은 포자 협곡으로 우회한다.", "allies": ["warrior", "archer", "priest", "enforcer"], "enemies": ["clockwork", "shield", "cannon"], "boss": "vera", "positions": {"iris": "③ 잿빛 공방 → ④ 포자 협곡 우회", "vera": "③ 잿빛 공방 통신실 (무전 대기)", "mom": "⑤ 서쪽 검문소 2층 관제실", "bruno": "⑤ 서쪽 검문소 1층 철문"}, "brief": {"id": "s3_brief", "stage": "제3전장 · 잿빛 공방", "perspective": "공통", "timing": "작전 브리핑", "origSpeaker": "사령부 안내", "origText": "[목표] 공방의 포격을 멈추고 통신 부품의 주문서를 확인한다.\n[상황] 송전탑에서 찾은 부품의 주문 번호가 잿빛 공방을 가리킨다. 공방을 지키는 베라의 포대가 이리스 부대를 공격한다.\n[확보 단서] 통신 부품은 교단 연구소의 주문으로 만들어졌다. 공방에 남은 주문서에는 승인한 사람의 이름이 빠져 있었다.", "afterSpeaker": "사령부 안내", "afterText": "[목표] 제국 서쪽 교두보(제3전선 전초 공방)의 포격을 멈추고 통신 부품 주문서를 확인한다. [상황] 잿빛 공방은 증기 제국이 철교 서쪽 교두보에 세운 전초 공방으로, 주문 번호의 출처로 지목됐다. [확보 단서] 부품의 세 줄 홈은 공방 3선 선반 자국이며, '철교 합동 점검' 명목으로 교단 연구소가 주문했다(승인자 이름 찢김).", "reason": "잿빛 공방이 증기 제국의 서쪽 교두보 전초임을 명시하고 국경 단서(세 줄 홈) 회수를 반영했습니다.", "changed": true, "isNew": false}, "intro": [{"id": "s3_normal_intro_1", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "도입 컷신 (1/5)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "송전탑에서 찾은 부품이 이 공방에서 만들어졌어요. 누구의 주문인지 알면 경보가 왜 일찍 울렸는지도 알아낼 수 있을 거예요.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "송전탑에서 찾은 부품이 바로 이 제국 서쪽 교두보 공방에서 만들어졌어요. 철교 앞 철도 정비와 화력 지원을 겸하는 곳인데, 주문자만 알면 경보 이유도 풀릴 거예요.", "reason": "철교 봉쇄 중에도 이리스 부대가 잿빛 공방에 진입할 수 있는 지리적 근거(제국 서쪽 교두보)를 설명했습니다.", "changed": true, "isNew": false}, {"id": "s3_normal_intro_2", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "도입 컷신 (2/5)", "origSpeaker": "라울 (성소 수호기사)", "origText": "공방을 지키는 제국 포대가 저희를 향해 포문을 열고 있습니다. 안에는 견습공들도 있는 것 같습니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "공방을 지키는 제국 포대가 저희를 향해 포문을 열고 있습니다. 안에는 견습공들도 있는 것 같습니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s3_normal_intro_3", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "도입 컷신 (3/5)", "origSpeaker": "베라 (공방 확성기)", "origText": "교단 병사들, 더 다가오지 마! 내 사람들을 위협하면 가만있지 않겠다!", "afterSpeaker": "베라 (공방 확성기)", "afterText": "교단 놈들, 더 다가오지 마! 휴전 깨고 먼저 총 쏜 게 누군데, 이제 와서 확인?! 내 공방 애들 손끝 하나라도 다치면 가만 안 둔다!", "reason": "포격이 날아드는 위기 상황답게 베라의 날 선 긴장감을 살렸습니다.", "changed": true, "isNew": false, "sfx": "story.cannon_distant", "sfxNote": "쿵—! 베라 공방 확성기 + 포격 대기음"}, {"id": "s3_normal_intro_4", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "도입 컷신 (4/5)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "우린 주문서를 확인하러 왔어요! 공방에 있는 분들이 다치지 않게 길을 열어 주세요!", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "우린 주문서를 확인하러 왔어요! 공방에 있는 분들이 다치지 않게 길을 열어 주세요!", "reason": "", "changed": false, "isNew": false}, {"id": "s3_normal_intro_5", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "도입 컷신 (5/5)", "origSpeaker": "베라 (공방 확성기)", "origText": "그 말을 어떻게 믿지? 아이들을 먼저 대피시키겠다. 그때까지 이 공방은 내가 지켜!", "afterSpeaker": "베라 (공방 확성기)", "afterText": "그 말을 어떻게 믿지? 아이들을 먼저 대피시키겠다. 그때까지 이 공방은 내가 지켜!", "reason": "", "changed": false, "isNew": false}], "battle": {"opening": {"id": "s3_normal_opening", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "개전 대사", "origSpeaker": "라울 (성소 수호기사)", "origText": "포대가 발사합니다! 공방 안의 사람들에게 포탄이 튀지 않도록 앞을 막겠습니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "포대가 발사합니다! 공방 안의 사람들에게 포탄이 튀지 않도록 앞을 막겠습니다.", "reason": "", "changed": false, "isNew": false, "sfx": "story.cannon_distant", "sfxNote": "쿵—! 포대 발사 개시"}, "mid": {"id": "s3_normal_mid", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "중반 대사", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "베라 씨, 싸움을 멈추고 이야기해요! 우린 이 부품이 어디에 쓰였는지 알고 싶어요!", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "베라 씨, 싸움을 멈추고 이야기해요! 우린 이 부품이 어디에 쓰였는지 알고 싶어요!", "reason": "", "changed": false, "isNew": false}, "lowHp": {"id": "s3_normal_lowHp", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "성소 위기(45%↓)", "origSpeaker": "라울 (성소 수호기사)", "origText": "포격이 거셉니다! 성소를 지키며 공방 뒤쪽 대피로도 열어 둡시다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "포격이 거셉니다! 성소를 지키며 공방 뒤쪽 대피로도 열어 둡시다.", "reason": "", "changed": false, "isNew": false}, "rescue": {"id": "s3_normal_rescue", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "06번 수레", "origSpeaker": "공방 견습공 (잿빛 공방)", "origText": "수레를 타고 나온 공방 견습공이에요! 주문서가 아직 공방 안에 있어요. 베라 지휘관님이 가지고 계세요.", "afterSpeaker": "공방 견습공 (잿빛 공방)", "afterText": "구호 수레를 타고 막 빠져나온 공방 견습공이에요! 부품 주문서는 아직 공방 안에 있어요… 베라 지휘관님이 들고 계세요!", "reason": "일관된 호칭('구호 수레')으로 다듬었습니다.", "changed": true, "isNew": false}, "finalPush": {"id": "s3_normal_finalPush", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "막판 대사", "origSpeaker": "라울 (성소 수호기사)", "origText": "공방 주변에 남은 견습공이 없는지 확인하십시오! 더 다치지 않게 막겠습니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "공방 주변에 남은 견습공이 없는지 확인하십시오! 더 다치지 않게 막겠습니다.", "reason": "", "changed": false, "isNew": false}, "crisis": [{"id": "s3_normal_crisis_1", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "위기 컷신 (1/3)", "origSpeaker": "베라 (공방 앞 · 포대 지휘)", "origText": "모두 뒤로 물러나! 교단 병사들은 내가 막겠다!", "afterSpeaker": "베라 (공방 앞 · 포대 지휘)", "afterText": "모두 뒤로 물러나! 교단 병사들은 내가 막겠다!", "reason": "", "changed": false, "isNew": false}, {"id": "s3_normal_crisis_2", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "위기 컷신 (2/3)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "베라 지휘관님! 우리도 사람들을 지키러 왔어요. 더 다치기 전에 포격을 멈춰 주세요!", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "베라 지휘관님! 우리도 사람들을 지키러 왔어요. 더 다치기 전에 포격을 멈춰 주세요!", "reason": "", "changed": false, "isNew": false}, {"id": "s3_normal_crisis_3", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "위기 컷신 (3/3)", "origSpeaker": "베라 (증기 제국 포병 지휘관)", "origText": "당신들이 물러나면 내 병사들도 멈출 거야. 우선 우리 아이들부터 대피시켜!", "afterSpeaker": "베라 (증기 제국 포병 지휘관)", "afterText": "당신들이 물러나면 내 병사들도 멈출 거야. 우선 우리 아이들부터 대피시켜!", "reason": "", "changed": false, "isNew": false}]}, "victory": [{"id": "s3_normal_victory_1", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "승리 컷신 (1/7)", "origSpeaker": "베라 (증기 제국 포병 지휘관)", "origText": "포격을 멈춰! …견습공들은 다 나왔나? 좋아. 이리스, 이제 무슨 부품을 찾는지 보여 줘.", "afterSpeaker": "베라 (증기 제국 포병 지휘관)", "afterText": "포격을 멈춰! …견습공들은 다 나왔나? 좋아. 이리스, 이제 무슨 부품을 찾는지 보여 줘.", "reason": "", "changed": false, "isNew": false}, {"id": "s3_normal_victory_2", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "승리 컷신 (2/7)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "송전탑의 통신선에 꽂혀 있던 부품이에요. 여기 주문 번호가 적혀 있었어요.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "송전탑의 통신선에 꽂혀 있던 부품이에요. 여기 주문 번호가 적혀 있었어요.", "reason": "", "changed": false, "isNew": false}, {"id": "s3_normal_victory_3", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "승리 컷신 (3/7)", "origSpeaker": "베라 (증기 제국 포병 지휘관)", "origText": "우리 공방에서 만든 연결 부품이군. 교단 연구소가 장비를 시험할 때 쓰겠다고 주문했어. 통신선에 꽂으면 바깥에서 신호를 보낼 수 있지.", "afterSpeaker": "베라 (증기 제국 포병 지휘관)", "afterText": "이건 우리 공방 3선 특수 선반에서 깎은 부품이야! 「황동 철교 합동 점검」에 쓰겠다고 교단 연구소가 주문했었지. 국경에서 주워 왔다는 그 조각들도 똑같은 세 줄 홈이군…", "reason": "국경 단서('세 줄 홈')를 공방 3선 특수 선반 자국으로 회수하면서, '1장에서' 같은 메타 표현도 자연스럽게 고쳤습니다.", "changed": true, "isNew": false}, {"id": "s3_normal_victory_4", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "승리 컷신 (4/7)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "연구소라면 제가 일하던 곳이에요. 그런데 주문서에 책임자의 이름이 적힌 부분이 찢겨 있어요.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "연구소라면 제가 일하던 곳이에요. 그런데 주문서에 책임자의 이름이 적힌 부분이 찢겨 있어요.", "reason": "", "changed": false, "isNew": false}, {"id": "s3_normal_victory_5", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "승리 컷신 (5/7)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "수석 사제님은 그곳에서 빛의 힘으로 신처럼 강력한 존재를 만들려 하셨어요. 하지만 통신 부품까지 주문한 줄은 저도 몰랐습니다.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "수석 사제님은 그곳에서 빛의 힘으로 ‘인공 신’을 현현시키는 비밀 사업을 추진 중이셨어요. 하지만 공방 부품까지 몰래 끼워 주문하신 줄은 몰랐습니다.", "reason": "이슈 #27 반영: '신처럼 강력한 존재' → 공식 설정 명칭('인공 신 현현')으로 통일했습니다.", "changed": true, "isNew": false}, {"id": "s3_normal_victory_6", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "승리 컷신 (6/7)", "origSpeaker": "베라 (증기 제국 포병 지휘관)", "origText": "내가 제대로 확인하지 않고 만들었어. 이것도 내 책임이지. 납품 기록을 보관하는 철교의 경비기 9호에게 원본을 확인하자.", "afterSpeaker": "베라 (증기 제국 포병 지휘관)", "afterText": "내가 제대로 확인 안 한 책임이야. 나는 여기 잿빛 공방 통신실에 남아 본토 포대부터 사격 대기 시키고 무전을 열어 둘게. 너희가 서쪽 검문소의 9호에게서 원본을 찾아 이쪽으로 송신해 줘!", "reason": "3장 말미에 4·5장에서 사라지거나 동쪽 철문으로 이동하던 모순을 없애고, 베라가 공방 통신실을 지키며 본토 포대 통제·교차 검증을 맡도록 통일했습니다.", "changed": true, "isNew": false}, {"id": "s3_normal_victory_7", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "승리 컷신 (7/7)", "origSpeaker": "라울 (성소 수호기사)", "origText": "큰길은 여전히 막혀 있습니다. 다래 어머니가 말해 준 옛 수레길로 돌아가야겠습니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "알겠습니다. 직통 철로는 아침 포격 잔해와 비상 봉쇄로 막혔으니, 아까 다래 어머니가 일러 준 포자 협곡 옛길로 돌아 서쪽 검문소에 접근하겠습니다.", "reason": "공방과 검문소 사이가 '두 군대 대치'가 아니라 '아침 포격 잔해와 9호의 비상 봉쇄'로 막혔다는 사실에 맞춰 대사를 정리했습니다.", "changed": true, "isNew": false}], "letters": {"normal": {"id": "s3_letter_normal", "stage": "제3전장 · 잿빛 공방", "perspective": "일반 · 이리스", "timing": "전선 우편(편지)", "origSpeaker": "이리스 기록", "origText": "베라는 공방의 포격이 멈춘 뒤 이리스와 주문서를 살펴봤다.\n교단 연구소가 통신 부품을 주문한 기록이 남아 있었지만 책임자의 이름은 찢겨 있었다. 원본을 확인하기 위해 철교로 향했다.", "afterSpeaker": "이리스 기록", "afterText": "베라는 공방의 포격이 멈춘 뒤 세 줄 홈 부품의 출처가 교단 연구소(합동 점검 위장 주문)임을 확인했다. 베라는 잿빛 공방 통신실에 남아 본토 포대를 통제하며 수신을 기다리고, 일행은 포자 협곡 옛길을 따라 서쪽 검문소로 출발했다.", "reason": "", "changed": true, "isNew": false}, "hard": {"id": "s3_letter_hard", "stage": "제3전장 · 잿빛 공방", "perspective": "어려움 · 베라", "timing": "전선 우편(편지)", "origSpeaker": "베라 기록", "origText": "제가 만든 부품이 거짓 경보에 쓰였다니…. 제가 잘못한 걸까요?\n그 주문을 확인하고 만들라고 한 건 나야. 네 탓으로 돌리지 마. 내가 직접 주문서와 내 이름을 밝히겠다.", "afterSpeaker": "베라 기록", "afterText": "제가 만든 부품이 거짓 경보에 쓰였다니…. 제가 잘못한 걸까요?\n그 주문을 확인하고 만들라고 한 건 나야. 네 탓으로 돌리지 마. 내가 직접 주문서와 내 이름을 밝히겠다.", "reason": "", "changed": false, "isNew": false}, "nightmare": {"id": "s3_letter_nightmare", "stage": "제3전장 · 잿빛 공방", "perspective": "악몽 · 브루노 9호", "timing": "전선 우편(편지)", "origSpeaker": "브루노 9호 기록", "origText": "전쟁 전, 다래 엄마는 공방에서 도착한 통신 부품의 납품 서류를 9호의 보관함에 맡겼다. 이 원본이 나중에 사건을 밝히는 단서가 되었다.", "afterSpeaker": "브루노 9호 기록", "afterText": "전쟁 전, 다래 엄마는 공방에서 도착한 통신 부품의 납품 서류를 9호의 보관함에 맡겼다. 이 원본이 나중에 사건을 밝히는 단서가 되었다.", "reason": "", "changed": false, "isNew": false}, "cart06": {"id": "s3_cart06", "stage": "제3전장 · 잿빛 공방", "perspective": "공통", "timing": "06번 수레 증언", "origSpeaker": "공방 견습공", "origText": "대피한 견습공은 부품 주문서가 공방 안에 남아 있다고 알려 주었다.", "afterSpeaker": "공방 견습공", "afterText": "대피한 견습공은 부품 주문서가 공방 안에 남아 있다고 알려 주었다.", "reason": "", "changed": false, "isNew": false}}, "hardCutscene": [{"id": "s3_hard_victory_1", "stage": "제3전장 · 잿빛 공방", "perspective": "어려움 · 베라", "timing": "승리 컷신 (1/2)", "origSpeaker": "공방 견습공 (잿빛 공방)", "origText": "제가 만든 부품이 거짓 경보에 쓰였다니…. 제가 잘못한 걸까요?", "afterSpeaker": "공방 견습공 (잿빛 공방)", "afterText": "제가 만든 부품이 거짓 경보에 쓰였다니…. 제가 잘못한 걸까요?", "reason": "", "changed": false, "isNew": false}, {"id": "s3_hard_victory_2", "stage": "제3전장 · 잿빛 공방", "perspective": "어려움 · 베라", "timing": "승리 컷신 (2/2)", "origSpeaker": "베라 (증기 제국 포병 지휘관)", "origText": "그 주문을 확인하고 만들라고 한 건 나야. 네 탓으로 돌리지 마. 내가 직접 주문서와 내 이름을 밝히겠다.", "afterSpeaker": "베라 (증기 제국 포병 지휘관)", "afterText": "그 주문을 확인하고 만들라고 한 건 나야. 네 탓으로 돌리지 마. 내가 직접 주문서와 내 이름을 밝히겠다.", "reason": "", "changed": false, "isNew": false}], "nightmareCutscene": [{"id": "s3_nightmare_victory_1", "stage": "제3전장 · 잿빛 공방", "perspective": "악몽 · 브루노 9호", "timing": "승리 컷신 (1/2)", "origSpeaker": "다래 엄마 (철교 정비사 · 전쟁 전)", "origText": "9호, 오늘 잿빛 공방에서 새 통신 부품이 도착했어. 납품 서류는 네 보관함에 넣어 둘게.", "afterSpeaker": "다래 엄마 (철교 정비사 · 전쟁 전)", "afterText": "9호, 오늘 잿빛 공방에서 새 통신 부품이 도착했어. 납품 서류는 네 보관함에 넣어 둘게.", "reason": "", "changed": false, "isNew": false}, {"id": "s3_nightmare_victory_2", "stage": "제3전장 · 잿빛 공방", "perspective": "악몽 · 브루노 9호", "timing": "승리 컷신 (2/2)", "origSpeaker": "브루노 9호 (철교 경비기 · 전쟁 전)", "origText": "알겠습니다. 나중에 누가 주문했는지 확인할 수 있도록 서류 원본을 보관하겠습니다.", "afterSpeaker": "브루노 9호 (철교 경비기 · 전쟁 전)", "afterText": "알겠습니다. 나중에 누가 주문했는지 확인할 수 있도록 서류 원본을 보관하겠습니다.", "reason": "", "changed": false, "isNew": false}]}, {"num": 4, "code": "Stage04", "title": "제4전장 · 포자 협곡", "subtitle": "협곡의 수레길", "bg": "../../Assets/Resources/BattleMenus/Frontline/Stage04.png", "clueTitle": "단서 ④ · 06번 수레의 지워진 배차표", "clueOrig": "06번 수레의 최근 기록에서 마을 사람들의 자리가 교단 연구 장비로 바뀌어 있었다.", "clueAfter": "제국 지도 누락 공사와 아침 포격 진동으로 무너진 보금자리를 살피고, 06번 수레 배차표에서 피란민 대신 교단 연구 장비 반출 지시를 발견했다.", "allies": ["warrior", "archer", "priest", "enforcer"], "enemies": ["larva", "creeper", "spitter"], "boss": null, "positions": {"iris": "④ 포자 협곡 옛 수레길 (우회 돌파)", "vera": "③ 잿빛 공방 통신실 (본토 포대 통제)", "mom": "⑤ 서쪽 검문소 2층 관제실", "bruno": "⑤ 서쪽 검문소 1층 철문 (검문 중)"}, "brief": {"id": "s4_brief", "stage": "제4전장 · 포자 협곡", "perspective": "공통", "timing": "작전 브리핑", "origSpeaker": "사령부 안내", "origText": "[목표] 협곡의 공격을 막고 주민들이 탈출할 시간을 번다.\n[상황] 철교로 가는 큰길이 막혔다. 일행은 다래 아빠가 다니던 옛 수레길을 따라 포자 협곡으로 향한다.\n[확보 단서] 06번 수레의 최근 기록에서 마을 사람들의 자리가 교단 연구 장비로 바뀌었다. 지시한 사람과 이유는 철교의 원본을 확인해야 한다.", "afterSpeaker": "사령부 안내", "afterText": "[목표] 협곡의 공격을 막고 주민들이 탈출할 시간을 번다.\n[상황] 철교로 가는 큰길이 막혔다. 일행은 다래 아빠가 다니던 옛 수레길을 따라 포자 협곡으로 향한다.\n[확보 단서] 06번 수레의 최근 기록에서 마을 사람들의 자리가 교단 연구 장비로 바뀌었다. 지시한 사람과 이유는 철교의 원본을 확인해야 한다.", "reason": "", "changed": false, "isNew": false}, "intro": [{"id": "s4_normal_intro_1", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "도입 컷신 (1/10)", "origSpeaker": "라울 (성소 수호기사)", "origText": "철교로 가는 큰길이 막혔습니다. 다래야, 아버지가 몰던 수레가 이 협곡을 지나갔다고 했지?", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "철교로 가는 큰길이 막혔습니다. 다래야, 아버지가 몰던 수레가 이 협곡을 지나갔다고 했지?", "reason": "", "changed": false, "isNew": false}, {"id": "s4_normal_intro_2", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "도입 컷신 (2/10)", "origSpeaker": "다래 (철교 정비사의 딸)", "origText": "네. 아빠는 뒤따라오는 사람들이 길을 잃지 않게 나무마다 흰 천을 묶어 뒀어요. 저 앞 나무에도 있어요!", "afterSpeaker": "다래 (철교 정비사의 딸)", "afterText": "네… 아빠가 예전에 장날 물건 실어 나르실 때마다 안개 낀 날 길 잃지 말라고 나무마다 흰 천을 묶어 두셨어요. 저 앞 나무에도 그대로 있어요!", "reason": "추후 확장 가능성을 위해 아빠의 생사/행방을 단정 짓지 않고 자연스럽게 열어 두었습니다.", "changed": true, "isNew": false}, {"id": "s4_normal_intro_3", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "도입 컷신 (3/10)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "잠깐, 협곡에 사는 생명체들이 우리 쪽으로 몰려와요. 뒤따라오는 마을 사람들을 먼저 지켜야 해요.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "잠깐, 협곡에 사는 생명체들이 우리 쪽으로 몰려와요. 뒤따라오는 마을 사람들을 먼저 지켜야 해요.", "reason": "", "changed": false, "isNew": false, "sfx": "story.spore_rustle", "sfxNote": "끼이이— 포자 생명체 접근 울림"}, {"id": "s4_normal_intro_4", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "도입 컷신 (4/10)", "origSpeaker": "라울 (성소 수호기사)", "origText": "앞쪽 보금자리가 무너져 있군요. 놈들이 놀라 길을 막는 것 같습니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "앞쪽 배양관과 보금자리가 아침 포격 진동과 제국 측 도로 공사로 무너져 있군요. 놈들이 놀라 새끼들을 지키려는 것 같습니다.", "reason": "본편 / 어려움 엔딩 / 도감으로 3갈래 갈라지던 협곡 붕괴 원인을 하나로 통일했습니다.", "changed": true, "isNew": false, "sfx": "story.cannon_distant", "sfxNote": "우르르 쿵— 포격 잔향 울림"}, {"id": "s4_normal_intro_5", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "도입 컷신 (5/10)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "마을 사람들이 지나갈 때까지 공격을 막아 주세요. 이 싸움이 끝나면 다친 생명체들도 살펴야겠어요.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "마을 사람들이 지나갈 때까지 공격을 막아 주세요. 이 싸움이 끝나면 다친 생명체들도 살펴야겠어요.", "reason": "", "changed": false, "isNew": false}, {"id": "s4_normal_intro_6", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "도입 컷신 (6/10)", "origSpeaker": "교단 수석 사제 (교단 본부 · 통신기)", "origText": "이리스, 06번 수레를 본부로 보내라. 그 수레에 우리 연구 장비를 실어 철교로 옮겨야 한다.", "afterSpeaker": "교단 수석 사제 (교단 본부 · 통신기)", "afterText": "이리스, 현장 구호는 멈추고 06호 구호 수레를 즉시 본부 창고로 돌려보내라. 전시 징발령이다. 그 수레에 우리 연구 장비를 실어야 한다.", "reason": "냉정한 군수 징발 서류를 읽는 수석 사제 대사에만 관료적 코드명('06호 구호 수레')을 남겨 일반 대사와 대비를 주었습니다.", "changed": true, "isNew": false, "sfx": "story.radio_static", "sfxNote": "지직— 수석 사제 전시 징발령 무전"}, {"id": "s4_normal_intro_7", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "도입 컷신 (7/10)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "협곡에서 다친 사람들이 수레를 기다리고 있습니다. 그분들을 먼저 안전한 곳으로 데려가야 합니다.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "협곡에서 다친 사람들이 수레를 기다리고 있습니다. 그분들을 먼저 안전한 곳으로 데려가야 합니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s4_normal_intro_8", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "도입 컷신 (8/10)", "origSpeaker": "교단 수석 사제 (교단 본부 · 통신기)", "origText": "내 말을 어기면 본부 창고에서 네 부대에 보내는 추가 장비를 끊겠다. 현장에 남은 것만으로 싸워야 할 거다.", "afterSpeaker": "교단 수석 사제 (교단 본부 · 통신기)", "afterText": "내 말을 어기면 본부 창고에서 네 부대에 보내는 추가 장비를 끊겠다. 현장에 남은 것만으로 싸워야 할 거다.", "reason": "", "changed": false, "isNew": false}, {"id": "s4_normal_intro_9", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "도입 컷신 (9/10)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "남은 장비로 버텨 보겠습니다. 하지만 저분들을 이 위험한 곳에 두고 갈 수는 없습니다.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "남은 장비로 버텨 보겠습니다. 하지만 저분들을 이 위험한 곳에 두고 갈 수는 없습니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s4_normal_intro_10", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "도입 컷신 (10/10)", "origSpeaker": "라울 (성소 수호기사)", "origText": "저도 함께하겠습니다. 수레가 오면 제가 호위하겠습니다. 조율관님은 성소와 마을 사람들을 지켜 주세요.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "저도 함께하겠습니다. 수레가 오면 제가 호위하겠습니다. 조율관님은 성소와 마을 사람들을 지켜 주세요.", "reason": "", "changed": false, "isNew": false}], "battle": {"opening": {"id": "s4_normal_opening", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "개전 대사", "origSpeaker": "라울 (성소 수호기사)", "origText": "수레가 지나갈 자리를 지켜 주세요! 협곡의 생명체들이 가까이 옵니다!", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "수레가 지나갈 자리를 지켜 주세요! 협곡의 생명체들이 가까이 옵니다!", "reason": "", "changed": false, "isNew": false}, "mid": {"id": "s4_normal_mid", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "중반 대사", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "굴 근처에 새끼들이 있어요. 마을 사람들이 지나가려면 저곳을 지나는 수밖에 없네요. 어서 싸움을 끝내야겠어요.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "굴 근처에 새끼들이 있어요. 마을 사람들이 지나가려면 저곳을 지나는 수밖에 없네요. 어서 싸움을 끝내야겠어요.", "reason": "", "changed": false, "isNew": false}, "lowHp": {"id": "s4_normal_lowHp", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "성소 위기(45%↓)", "origSpeaker": "라울 (성소 수호기사)", "origText": "성소 방어막이 약해졌습니다! 수레 뒤쪽도 지켜 주세요!", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "성소 방어막이 약해졌습니다! 수레 뒤쪽도 지켜 주세요!", "reason": "", "changed": false, "isNew": false}, "rescue": {"id": "s4_normal_rescue", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "06번 수레", "origSpeaker": "다래 (철교 정비사의 딸)", "origText": "수레가 돌아왔어요! 아빠가 예전에 쓰던 마을 수송 기록도 실려 있어요.", "afterSpeaker": "다래 (철교 정비사의 딸)", "afterText": "수레가 협곡을 빠져나왔어요! 예전에 아빠가 쓰던 마을 수송 기록이랑 최근 배차표도 같이 실려 있어요!", "reason": "다래 시점의 구어체로 다듬었습니다.", "changed": true, "isNew": false, "sfx": "story.cart_creak", "sfxNote": "덜컹덜컹 협곡 탈출 수레"}, "finalPush": {"id": "s4_normal_finalPush", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "막판 대사", "origSpeaker": "라울 (성소 수호기사)", "origText": "수레가 협곡을 빠져나갈 때까지 조금만 더 버텨 주십시오!", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "수레가 협곡을 빠져나갈 때까지 조금만 더 버텨 주십시오!", "reason": "", "changed": false, "isNew": false}, "crisis": [{"id": "s4_normal_crisis_1", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "위기 컷신 (1/2)", "origSpeaker": "라울 (성소 수호기사)", "origText": "조율관님, 수레가 무사히 빠져나갈 수 있도록 길을 지켜야 합니다. 남은 장비를 최대한 아껴 쓰겠습니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "조율관님, 수레가 무사히 빠져나갈 수 있도록 길을 지켜야 합니다. 남은 장비를 최대한 아껴 쓰겠습니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s4_normal_crisis_2", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "위기 컷신 (2/2)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "고마워요, 라울 기사님. 이곳의 생명체들도 겁에 질린 것 같아요. 싸움이 멈추면 보금자리를 고칠 방법을 찾아봐요.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "고마워요, 라울 기사님. 이곳의 생명체들도 겁에 질린 것 같아요. 싸움이 멈추면 보금자리를 고칠 방법을 찾아봐요.", "reason": "", "changed": false, "isNew": false}]}, "victory": [{"id": "s4_normal_victory_1", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "승리 컷신 (1/6)", "origSpeaker": "라울 (성소 수호기사)", "origText": "공격이 멎었습니다. 협곡의 생명체들도 다쳤군요. 수리반에 무너진 보금자리를 살펴봐 달라고 부탁했습니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "공격이 멎었습니다. 협곡의 생명체들도 다쳤군요. 수리반에 무너진 보금자리를 살펴봐 달라고 부탁했습니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s4_normal_victory_2", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "승리 컷신 (2/6)", "origSpeaker": "라울 (성소 수호기사)", "origText": "옛 수레 대기소에서 수송 기록을 찾았습니다. 여기에 두 장이 남아 있군요.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "옛 수레 대기소에서 수송 기록을 찾았습니다. 여기에 두 장이 남아 있군요.", "reason": "", "changed": false, "isNew": false}, {"id": "s4_normal_victory_3", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "승리 컷신 (3/6)", "origSpeaker": "다래 (철교 정비사의 딸)", "origText": "이건 아빠 글씨예요. 예전에는 우리 마을 사람들을 태우러 왔다고 적혀 있어요.", "afterSpeaker": "다래 (철교 정비사의 딸)", "afterText": "이건 아빠 글씨예요. 예전에는 우리 마을 사람들을 태우러 왔다고 적혀 있어요.", "reason": "", "changed": false, "isNew": false}, {"id": "s4_normal_victory_4", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "승리 컷신 (4/6)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "그런데 최근 기록에는 사람들 대신 교단 연구 장비를 싣도록 바뀌었네요. 수석 사제님은 왜 그 장비를 그토록 서둘러 보내려는 걸까요?", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "그런데 최근 전표에는 ‘06호 수레 — 피란민 탑승’이 지워지고 교단 연구 장비가 배정돼 있어요. 수석 사제님은 왜 그 장비를 그토록 서둘러 빼돌리려는 걸까요?", "reason": "공식 배차 전표 텍스트에서만 '06호 수레'를 짚어, 다래의 말과 자연스럽게 구분했습니다.", "changed": true, "isNew": false}, {"id": "s4_normal_victory_5", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "승리 컷신 (5/6)", "origSpeaker": "라울 (성소 수호기사)", "origText": "누가, 언제 이 지시를 내렸는지 철교의 원본 기록을 확인합시다. 다래 어머니도 거기서 기다리고 계실 겁니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "누가, 언제 이 지시를 내렸는지 철교의 원본 기록을 확인합시다. 다래 어머니도 거기서 기다리고 계실 겁니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s4_normal_victory_6", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "승리 컷신 (6/6)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "좋아요. 보급은 끊겼지만 아직 함께할 사람들이 있어요. 철교까지 가 봅시다.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "좋아요. 보급은 끊겼지만 아직 함께할 사람들이 있어요. 철교까지 가 봅시다.", "reason": "", "changed": false, "isNew": false}], "letters": {"normal": {"id": "s4_letter_normal", "stage": "제4전장 · 포자 협곡", "perspective": "일반 · 이리스", "timing": "전선 우편(편지)", "origSpeaker": "이리스 기록", "origText": "포자 협곡의 생명체들이 일행을 공격했다. 전투가 끝난 뒤 일행은 다친 생명체와 무너진 보금자리도 살폈다.\n옛 기록과 새 기록을 비교하자 사람들을 태우던 06번 수레에 교단 연구 장비가 배정된 사실이 드러났다.", "afterSpeaker": "이리스 기록", "afterText": "포자 협곡의 생명체들이 일행을 공격했다. 전투가 끝난 뒤 일행은 다친 생명체와 무너진 보금자리도 살폈다. 수레 배차 전표(06호)를 대조하자 피란민 자리가 지워지고 교단 연구 장비가 배정된 사실이 드러났다.", "reason": "", "changed": true, "isNew": false}, "hard": {"id": "s4_letter_hard", "stage": "제4전장 · 포자 협곡", "perspective": "어려움 · 베라", "timing": "전선 우편(편지)", "origSpeaker": "베라 기록", "origText": "협곡 마을이 우리 지도에는 빠져 있었어요. 굴도요. 이러면 길을 내다가 누군가의 집을 무너뜨릴 수 있겠어요.\n맞아. 다음에는 선부터 긋지 말고 거기 사는 사람들한테 먼저 물어보자. 망가진 길과 보금자리도 함께 고쳐야 해.", "afterSpeaker": "베라 기록", "afterText": "협곡 마을이 우리 지도에는 빠져 있었어요. 굴도요. 이러면 길을 내다가 누군가의 집을 무너뜨릴 수 있겠어요.\n맞아. 다음에는 선부터 긋지 말고 거기 사는 사람들한테 먼저 물어보자. 망가진 길과 보금자리도 함께 고쳐야 해.", "reason": "", "changed": false, "isNew": false}, "nightmare": {"id": "s4_letter_nightmare", "stage": "제4전장 · 포자 협곡", "perspective": "악몽 · 브루노 9호", "timing": "전선 우편(편지)", "origSpeaker": "브루노 9호 기록", "origText": "전쟁 뒤 다래 엄마와 수리를 마친 브루노는 협곡에서 다친 작은 생명체를 보호소로 옮겼다. 둘은 회복하면 다시 보러 오기로 했다.", "afterSpeaker": "브루노 9호 기록", "afterText": "전쟁 전, 다래 엄마와 브루노 9호는 협곡 순찰길에서 다친 어린 포자 유충을 보호소로 옮겼다. 9호는 이때 ‘작은 생명도 돕는 것’을 예외 1건으로 학습했다.", "reason": "", "changed": true, "isNew": false}, "cart06": {"id": "s4_cart06", "stage": "제4전장 · 포자 협곡", "perspective": "공통", "timing": "06번 수레 증언", "origSpeaker": "옛 수레 기록", "origText": "수레에 다래의 아빠가 작성한 옛 마을 수송 기록이 남아 있었다.", "afterSpeaker": "옛 수레 기록", "afterText": "수레에 다래의 아빠가 작성한 옛 마을 수송 기록이 남아 있었다.", "reason": "", "changed": false, "isNew": false}}, "hardCutscene": [{"id": "s4_hard_victory_1", "stage": "제4전장 · 포자 협곡", "perspective": "어려움 · 베라", "timing": "승리 컷신 (1/2)", "origSpeaker": "공방 견습공 (잿빛 공방)", "origText": "협곡 마을이 우리 지도에는 빠져 있었어요. 굴도요. 이러면 길을 내다가 누군가의 집을 무너뜨릴 수 있겠어요.", "afterSpeaker": "공방 견습공 (잿빛 공방)", "afterText": "협곡 마을이 우리 지도에는 빠져 있었어요. 굴도요. 이러면 길을 내다가 누군가의 집을 무너뜨릴 수 있겠어요.", "reason": "", "changed": false, "isNew": false}, {"id": "s4_hard_victory_2", "stage": "제4전장 · 포자 협곡", "perspective": "어려움 · 베라", "timing": "승리 컷신 (2/2)", "origSpeaker": "베라 (증기 제국 포병 지휘관)", "origText": "맞아. 다음에는 선부터 긋지 말고 거기 사는 사람들한테 먼저 물어보자. 망가진 길과 보금자리도 함께 고쳐야 해.", "afterSpeaker": "베라 (증기 제국 포병 지휘관)", "afterText": "맞아. 다음에는 선부터 긋지 말고 거기 사는 사람들한테 먼저 물어보자. 망가진 길과 보금자리도 함께 고쳐야 해.", "reason": "", "changed": false, "isNew": false}], "nightmareCutscene": [{"id": "s4_nightmare_victory_1", "stage": "제4전장 · 포자 협곡", "perspective": "악몽 · 브루노 9호", "timing": "승리 컷신 (1/3)", "origSpeaker": "다래 엄마 (철교 정비사 · 전쟁 뒤)", "origText": "9호, 협곡 싸움 뒤에 다친 작은 생명체를 찾았어. 구호 수레로 철교 옆 보호소까지 데려가자.", "afterSpeaker": "다래 엄마 (철교 정비사 · 전쟁 전)", "afterText": "9호, 협곡 옆 순찰길에서 길을 잃고 다친 작은 포자 유충을 찾았어. 철교 옆 보호소까지 구호 상자로 조심히 옮겨 주자.", "reason": "기존 4장 악몽은 '전쟁 뒤' 결말 스포일러가 나오는 시간선 오류였습니다. 전쟁 전 과거 기억으로 고쳤습니다.", "changed": true, "isNew": false, "sfx": "story.spore_rustle", "sfxNote": "어린 포자 유충의 작은 울음"}, {"id": "s4_nightmare_victory_2", "stage": "제4전장 · 포자 협곡", "perspective": "악몽 · 브루노 9호", "timing": "승리 컷신 (2/3)", "origSpeaker": "브루노 9호 (철교 경비기 · 전쟁 뒤)", "origText": "상자를 준비하겠습니다. 다치지 않도록 천천히 옮기겠습니다.", "afterSpeaker": "브루노 9호 (철교 경비기 · 전쟁 전)", "afterText": "제국 철도청 매뉴얼에 없는 개체입니다만… 손상 상태가 확인되었습니다. 예외 1건으로 등록해 다치지 않게 옮기겠습니다.", "reason": "도감의 '예외 1건' 설정과 악몽 엔딩('그때 다쳤던 작은 생명체군요')의 원형 기억으로 맞췄습니다.", "changed": true, "isNew": false}, {"id": "s4_nightmare_victory_3", "stage": "제4전장 · 포자 협곡", "perspective": "악몽 · 브루노 9호", "timing": "승리 컷신 (3/3)", "origSpeaker": "다래 엄마 (철교 정비사 · 전쟁 뒤)", "origText": "고마워. 사람도 저 생명체도 다치면 누군가의 도움이 필요하잖아. 나중에 함께 잘 회복했는지 보러 가자.", "afterSpeaker": "다래 엄마 (철교 정비사 · 전쟁 전)", "afterText": "고마워. 사람도 저 작은 생명체도 다치면 누군가의 도움이 필요하잖아. 그게 우리가 지킬 철교의 첫 번째 규칙이야.", "reason": "전쟁 전 학습 기억으로 정돈했습니다.", "changed": true, "isNew": false}]}, {"num": 5, "code": "Stage05", "title": "제5전장 · 황동 철교", "subtitle": "닫힌 다리의 진실", "bg": "../../Assets/Resources/BattleMenus/Frontline/Stage05.png", "clueTitle": "단서 ⑤ · 합동 검문 저장소의 수석 사제 원본 서명", "clueOrig": "철교 원본에는 수석 사제가 거짓 공격 경보와 구호 수레 화물 변경을 승인한 기록이 남아 있었다.", "clueAfter": "브루노 9호 보조 저장소에서 수석 사제의 비상 봉쇄·가짜 경보·수레 반출 서명 원본을 확보! 이리스(서쪽 검문소)의 송신과 베라(공방 통신실)의 본토 무전 하달로 즉시 철문이 열린다.", "allies": ["warrior", "archer", "priest", "enforcer"], "enemies": ["shield", "rifle", "cannon", "creeper"], "boss": "bruno", "positions": {"iris": "⑤ 서쪽 검문소 1층 도착", "vera": "③ 잿빛 공방 통신실 (원본 수신 · 포격 중지)", "mom": "⑤ 서쪽 검문소 2층 관제실 (잠금 해제!)", "bruno": "⑤ 서쪽 검문소 1층 (제1원칙 복구!)"}, "brief": {"id": "s5_brief", "stage": "제5전장 · 황동 철교", "perspective": "공통", "timing": "작전 브리핑", "origSpeaker": "사령부 안내", "origText": "[목표] 브루노 9호의 공격을 멈추고 철교의 기록을 확인한다.\n[상황] 다래 엄마가 철교 안에 갇혀 있다. 경비기 브루노 9호는 누구도 통과시키지 말라는 명령에 따라 일행을 공격한다.\n[확보 단서] 철교의 원본에는 수석 사제가 거짓 공격 경보와 구호 수레의 화물 변경을 승인한 기록이 남아 있었다.", "afterSpeaker": "사령부 안내", "afterText": "[목표] 서쪽 검문소 1층의 브루노 9호를 멈추고 합동 검문 원본을 잿빛 공방 통신실의 베라에게 송신한다. [상황] 다래 엄마가 검문소 2층 신호 관제실 안에 갇혀 있고, 9호는 덧씌워진 봉쇄 명령대로 아래층 철문을 막고 있다. [확보 단서] 수석 사제가 합동 점검 증인 차단과 연구 코어 밀반출을 위해 거짓 경보·봉쇄·수레 징발을 승인한 원본 서명이 양측에 공개됐다.", "reason": "", "changed": true, "isNew": false}, "intro": [{"id": "s5_normal_intro_1", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "도입 컷신 (1/8)", "origSpeaker": "다래 (철교 정비사의 딸)", "origText": "엄마가 다리 건너편 관제실에 갇혀 계시죠? 송전탑에서 연락한 뒤로 또 못 들었어요.", "afterSpeaker": "다래 (철교 정비사의 딸)", "afterText": "엄마가 저 서쪽 검문소 2층 관제실에 갇혀 계신 거죠? 송전탑에서 통화한 뒤로 또 소식이 없어요…", "reason": "2장에서 확인한 위치(서쪽 검문소 2층 관제실)와 시각적으로 일치하도록 다듬었습니다.", "changed": true, "isNew": false}, {"id": "s5_normal_intro_2", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "도입 컷신 (2/8)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "맞아. 다리 신호등을 조작하는 방이지. 그곳에 가려면 입구를 막은 경비기를 멈춰야 해.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "맞아. 다리 신호등을 조작하는 방이지. 그곳에 가려면 입구를 막은 경비기를 멈춰야 해.", "reason": "", "changed": false, "isNew": false}, {"id": "s5_normal_intro_3", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "도입 컷신 (3/8)", "origSpeaker": "라울 (성소 수호기사)", "origText": "저 경비기가 브루노 9호입니다. 원래는 수레와 사람들의 통행을 지키도록 만들어졌다고 들었습니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "저 경비기가 브루노 9호입니다. 원래는 수레와 사람들의 통행을 지키도록 만들어졌다고 들었습니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s5_normal_intro_4", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "도입 컷신 (4/8)", "origSpeaker": "브루노 9호 (철교 경비기 · 자동 경고)", "origText": "철교 출입 금지. 다가오는 모든 병력을 공격하라는 명령을 받았습니다. 즉시 물러나십시오.", "afterSpeaker": "브루노 9호 (철교 경비기 · 자동 경고)", "afterText": "철교 출입 금지. 다가오는 모든 병력을 공격하라는 명령을 받았습니다. 즉시 물러나십시오.", "reason": "", "changed": false, "isNew": false, "sfx": "story.robot_boot", "sfxNote": "위이잉— 철컥! 브루노 9호 경고"}, {"id": "s5_normal_intro_5", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "도입 컷신 (5/8)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "우리 뒤에는 마을 사람들이 있어요! 다리 너머에 갇힌 사람들도 있고요!", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "우리 뒤에는 마을 사람들이 있어요! 다리 너머에 갇힌 사람들도 있고요!", "reason": "", "changed": false, "isNew": false}, {"id": "s5_normal_intro_6", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "도입 컷신 (6/8)", "origSpeaker": "브루노 9호 (철교 경비기 · 자동 경고)", "origText": "명령 확인. 철교 출입 금지. 접근 시 공격합니다.", "afterSpeaker": "브루노 9호 (철교 경비기 · 자동 경고)", "afterText": "명령 확인. 철교 출입 금지. 접근 시 공격합니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s5_normal_intro_7", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "도입 컷신 (7/8)", "origSpeaker": "라울 (성소 수호기사)", "origText": "대답이 통하지 않습니다. 9호의 공격을 멈추고 철교의 기록을 확인해야겠습니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "대답이 통하지 않습니다. 9호의 공격을 멈추고 철교의 기록을 확인해야겠습니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s5_normal_intro_8", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "도입 컷신 (8/8)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "알겠어요. 다래야, 성소 뒤에서 기다려 줘. 우리가 길을 열게.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "알겠어요. 다래야, 성소 뒤에서 기다려 줘. 우리가 길을 열게.", "reason": "", "changed": false, "isNew": false}], "battle": {"opening": {"id": "s5_normal_opening", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "개전 대사", "origSpeaker": "라울 (성소 수호기사)", "origText": "9호가 길을 막고 있습니다! 수레가 가까이 가지 못하게 하고 부대를 앞으로 보내세요!", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "9호가 길을 막고 있습니다! 수레가 가까이 가지 못하게 하고 부대를 앞으로 보내세요!", "reason": "", "changed": false, "isNew": false}, "mid": {"id": "s5_normal_mid", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "중반 대사", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "9호는 계속 ‘출입 금지’라는 말만 반복해요. 왜 사람들을 적으로 인식하는 걸까요?", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "9호는 계속 ‘출입 금지’라는 말만 반복해요. 왜 사람들을 적으로 인식하는 걸까요?", "reason": "", "changed": false, "isNew": false}, "lowHp": {"id": "s5_normal_lowHp", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "성소 위기(45%↓)", "origSpeaker": "라울 (성소 수호기사)", "origText": "공격이 거셉니다! 수레를 뒤로 물리고 성소부터 지킵시다!", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "공격이 거셉니다! 수레를 뒤로 물리고 성소부터 지킵시다!", "reason": "", "changed": false, "isNew": false}, "rescue": {"id": "s5_normal_rescue", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "06번 수레", "origSpeaker": "다래 (철교 정비사의 딸)", "origText": "수레는 안전하게 돌아왔어요. 엄마를 만나면 다른 마을 사람들도 여기로 데려올게요.", "afterSpeaker": "다래 (철교 정비사의 딸)", "afterText": "구호 수레는 뒤쪽 안전한 곳에 대뒀어요. 엄마만 나오시면 다리 너머 다른 분들도 같이 태워 갈 수 있어요!", "reason": "일관된 호칭('구호 수레')으로 정돈했습니다.", "changed": true, "isNew": false}, "finalPush": {"id": "s5_normal_finalPush", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "막판 대사", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "9호가 아직 공격 중이에요! 철교에 닿을 때까지 부대를 지켜 주세요.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "9호가 아직 공격 중이에요! 철교에 닿을 때까지 부대를 지켜 주세요.", "reason": "", "changed": false, "isNew": false}, "crisis": [{"id": "s5_normal_crisis_1", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "위기 컷신 (1/4)", "origSpeaker": "브루노 9호 (철교 앞 · 봉쇄 명령 실행)", "origText": "접근하는 병력을 확인했습니다. 철교를 지키기 위해 공격합니다.", "afterSpeaker": "브루노 9호 (철교 앞 · 봉쇄 명령 실행)", "afterText": "접근하는 병력을 확인했습니다. 철교를 지키기 위해 공격합니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s5_normal_crisis_2", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "위기 컷신 (2/4)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "9호, 멈춰요! 다래 엄마도 다리 안쪽에 갇혀 있어요!", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "9호, 멈춰요! 다래 엄마도 다리 안쪽에 갇혀 있어요!", "reason": "", "changed": false, "isNew": false}, {"id": "s5_normal_crisis_3", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "위기 컷신 (3/4)", "origSpeaker": "브루노 9호 (철교 앞 · 봉쇄 명령 실행)", "origText": "민간인 통행 기록 없음. 봉쇄 명령을 계속합니다.", "afterSpeaker": "브루노 9호 (철교 앞 · 봉쇄 명령 실행)", "afterText": "민간인 통행 기록 없음. 봉쇄 명령을 계속합니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s5_normal_crisis_4", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "위기 컷신 (4/4)", "origSpeaker": "라울 (성소 수호기사)", "origText": "누군가 9호에게 잘못된 정보를 넣은 것 같습니다. 우선 공격을 멈추게 해야 합니다!", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "누군가 9호에게 잘못된 정보를 넣은 것 같습니다. 우선 공격을 멈추게 해야 합니다!", "reason": "", "changed": false, "isNew": false}]}, "victory": [{"id": "s5_normal_victory_1", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "승리 컷신 (1/11)", "origSpeaker": "라울 (성소 수호기사)", "origText": "이제 공격이 멎었습니다. 정비반이 9호를 살피고 있습니다.", "afterSpeaker": "라울 (성소 수호기사)", "afterText": "이제 공격이 멎었습니다. 정비반이 9호를 살피고 있습니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s5_normal_victory_2", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "승리 컷신 (2/11)", "origSpeaker": "다래 엄마 (철교 너머 · 통신기)", "origText": "다래야, 엄마야! 9호가 봉쇄 명령을 받았을 때 관제실 안전문도 같이 잠겼어. 안에서 열려고 했지만 계속 잠겨 있었단다.", "afterSpeaker": "다래 엄마 (철교 너머 · 통신기)", "afterText": "다래야, 엄마야! 방금 2층 관제실 안전문 비상 잠금이 풀렸어! 창문 밖 검문소 앞에 네가 다 보여… 엄마 지금 바로 계단으로 내려갈게!", "reason": "2장과의 중복 대사와 어색한 '06번 수레' 언급을 모두 제거하고, 2층 관제실에서 곧바로 재회하는 환호로 바꿨습니다.", "changed": true, "isNew": false, "sfx": "story.door_unlock", "sfxNote": "철컥! 띠링— 2층 관제실 안전문 잠금 해제"}, {"id": "s5_normal_victory_3", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "승리 컷신 (3/11)", "origSpeaker": "다래 (철교 정비사의 딸)", "origText": "엄마! 조금만 기다려요. 우리도 이제 다리 앞에 왔어요!", "afterSpeaker": "다래 (철교 정비사의 딸)", "afterText": "엄마! 조금만 기다려요. 우리도 이제 다리 앞에 왔어요!", "reason": "", "changed": false, "isNew": false}, {"id": "s5_normal_victory_4", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "승리 컷신 (4/11)", "origSpeaker": "브루노 9호 (정비 후 · 철교 앞)", "origText": "기록을 확인했습니다. 원래 제 임무는 사람과 구호 수레를 보호하는 것이었습니다. 누군가 그 위에 ‘사람은 없다. 문을 닫고 접근자를 공격하라’는 명령을 덧씌웠습니다.", "afterSpeaker": "브루노 9호 (정비 후 · 철교 앞)", "afterText": "기록을 복구했습니다. 원래 임무는 ‘민간 통행과 구호 수레 최우선 보호’였습니다. 교단·제국 합동 검문 프로토콜 위에 최고 보안 등급으로 ‘비상 봉쇄’가 덧씌워졌으나, 모든 비상 코드의 발신자 서명은 보조 저장소에 자동 기록됩니다.", "reason": "교단 수석 사제가 경비기 9호에 명령을 덮어쓸 수 있었던 설정 근거('교단·제국 합동 검문 프로토콜')를 보강하고 호칭을 통일했습니다.", "changed": true, "isNew": false, "sfx": "story.robot_boot", "sfxNote": "위이잉— 9호 기록 복구 진단"}, {"id": "s5_normal_victory_5", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "승리 컷신 (5/11)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "그 명령과 송전탑의 경보, 수레에 연구 장비를 실으라는 지시를 누가 내렸는지 확인할 수 있나요?", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "그 명령과 송전탑의 경보, 수레에 연구 장비를 실으라는 지시를 누가 내렸는지 확인할 수 있나요?", "reason": "", "changed": false, "isNew": false}, {"id": "s5_normal_victory_6", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "승리 컷신 (6/11)", "origSpeaker": "브루노 9호 (철교 경비기)", "origText": "네. 철교에 보관된 원본을 찾았습니다. 세 지시 모두 교단 수석 사제의 승인으로 내려졌습니다.", "afterSpeaker": "브루노 9호 (철교 경비기)", "afterText": "네. 철교에 보관된 원본을 찾았습니다. 세 지시 모두 교단 수석 사제의 승인으로 내려졌습니다.", "reason": "", "changed": false, "isNew": false}, {"id": "s5_normal_victory_7", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "승리 컷신 (7/11)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "사제님, 이 기록을 보고 계시죠? 왜 양쪽에 거짓 경보를 보냈고, 사람들을 태울 수레까지 빼앗으신 건가요?", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "사제님, 이 기록을 보고 계시죠? 왜 양쪽에 거짓 경보를 보냈고, 사람들을 태울 수레까지 빼앗으신 건가요?", "reason": "", "changed": false, "isNew": false}, {"id": "s5_normal_victory_8", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "승리 컷신 (8/11)", "origSpeaker": "교단 수석 사제 (본부 · 통신기)", "origText": "연구 장비를 철교 너머로 보내야 했다. 국경이 전쟁 상태가 되면 구호 수레보다 군수품을 먼저 옮길 수 있으니까.", "afterSpeaker": "교단 수석 사제 (본부 · 통신기)", "afterText": "잿빛 공방에서 만든 정밀 코어가 없으면 인공 신 실험을 마칠 수 없었다! 합동 점검 서류와 증인을 묶어 두고, 전시 징발령으로 마을 구호 수레를 돌려 협곡 길로 장비를 빼돌려야만 했단 말이다!", "reason": "자기모순 해소 및 어색하던 '06번 수레' 반복 대신 '마을 구호 수레'로 자연스럽게 표현했습니다.", "changed": true, "isNew": false, "sfx": "story.radio_static", "sfxNote": "지직— 수석 사제 본부 무전"}, {"id": "s5_normal_victory_9", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "승리 컷신 (9/11)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "그래서 사람들을 속이고 서로 공격하게 만들었습니까? 다래의 엄마도, 다친 사람들도 모두 그 일 때문에 집에 가지 못했어요.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "그래서 사람들을 속이고 서로 공격하게 만들었습니까? 다래의 엄마도, 다친 사람들도 모두 그 일 때문에 집에 가지 못했어요.", "reason": "", "changed": false, "isNew": false}, {"id": "s5_normal_victory_10", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "승리 컷신 (10/11)", "origSpeaker": "교단 수석 사제 (교단 본부 · 통신기)", "origText": "장비를 제때 보내면 그 존재를 만들 실험을 마칠 수 있었다. 그 힘이 있으면 전쟁도 끝낼 수 있다고 믿었다. …사람들이 이렇게 다칠 줄은 몰랐다.", "afterSpeaker": "교단 수석 사제 (교단 본부 · 통신기)", "afterText": "이 위태로운 휴전이 영원할 줄 알았나! 제국 놈들은 지금 이 순간에도 철교 너머에 화포를 쌓아 두고 있다! 우리가 먼저 ‘인공 신’을 완성해 압도적인 힘으로 찍어 누르는 것— 오직 그것만이 교단을 지킬 유일한 길이다! 너희처럼 안일한 자들이 뭘 안다고 감히 날 막아서는 거냐!", "reason": "후회하는 듯한 과거형을 버리고, 끝까지 자기 신념을 밀어붙이는 강경파 악역의 기세와 불안한 정전 이면을 선명하게 세웠습니다.", "changed": true, "isNew": false}, {"id": "s5_normal_victory_11", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "승리 컷신 (11/11)", "origSpeaker": "이리스 (광휘 교단 조율관)", "origText": "사람들을 지킨다면서 사람들을 위험에 빠뜨렸어요. 9호, 원본을 교단과 제국 양쪽에 보내 주세요. 모든 사람이 무슨 일이 있었는지 알아야 합니다.", "afterSpeaker": "이리스 (광휘 교단 조율관)", "afterText": "공포로 찍어 누르는 건 평화가 아닙니다, 사제님! 9호— 그 추악한 조작 서명과 08:03 경보 기록, 교단 본부와 제국 공방 양쪽에 당장 전부 송신해요! 이 진실이 세상에 까발려지면, 사제님 편에 섰던 병사들조차 결코 가만히 있지 않을 겁니다!", "reason": "막연한 호소 대신 '진실이 밝혀지면 당신 편 병사들마저 돌아설 것'이라는 단호한 일갈로 대결 구도를 힘 있게 마무리했습니다.", "changed": true, "isNew": false, "sfx": "story.truth_transmit", "sfxNote": "삐-비-빅! 양측 동시 송신 전파 확산"}], "letters": {"normal": {"id": "s5_letter_normal", "stage": "제5전장 · 황동 철교", "perspective": "일반 · 이리스", "timing": "전선 우편(편지)", "origSpeaker": "이리스 기록", "origText": "브루노 9호는 원래 사람과 수레를 보호하는 경비기였다. 누군가 봉쇄와 공격 명령을 덧씌웠고, 그 명령으로 관제실 안전문까지 잠겨 다래 엄마가 갇혔다.\n수리를 마친 9호의 원본 기록으로 수석 사제가 거짓 경보와 화물 변경을 지시한 사실이 밝혀졌다. 두 진영이 교전을 멈추고 철교를 열었다.", "afterSpeaker": "이리스 기록", "afterText": "9호는 합동 검문 보조 저장소에서 수석 사제의 비상 봉쇄·거짓 경보·수레 징발 서명 원본을 찾아냈다. 이리스가 이를 잿빛 공방 통신실의 베라에게 송신하자 베라의 무전 지시로 양측 경비대가 즉시 포격을 멈추고 철문을 열었다.", "reason": "", "changed": true, "isNew": false}, "hard": {"id": "s5_letter_hard", "stage": "제5전장 · 황동 철교", "perspective": "어려움 · 베라", "timing": "전선 우편(편지)", "origSpeaker": "베라 기록", "origText": "베라는 자신의 포격 명령서도 진상 조사에 제출했다. 공방이 만든 부품이 어디에 쓰였는지 직접 밝히고 책임을 지기로 했다.", "afterSpeaker": "베라 기록", "afterText": "베라는 자신의 포격 명령서도 진상 조사에 제출했다. 공방이 만든 부품이 어디에 쓰였는지 직접 밝히고 책임을 지기로 했다.", "reason": "", "changed": false, "isNew": false}, "nightmare": {"id": "s5_letter_nightmare", "stage": "제5전장 · 황동 철교", "perspective": "악몽 · 브루노 9호", "timing": "전선 우편(편지)", "origSpeaker": "브루노 9호 기록", "origText": "9호는 거짓 봉쇄 명령을 없애고 사람과 구호 수레를 보호한다는 원래 임무를 되찾았다.", "afterSpeaker": "브루노 9호 기록", "afterText": "9호는 거짓 봉쇄 명령을 없애고 사람과 구호 수레를 보호한다는 원래 임무를 되찾았다.", "reason": "", "changed": false, "isNew": false}, "cart06": {"id": "s5_cart06", "stage": "제5전장 · 황동 철교", "perspective": "공통", "timing": "06번 수레 증언", "origSpeaker": "철교를 기다리는 사람들", "origText": "구호 수레가 철교 앞에서 사람들을 태울 준비를 마쳤다.", "afterSpeaker": "철교를 기다리는 사람들", "afterText": "구호 수레가 철교 앞에서 사람들을 태울 준비를 마쳤다.", "reason": "", "changed": false, "isNew": false}}, "hardCutscene": [{"id": "s5_hard_victory_1", "stage": "", "perspective": "", "timing": "신규 보강", "origSpeaker": "", "origText": "", "afterSpeaker": "공방 견습공 (잿빛 공방 통신실)", "afterText": "지휘관님! 공방 통신실 수신기로 서쪽 검문소 브루노 9호의 원본 서명과 08:03 경보 기록 패킷이 들어왔습니다! 발신자는 교단 수석 사제입니다!", "reason": "[신규 신설] 기존 원문에 비어 있던 5장 어려움(베라 시점) 승리 대사를 추가해, 공방 통신실에서 진실을 수신하는 베라를 보여줍니다.", "changed": true, "isNew": true, "sfx": "story.radio_static", "sfxNote": "지직— 삐빅! 공방 수신기 패킷 도착"}, {"id": "s5_hard_victory_2", "stage": "", "perspective": "", "timing": "신규 보강", "origSpeaker": "", "origText": "", "afterSpeaker": "베라 (증기 제국 포병 지휘관 · 공방 통신실)", "afterText": "확인했다. 우리 공방의 경보 시각과 완벽히 일치해. 즉시 본토 사령부와 전 포대에 무전 하달— 사격 전원 중지! 철교 검문소 철문을 올려 저쪽 아이들과 구호 수레부터 건너오게 해!", "reason": "[신규 신설] 본편 엔딩 '양쪽 경비대에서 답이 왔습니다. 철문을 올립니다' 직전, 공방 통신실에서 본토 포대까지 무전으로 정지시키는 장면입니다.", "changed": true, "isNew": true}], "nightmareCutscene": [{"id": "s5_nightmare_victory_1", "stage": "", "perspective": "", "timing": "신규 보강", "origSpeaker": "", "origText": "", "afterSpeaker": "브루노 9호 (자기 진단 로그 · 정비 직후)", "afterText": "외부 덮어쓰기 코드 해시 충돌 해제. 관제실 밖 구호 신호 ‘똑똑—똑’ 인식과 동시에 제1원칙 ‘민간 통행·구호 수레 최우선 보호’가 복구되었습니다.", "reason": "[신규 신설] 기존 원문에 비어 있던 5장 악몽(브루노 9호 시점) 승리 대사를 추가해 각성 순간을 묘사했습니다.", "changed": true, "isNew": true, "sfx": "story.knock_signal", "sfxNote": "똑똑—똑 귀환 신호 인식 · 복구"}, {"id": "s5_nightmare_victory_2", "stage": "", "perspective": "", "timing": "신규 보강", "origSpeaker": "", "origText": "", "afterSpeaker": "브루노 9호 (철교 경비기)", "afterText": "보조 저장소 제5구획 봉인 해제. 수석 사제 원본 서명과 08:03 경보 로그를 교단과 제국 양측 경비대에 동시 송신합니다.", "reason": "[신규 신설] 악몽 시점에서 9호가 스스로 진실을 송신하며 마침표를 찍는 장면입니다.", "changed": true, "isNew": true, "sfx": "story.truth_transmit", "sfxNote": "삐-비-빅! 양측 동시 송신"}]}], "endings": [{"key": "normal", "title": "본편 결말 · 첫 수레가 건넌 날", "unlock": "일반 · 제5전장 황동 철교 승리", "bg": "../../Assets/Resources/BattleMenus/Frontline/Stage05.png", "slides": [{"id": "ending_normal_01", "stage": "첫 수레가 건넌 날", "perspective": "일반 · 이리스", "timing": "엔딩 연출 1/8", "origSpeaker": "브루노 9호 (황동 철교 검문소)", "origText": "양쪽 경비대에서 답이 왔습니다. 원본 서명과 경보 시각이 일치합니다. 사격 중지 확인. …철문 아래 계신 분, 한 걸음만 물러나 주십시오. 문을 올립니다.", "afterSpeaker": "브루노 9호 (황동 철교 검문소)", "afterText": "양쪽 경비대에서 답이 왔습니다. 원본 서명과 경보 시각이 일치합니다. 사격 중지 확인. …철문 아래 계신 분, 한 걸음만 물러나 주십시오. 문을 올립니다.", "reason": "", "changed": false, "isNew": false, "sfx": "story.gate_open_win", "sfxNote": "덜컹… 끼이이잉—! 거대한 철문 상승"}, {"id": "ending_normal_02", "stage": "첫 수레가 건넌 날", "perspective": "일반 · 이리스", "timing": "엔딩 연출 2/8", "origSpeaker": "라울 (교단 본부의 연락)", "origText": "본부의 수호기사들이 수석 사제를 붙잡았다고 합니다. 거짓 경보와 수레 명령, 양쪽 전선의 피해까지 모두 조사할 겁니다.", "afterSpeaker": "라울 (교단 본부의 연락)", "afterText": "본부의 수호기사들이 수석 사제를 붙잡았다고 합니다. 거짓 경보와 수레 명령, 양쪽 전선의 피해까지 모두 조사할 겁니다.", "reason": "", "changed": false, "isNew": false}, {"id": "ending_normal_03", "stage": "첫 수레가 건넌 날", "perspective": "일반 · 이리스", "timing": "엔딩 연출 3/8", "origSpeaker": "라울 (06번 수레 곁)", "origText": "다래야, 발판이 높지? 내 무릎 밟고 올라가. 저기 관제실 창문 좀 봐. 누가 아주 세차게 손을 흔드는데.", "afterSpeaker": "라울 (구호 수레 곁)", "afterText": "다래야, 수레 발판이 높지? 내 무릎 밟고 올라가. 저기 관제실 계단 좀 봐— 누가 아주 세차게 손을 흔들며 뛰어오는데.", "reason": "'수레' 호칭 통일 및 5장 끝(안전문 해제 후 엄마가 내려옴)과의 연결을 맞췄습니다.", "changed": true, "isNew": false}, {"id": "ending_normal_04", "stage": "첫 수레가 건넌 날", "perspective": "일반 · 이리스", "timing": "엔딩 연출 4/8", "origSpeaker": "이리스 (다래에게 편지를 돌려주며)", "origText": "이건 네가 주면 좋겠다. 가방 속에서 한쪽이 좀 구겨졌어. 미안해, 다래야.", "afterSpeaker": "이리스 (다래에게 편지를 돌려주며)", "afterText": "이건 네가 주면 좋겠다. 가방 속에서 한쪽이 좀 구겨졌어. 미안해, 다래야.", "reason": "", "changed": false, "isNew": false}, {"id": "ending_normal_05", "stage": "첫 수레가 건넌 날", "perspective": "일반 · 이리스", "timing": "엔딩 연출 5/8", "origSpeaker": "다래 (엄마의 작업복 소매를 잡고)", "origText": "엄마, 편지 여기 있어. 안 읽어도 돼. 장날에 집에 오냐고 썼는데… 이제 같이 가면 되잖아.", "afterSpeaker": "다래 (엄마 품에 안겨서)", "afterText": "엄마…! 나 안 울려고 꾹 참았는데… 편지, 이거 엄마 주려고 아까부터 계속 꼭 쥐고 있었단 말이야… 이제 안 읽어도 돼, 그냥 나랑 집에 가…!", "reason": "딱딱하고 로봇 같던 대사를 울음을 참던 어린아이의 진짜 투정과 안도감으로 전면 재작성했습니다.", "changed": true, "isNew": false, "sfx": "story.warm_chime", "sfxNote": "따스한 피아노 화음 (모녀 재회)"}, {"id": "ending_normal_06", "stage": "첫 수레가 건넌 날", "perspective": "일반 · 이리스", "timing": "엔딩 연출 6/8", "origSpeaker": "다래 엄마 (철교 정비사)", "origText": "“그래도 읽을 거야.” 엄마가 편지를 가슴 주머니에 넣었다. 꾸러미 속 달걀에는 금이 가 있었다. “마침 둘이 먹기 좋게 됐네. 자, 반쪽.”", "afterSpeaker": "다래 엄마 (다래를 꼭 안아 주며)", "afterText": "바보야, 우리 다래가 밤새 꾹꾹 눌러 썼을 텐데 엄마가 어떻게 안 읽어. 집에 가서 따뜻한 차 끓여 놓고 꼭 읽을게.", "reason": "딱딱한 한 마디 + 지문 혼재를 없애고, 엄마의 따뜻한 온기가 느껴지는 대사로 다듬었습니다.", "changed": true, "isNew": false}, {"id": "ending_normal_06b", "stage": "첫 수레가 건넌 날", "perspective": "일반 · 이리스", "timing": "신규 보강", "origSpeaker": "", "origText": "", "afterSpeaker": "다래 엄마 (삶은 달걀을 내밀며)", "afterText": "어휴, 주머니 속에서 달걀도 다 금이 갔네… 그래도 딱 둘이 나눠 먹기 좋게 됐네. 자, 아까부터 굶었지? 엄마랑 반씩 먹자.", "reason": "지문을 없애고 엄마와 다래의 따뜻한 온기가 살아있는 구어체 대사로 바꿨습니다.", "changed": true, "isNew": true}, {"id": "ending_normal_07", "stage": "첫 수레가 건넌 날", "perspective": "일반 · 이리스", "timing": "엔딩 연출 7/8", "origSpeaker": "사건의 결과 (교단의 재판)", "origText": "조사와 재판 끝에 수석 사제가 거짓 경보를 내리고 수레 명령을 바꾼 사실이 밝혀졌다. 그는 수석 사제 자리에서 물러났고 징역 10년을 선고받았다.", "afterSpeaker": "사건의 결과 (교단의 재판)", "afterText": "조사와 재판 끝에 수석 사제가 거짓 경보를 내리고 수레 명령을 바꾼 사실이 밝혀졌다. 그는 수석 사제 자리에서 물러났고 징역 10년을 선고받았다.", "reason": "", "changed": false, "isNew": false}, {"id": "ending_normal_08", "stage": "첫 수레가 건넌 날", "perspective": "일반 · 이리스", "timing": "엔딩 연출 8/8", "origSpeaker": "FIN 타이틀 카드", "origText": "[CHAPTER I · NORMAL ENDING · FIN] 첫 수레가 건넌 날\n다래가 엄마 곁에 앉자, 라울은 다음 가족을 태우러 수레의 발판을 내렸습니다.\n(안내: 어려움에서는 이리스의 부대를 다시 지휘하며, 각 전투 후 베라의 기록을 확인할 수 있습니다.)", "afterSpeaker": "FIN 타이틀 카드", "afterText": "[CHAPTER I · NORMAL ENDING · FIN] 첫 수레가 건넌 날\n다래가 엄마 곁에 앉자, 라울은 다음 가족을 태우러 수레의 발판을 내렸습니다.\n(안내: 어려움에서는 이리스의 부대를 다시 지휘하며, 각 전투 후 베라의 기록을 확인할 수 있습니다.)", "reason": "", "changed": false, "isNew": false}], "prose": {"id": "ending_book_normal", "stage": "첫 수레가 건넌 날", "perspective": "일반 · 이리스", "timing": "연대기 결말 전문", "origSpeaker": "황동 철교 · 검문이 풀린 뒤", "origText": "[흐름] 공방 주문서에 없던 결재자 이름이 철교 원본에 남아 있었다. 양쪽 당직자가 그 서명과 경보 시각을 대조한 뒤에야 총성이 멎었다.\n\n철문이 올라갔는데도 06번 수레는 출발하지 않았다. 라울이 발판에 한쪽 무릎을 대고 기다리고 있었다. “다래야, 올라가. 건너편에 우리를 기다리는 사람이 있잖니.”\n\n수레가 관제실 앞에 서자 엄마가 공구 가방을 떨어뜨렸다. 다래가 달려들어 한참 허리를 끌어안고서야 구겨진 편지를 꺼냈다. “언니한테 맡겼다가 돌려받았어. 내가 줄 수 있으니까.” 엄마는 편지를 작업복 안주머니에 넣었다.\n\n달걀에는 금이 가 있었다. 엄마가 껍질을 벗겨 반쪽을 내밀었다. “아침 약속을 이제야 지키네.” 모녀가 난간에 기대어 먹는 사이, 라울이 발판을 다시 내렸다. 돌아갈 사람들이 아직 줄을 서 있었다.\n\n철교에서 보낸 기록을 확인한 교단은 수석 사제를 붙잡아 조사했다. 몇 주 뒤 열린 재판에서 거짓 경보와 수레 명령을 꾸민 사실이 인정됐고, 사제는 자리에서 물러나 징역 10년을 선고받았다.", "afterSpeaker": "황동 철교 · 검문이 풀린 뒤", "afterText": "[흐름] 공방 주문서에 없던 결재자 이름이 철교 원본에서 나왔다. 잿빛 공방 통신실의 베라가 본토에 정전 무전을 보내고 서쪽 경비대가 서명과 경보 시각을 대조한 뒤에야 총성이 멎었다. 철문이 올라가자 다래는 라울의 무릎을 디뎌 수레에 올랐다. 검문소 2층 관제실에서 계단으로 달려 내려온 엄마 품에 안겨 다래가 구겨진 편지를 내밀자, 엄마는 집에 가서 차 끓여 놓고 꼭 읽겠다며 편지를 품에 넣었다. 깨진 삶은 달걀을 반쪽씩 나눠 먹은 모녀 곁에서, 라울은 다른 피란민들을 위해 조용히 발판을 내렸다. 며칠 뒤 수석 사제는 체포되어 징역 10년을 선고받았다.", "reason": "수정된 지리(2층 관제실 계단 하강)·감정선·호칭에 맞춰 연대기 결말 전문도 일괄 정리했습니다.", "changed": true, "isNew": false}}, {"key": "hard", "title": "어려움 결말 · 베라가 다시 찾은 마을", "unlock": "어려움 · 제5전장 황동 철교 승리", "bg": "../../Assets/Resources/BattleMenus/Frontline/Stage04.png", "slides": [{"id": "ending_hard_01", "stage": "베라가 다시 찾은 마을", "perspective": "어려움 · 베라", "timing": "엔딩 연출 1/10", "origSpeaker": "베라 (잿빛 공방 · 사건 다음 날)", "origText": "이 포격 명령서는 조사관에게 내가 직접 제출할게. 거짓 경보에 속았더라도 포문을 열라고 한 건 나야. 그 책임까지 없던 일이 되진 않아.", "afterSpeaker": "베라 (잿빛 공방 · 사건 다음 날)", "afterText": "이 포격 명령서는 조사관에게 내가 직접 제출할게. 거짓 경보에 속았더라도 포문을 열라고 한 건 나야. 그 책임까지 없던 일이 되진 않아.", "reason": "", "changed": false, "isNew": false}, {"id": "ending_hard_02", "stage": "베라가 다시 찾은 마을", "perspective": "어려움 · 베라", "timing": "엔딩 연출 2/10", "origSpeaker": "공방 견습공 (마을로 가는 길)", "origText": "지휘관님, 포탄이 떨어진 마을 분들이 아직도 공방을 두려워한대요. 그래도 정말 직접 가실 건가요?", "afterSpeaker": "공방 견습공 (마을로 가는 길)", "afterText": "지휘관님, 포탄이 떨어진 마을 분들이 아직도 공방을 두려워한대요. 그래도 정말 직접 가실 건가요?", "reason": "", "changed": false, "isNew": false}, {"id": "ending_hard_03", "stage": "베라가 다시 찾은 마을", "perspective": "어려움 · 베라", "timing": "엔딩 연출 3/10", "origSpeaker": "베라 (증기 제국 포병 지휘관)", "origText": "내가 한 일을 마주해야지. 무너진 곳을 고칠 도구를 챙겨. 다만, 우리가 왔다고 곧바로 믿어 주길 바라진 마.", "afterSpeaker": "베라 (증기 제국 포병 지휘관)", "afterText": "내가 저지른 일은 내가 마주해야지. 연장부터 챙겨. …그리고 욕을 먹든 문전박대를 당하든, 절대 변명하지 마라. 그럴 자격 없어, 우린.", "reason": "어색한 '곧바로 믿어 주길 바라진 마' 대신, 지휘관으로서 책임을 직시하는 단호한 어조로 바꿨습니다.", "changed": true, "isNew": false}, {"id": "ending_hard_04", "stage": "베라가 다시 찾은 마을", "perspective": "어려움 · 베라", "timing": "엔딩 연출 4/10", "origSpeaker": "협곡 주민 (마을 주민)", "origText": "당신이 쏜 포탄 때문에 우리 집 지붕이 무너졌어요. 아이들과 피해야 했고, 우물도 망가졌어요. 이제 와서 무슨 말을 하러 왔나요?", "afterSpeaker": "협곡 주민 (무너진 집 앞)", "afterText": "당신들이 여길 무슨 낯짝으로 와?! 아침에 떨어진 포탄 때문에 애들 자던 지붕이 내려앉고 우물까지 무너졌어! 이제 와서 미안하다고 하면 다 끝나는 줄 알아?! 당장 꺼져!", "reason": "감정이 없던 원문을 피해자 주민의 날 선 분노와 서러움이 그대로 터져 나오는 대사로 고쳤습니다.", "changed": true, "isNew": false}, {"id": "ending_hard_05", "stage": "베라가 다시 찾은 마을", "perspective": "어려움 · 베라", "timing": "엔딩 연출 5/10", "origSpeaker": "베라 (고개를 숙이며)", "origText": "제가 포격을 명령했습니다. 정말 잘못했습니다. 무너진 집과 우물을 고치고 싶어요. 허락해 주신다면 무엇이 필요한지부터 듣겠습니다.", "afterSpeaker": "베라 (군모를 벗고 고개를 숙이며)", "afterText": "…변명하지 않겠습니다. 경보에 속았다는 핑계도 대지 않겠습니다. 발포 명령을 내린 건 제 입이었고, 여기 지붕을 무너뜨린 포탄도 제 책임입니다. 용서해 달라고 온 게 아닙니다. …그저, 무너진 집과 우물을 제 손으로 다시 세울 기회만 주십시오.", "reason": "영혼 없는 형식적 사과를 버리고, 군인으로서 자존심을 내려놓고 진심을 다해 엎드리는 사과로 전면 재작성했습니다.", "changed": true, "isNew": false}, {"id": "ending_hard_06", "stage": "베라가 다시 찾은 마을", "perspective": "어려움 · 베라", "timing": "엔딩 연출 6/10", "origSpeaker": "협곡 주민 (베라에게)", "origText": "아직 당신을 믿기 어려워요. 하지만 아이들이 마실 물이 필요해요. 우물 손잡이부터 고쳐 줄 수 있나요?", "afterSpeaker": "협곡 주민 (빈 물통을 든 아이를 돌아보며)", "afterText": "…흥, 군인들 말은 이제 콩으로 메주를 쑨대도 못 믿어. …근데, 애들이 오늘 저녁 마실 물이 없어. 정말로 할 거면— 저 망가진 우물 도르래부터 고쳐 놔. 엉터리로 손대면 그땐 진짜 가만 안 둘 테니까.", "reason": "의심·원망 속에서도 아이들의 물 때문에 마지못해 기회를 주는 절박하고 입체적인 감정선으로 고쳤습니다.", "changed": true, "isNew": false}, {"id": "ending_hard_07", "stage": "베라가 다시 찾은 마을", "perspective": "어려움 · 베라", "timing": "엔딩 연출 7/10", "origSpeaker": "공방 견습공 (우물 곁)", "origText": "손잡이를 고쳤습니다! 아이도 쉽게 돌릴 수 있게 조금 가볍게 만들었어요. …지휘관님, 물이 나와요!", "afterSpeaker": "공방 견습공 (우물 곁)", "afterText": "손잡이를 고쳤습니다! 아이도 쉽게 돌릴 수 있게 조금 가볍게 만들었어요. …지휘관님, 물이 나와요!", "reason": "", "changed": false, "isNew": false, "sfx": "story.well_water", "sfxNote": "철컥철컥 도르래 · 콸콸 우물물"}, {"id": "ending_hard_08", "stage": "베라가 다시 찾은 마을", "perspective": "어려움 · 베라", "timing": "엔딩 연출 8/10", "origSpeaker": "협곡 주민 (며칠 뒤)", "origText": "우물을 고쳐 줘서 고마워요. 지붕은 아직 고쳐야 할 곳이 많아요. 내일도 와 줄 수 있나요?", "afterSpeaker": "협곡 주민 (며칠 뒤 · 물 바가지를 내밀며)", "afterText": "…목마르지? 한 모금 마셔. 우물은 뭐, 생각보다 튼튼하게 고쳤네. …저기, 안방 지붕도 아직 비 새는데— 내일도 올 거지? 올 거면 점심때 맞춰 와. 국수라도 삶아 놓을 테니까.", "reason": "퉁명스럽지만 조금씩 마음이 열리며 정을 건네는 한국적 정서로 자연스럽게 다듬었습니다.", "changed": true, "isNew": false}, {"id": "ending_hard_09", "stage": "베라가 다시 찾은 마을", "perspective": "어려움 · 베라", "timing": "엔딩 연출 9/10", "origSpeaker": "베라 (마을 주민에게)", "origText": "네. 내일도 오겠습니다. 제 명령으로 생긴 피해를 그냥 두지 않겠습니다.", "afterSpeaker": "베라 (물 바가지를 받아 들며)", "afterText": "…고맙습니다. 내일 아침 일찍 연장 챙겨서 다시 오겠습니다. 지붕에 비 한 방울 안 샐 때까지는 끝까지 올게요.", "reason": "주민의 투박한 호의에 옅은 미소로 화답하는 여운을 더했습니다.", "changed": true, "isNew": false}, {"id": "ending_hard_09b", "stage": "베라가 다시 찾은 마을", "perspective": "어려움 · 베라", "timing": "신규 보강", "origSpeaker": "", "origText": "", "afterSpeaker": "사건의 결과 (교단의 재판)", "afterText": "며칠 뒤 교단은 수석 사제를 체포해 거짓 경보와 수레 징발 조작 혐의로 징역 10년을 선고했다. 양국의 경계병들도 국경 합동 순찰을 재개했다.", "reason": "이슈 #27 반영: 본편 외 어려움 엔딩에서도 흑막의 결말(endings.js 요약 카드)을 빠뜨리지 않도록 추가했습니다.", "changed": true, "isNew": true}, {"id": "ending_hard_010", "stage": "베라가 다시 찾은 마을", "perspective": "어려움 · 베라", "timing": "엔딩 연출 10/10", "origSpeaker": "FIN 타이틀 카드", "origText": "[HARD ENDING · FIN] 베라가 다시 찾은 마을\n베라는 자신의 책임을 인정하고, 주민들의 이야기를 들으며 무너진 마을을 고치는 일을 시작했습니다.\n(안내: 악몽 난이도에서 브루노 9호의 추가 기록을 확인할 수 있습니다.)", "afterSpeaker": "FIN 타이틀 카드", "afterText": "[HARD ENDING · FIN] 베라가 다시 찾은 마을\n베라는 자신의 책임을 인정하고, 주민들의 이야기를 들으며 무너진 마을을 고치는 일을 시작했습니다.\n(안내: 악몽 난이도에서 브루노 9호의 추가 기록을 확인할 수 있습니다.)", "reason": "", "changed": false, "isNew": false}], "prose": {"id": "ending_book_hard", "stage": "베라가 다시 찾은 마을", "perspective": "어려움 · 베라", "timing": "연대기 결말 전문", "origSpeaker": "포자 협곡 마을 · 사건 이후", "origText": "[흐름] 베라는 거짓 경보를 믿고 포격을 명령했다. 진실이 밝혀진 뒤에도 그 포격으로 다친 사람들과 부서진 집은 남아 있었다.\n\n진실이 밝혀진 다음 날, 베라는 자신이 내린 포격 명령서를 조사관에게 제출했다. 견습공에게도 말했다. “속았다는 이유로 내가 내린 명령까지 없던 일이 되진 않아.”\n\n베라는 견습공과 함께 피해를 입은 협곡 마을을 찾아갔다. 한 주민이 그들을 막아섰다. “당신 포탄 때문에 집과 우물이 망가졌어요. 이제 와서 무엇을 하러 왔죠?”\n\n베라는 고개를 숙였다. “제가 명령했습니다. 잘못했습니다. 무엇부터 고쳐야 할지 알려 주시면 끝까지 돕겠습니다.” 주민은 곧장 용서하지 않았지만, 물을 길어 올릴 수 없는 우물로 두 사람을 안내했다.\n\n베라와 견습공은 주민의 이야기를 들으며 부서진 우물 손잡이를 고쳤다. 며칠에 걸쳐 집과 길도 함께 수리했다. 주민은 고쳐진 우물에서 물을 길으며 말했다. “내일도 올 수 있나요? 아직 무너진 곳이 많아요.” 베라는 고개를 끄덕였다.", "afterSpeaker": "포자 협곡 마을 · 사건 이후", "afterText": "[흐름] 베라는 거짓 경보를 믿고 포격을 명령했다. 진실이 밝혀진 뒤에도 그 포격으로 다친 사람들과 부서진 집은 남아 있었다.\n\n진실이 밝혀진 다음 날, 베라는 자신이 내린 포격 명령서를 조사관에게 제출했다. 견습공에게도 말했다. “속았다는 이유로 내가 내린 명령까지 없던 일이 되진 않아.”\n\n베라는 견습공과 함께 피해를 입은 협곡 마을을 찾아갔다. 한 주민이 그들을 막아섰다. “당신 포탄 때문에 집과 우물이 망가졌어요. 이제 와서 무엇을 하러 왔죠?”\n\n베라는 고개를 숙였다. “제가 명령했습니다. 잘못했습니다. 무엇부터 고쳐야 할지 알려 주시면 끝까지 돕겠습니다.” 주민은 곧장 용서하지 않았지만, 물을 길어 올릴 수 없는 우물로 두 사람을 안내했다.\n\n베라와 견습공은 주민의 이야기를 들으며 부서진 우물 손잡이를 고쳤다. 며칠에 걸쳐 집과 길도 함께 수리했다. 주민은 고쳐진 우물에서 물을 길으며 말했다. “내일도 올 수 있나요? 아직 무너진 곳이 많아요.” 베라는 고개를 끄덕였다.", "reason": "", "changed": false, "isNew": false}}, {"key": "nightmare", "title": "악몽 결말 · 브루노의 다음 당직", "unlock": "악몽 · 제5전장 황동 철교 승리", "bg": "../../Assets/Resources/BattleMenus/Frontline/Stage05.png", "slides": [{"id": "ending_nightmare_01", "stage": "브루노의 다음 당직", "perspective": "악몽 · 브루노 9호", "timing": "엔딩 연출 1/7", "origSpeaker": "다래 엄마 (철교 정비사 · 전투 이후)", "origText": "9호야, 팔을 움직여 봐. 전투 때 망가진 부품을 새로 갈았어. 다시 다리를 지킬 수 있겠니?", "afterSpeaker": "다래 엄마 (철교 정비사 · 전투 이후)", "afterText": "9호야, 팔을 움직여 봐. 전투 때 망가진 부품을 새로 갈았어. 다시 다리를 지킬 수 있겠니?", "reason": "", "changed": false, "isNew": false}, {"id": "ending_nightmare_02", "stage": "브루노의 다음 당직", "perspective": "악몽 · 브루노 9호", "timing": "엔딩 연출 2/7", "origSpeaker": "브루노 9호 (철교 경비기)", "origText": "정상 작동합니다. 저를 고쳐 주셔서 감사합니다. 잘못된 명령 때문에 정비사님과 다래를 위험하게 했습니다. 죄송합니다.", "afterSpeaker": "브루노 9호 (철교 경비기)", "afterText": "정상 작동합니다. 저를 고쳐 주셔서 감사합니다. 잘못된 명령 때문에 정비사님과 다래를 위험하게 했습니다. 죄송합니다.", "reason": "", "changed": false, "isNew": false}, {"id": "ending_nightmare_03", "stage": "브루노의 다음 당직", "perspective": "악몽 · 브루노 9호", "timing": "엔딩 연출 3/7", "origSpeaker": "다래 엄마 (9호의 팔을 살피며)", "origText": "그 명령을 내린 사람은 따로 있어. 이제 우리 힘으로 다시 지키자. 협곡에서 다친 작은 생명체를 수레로 옮겼던 것 기억하니? 보호소에 함께 가 보자.", "afterSpeaker": "다래 엄마 (9호의 팔을 살피며)", "afterText": "그 명령을 내린 사람은 따로 있어. 이제 우리 힘으로 다시 지키자. 협곡에서 다친 작은 생명체를 수레로 옮겼던 것 기억하니? 보호소에 함께 가 보자.", "reason": "", "changed": false, "isNew": false}, {"id": "ending_nightmare_04", "stage": "브루노의 다음 당직", "perspective": "악몽 · 브루노 9호", "timing": "엔딩 연출 4/7", "origSpeaker": "브루노 9호 (다리 옆 보호소)", "origText": "그때 다쳤던 작은 생명체군요. 이제 걸을 수 있지만 아직 천천히 움직입니다. 제가 손을 내밀어도 괜찮을까요?", "afterSpeaker": "브루노 9호 (다리 옆 보호소)", "afterText": "그때 다쳤던 작은 생명체군요. 이제 걸을 수 있지만 아직 천천히 움직입니다. 제가 손을 내밀어도 괜찮을까요?", "reason": "", "changed": false, "isNew": false}, {"id": "ending_nightmare_05", "stage": "브루노의 다음 당직", "perspective": "악몽 · 브루노 9호", "timing": "엔딩 연출 5/7", "origSpeaker": "다래 엄마 (9호 곁에서)", "origText": "겁내지 않도록 천천히. 네가 먼저 도와주면 저 아이도 기다려 줄 거야.", "afterSpeaker": "다래 엄마 (9호 곁에서)", "afterText": "겁내지 않도록 천천히. 네가 먼저 도와주면 저 아이도 기다려 줄 거야.", "reason": "", "changed": false, "isNew": false}, {"id": "ending_nightmare_06", "stage": "브루노의 다음 당직", "perspective": "악몽 · 브루노 9호", "timing": "엔딩 연출 6/7", "origSpeaker": "브루노 9호 (철교 경비기)", "origText": "다가왔습니다. 제 손끝을 잡았어요. …정비사님이 제 팔을 고쳐 주셨듯, 저도 이 아이가 다시 걸을 때까지 도울 수 있겠네요.", "afterSpeaker": "브루노 9호 (철교 경비기)", "afterText": "다가왔습니다. 제 쇳덩이 손끝에 머리를 기댔어요. …정비사님이 제 팔을 고쳐 주셨듯, 저도 이 아이가 다시 걸을 때까지 옆을 지킬 수 있겠네요.", "reason": "경비기 특유의 순수하고 따뜻한 온기가 전해지도록 살짝 다듬었습니다.", "changed": true, "isNew": false, "sfx": "story.warm_chime", "sfxNote": "따스한 화음 (포자 생명체와 교감)"}, {"id": "ending_nightmare_06b", "stage": "브루노의 다음 당직", "perspective": "악몽 · 브루노 9호", "timing": "신규 보강", "origSpeaker": "", "origText": "", "afterSpeaker": "사건의 결과 (교단의 재판)", "afterText": "브루노 9호가 송신한 원본 서명으로 수석 사제는 실각해 징역 10년을 선고받았다. 황동 철교 검문소에는 다시 평시의 합동 규정이 돌아왔다.", "reason": "이슈 #27 반영: 악몽 엔딩에서도 흑막 체포·재판 연결 카드가 자연스럽게 이어지도록 보완했습니다.", "changed": true, "isNew": true}, {"id": "ending_nightmare_07", "stage": "브루노의 다음 당직", "perspective": "악몽 · 브루노 9호", "timing": "엔딩 연출 7/7", "origSpeaker": "FIN 타이틀 카드", "origText": "[NIGHTMARE ENDING · FIN] 브루노의 다음 당직\n다래 엄마와 브루노는 다리와 그 주변에 사는 생명들을 함께 돌보기로 했습니다.\n(안내: 모든 전장을 마치면 국경의 첫 장날을 볼 수 있습니다.)", "afterSpeaker": "FIN 타이틀 카드", "afterText": "[NIGHTMARE ENDING · FIN] 브루노의 다음 당직\n다래 엄마와 브루노는 다리와 그 주변에 사는 생명들을 함께 돌보기로 했습니다.\n(안내: 모든 전장을 마치면 국경의 첫 장날을 볼 수 있습니다.)", "reason": "", "changed": false, "isNew": false}], "prose": {"id": "ending_book_nightmare", "stage": "브루노의 다음 당직", "perspective": "악몽 · 브루노 9호", "timing": "연대기 결말 전문", "origSpeaker": "황동 철교 · 사건 이후", "origText": "[흐름] 다래 엄마는 오래전부터 철교 신호기와 경비기 9호를 정비해 왔다. 잘못된 봉쇄 명령을 없앤 뒤에도 둘은 함께 다리 주변의 피해를 살핀다.\n\n전투 뒤 다래 엄마는 다친 9호를 수리하며 말했다. “네가 다시 걸을 수 있게 됐으니 협곡에서 데려온 다친 생명체도 보러 가자.” 9호는 구호 수레가 그 생명체를 안전한 곳으로 옮긴 일을 기억하고 있었다.\n\n다리 옆 보호소 앞에서 어린 포자 생명체가 다친 몸으로 천천히 걸어 나왔다. 9호가 손을 내밀자 녀석은 잠시 멈췄다가 조심스럽게 손끝에 몸을 기댔다.\n\n그 모습을 본 다래 엄마가 웃었다. “고맙다고 하는 것 같네.” 9호는 대답했다. “제가 도울 수 있어 다행입니다.” 둘은 생명체가 보호소로 돌아가는 것을 확인하고 다시 철교를 지키러 갔다.", "afterSpeaker": "황동 철교 · 사건 이후", "afterText": "[흐름] 다래 엄마는 오래전부터 철교 신호기와 경비기 9호를 정비해 왔다. 잘못된 봉쇄 명령을 없앤 뒤에도 둘은 함께 다리 주변의 피해를 살핀다.\n\n전투 뒤 다래 엄마는 다친 9호를 수리하며 말했다. “네가 다시 걸을 수 있게 됐으니 협곡에서 데려온 다친 생명체도 보러 가자.” 9호는 구호 수레가 그 생명체를 안전한 곳으로 옮긴 일을 기억하고 있었다.\n\n다리 옆 보호소 앞에서 어린 포자 생명체가 다친 몸으로 천천히 걸어 나왔다. 9호가 손을 내밀자 녀석은 잠시 멈췄다가 조심스럽게 손끝에 몸을 기댔다.\n\n그 모습을 본 다래 엄마가 웃었다. “고맙다고 하는 것 같네.” 9호는 대답했다. “제가 도울 수 있어 다행입니다.” 둘은 생명체가 보호소로 돌아가는 것을 확인하고 다시 철교를 지키러 갔다.", "reason": "", "changed": false, "isNew": false}}, {"key": "peace", "title": "진 엔딩 · 오늘도 평화로운 아침", "unlock": "3개 난이도 전장 15곳 모두 완주", "bg": "../../Assets/Resources/BattleMenus/Frontline/Stage01.png", "slides": [{"id": "ending_peace_01", "stage": "오늘도 평화로운 아침", "perspective": "진 엔딩(15/15)", "timing": "엔딩 연출 1/6", "origSpeaker": "06번 수레꾼 (협곡 우회로)", "origText": "“이쪽이 새로 연 길이야!” 베라가 수레꾼에게 손을 흔들었다. 수레는 생명체들의 보금자리를 피해 장터로 빵을 실어 날랐다.", "afterSpeaker": "베라 (협곡 우회로)", "afterText": "“이쪽이 새로 닦은 우회로야! 아저씨, 포자 굴 앞은 조심해서 돌아가!” 베라의 손짓에 장날 수레가 빵 바구니를 싣고 달렸다.", "reason": "이슈 #27 반영(화자 정정) + '장날 수레' 호칭으로 통일했습니다.", "changed": true, "isNew": false, "sfx": "story.cart_creak", "sfxNote": "덜컹덜컹 장날 빵 수레 출발"}, {"id": "ending_peace_02", "stage": "오늘도 평화로운 아침", "perspective": "진 엔딩(15/15)", "timing": "엔딩 연출 2/6", "origSpeaker": "이리스 (서쪽 성소)", "origText": "베라 씨, 성소의 신호등을 켰어요. 다리 건너편에서도 보이나요? 빵집 수레가 기다리고 있어요.", "afterSpeaker": "이리스 (국경 초소)", "afterText": "베라 씨, 서쪽 초소의 신호등을 켰어요. 철교 검문소에서도 잘 보이나요? 빵집 수레가 기다리고 있어요.", "reason": "성소가 아닌 서쪽 국경 초소/검문소 시야에 맞도록 위치와 신호등 대사를 자연스럽게 다듬었습니다.", "changed": true, "isNew": false}, {"id": "ending_peace_03", "stage": "오늘도 평화로운 아침", "perspective": "진 엔딩(15/15)", "timing": "엔딩 연출 3/6", "origSpeaker": "베라 (동쪽 철문)", "origText": "잘 보여. 문 올린다! 라울, 빵 하나만 빼 둬. 오늘 밤 당직 서는 친구가 좀 많이 먹거든.", "afterSpeaker": "베라 (황동 철교 검문소)", "afterText": "잘 보여. 문 올린다! 라울, 빵 하나만 빼 둬. 오늘 밤 당직 서는 친구가 좀 많이 먹거든.", "reason": "단일 검문소 지리 설정에 맞춰 화자 위치 표기를 통일했습니다.", "changed": true, "isNew": false, "sfx": "story.gate_open_win", "sfxNote": "끼이이잉— 평화의 철문 상승"}, {"id": "ending_peace_04", "stage": "오늘도 평화로운 아침", "perspective": "진 엔딩(15/15)", "timing": "엔딩 연출 4/6", "origSpeaker": "브루노 9호 (다래네 현관)", "origText": "똑똑—똑. …다녀왔어. 라울이 준 빵이 아직 따뜻합니다. 봉투가 조금 눌렸는데, 괜찮습니까?", "afterSpeaker": "브루노 9호 (다래네 현관)", "afterText": "똑똑—똑. …다녀왔어. 라울이 아침에 구워 준 빵이 아직 따뜻합니다. 제 손이 커서 봉투가 조금 눌렸는데… 괜찮습니까?", "reason": "노크 복선 회수 + 거대한 손으로 빵 봉투를 조심스레 들고 온 브루노 9호의 매력을 살렸습니다.", "changed": true, "isNew": false, "sfx": "story.knock_signal", "sfxNote": "똑똑—똑 (다래네 현관 노크!)"}, {"id": "ending_peace_05", "stage": "오늘도 평화로운 아침", "perspective": "진 엔딩(15/15)", "timing": "엔딩 연출 5/6", "origSpeaker": "다래 (현관에서)", "origText": "“엄마, 의자 하나 더!” 다래가 문을 활짝 열었다. 부엌에서 엄마가 대답했다. “다음엔 노크하고 그냥 들어와. 빵 식어.” 문가에 매어 놓은 아빠의 흰 천이 바람에 흔들렸다.", "afterSpeaker": "다래 (현관문을 활짝 열며)", "afterText": "“와, 진짜 왔네! 엄마, 의자 하나 더! 9호 아저씨가 빵 사 왔어요!”", "reason": "이슈 #27 반영: 다래 말풍선에 합쳐져 있던 엄마 대사를 분리하고 아이의 밝은 말투를 살렸습니다.", "changed": true, "isNew": false}, {"id": "ending_peace_05b", "stage": "오늘도 평화로운 아침", "perspective": "진 엔딩(15/15)", "timing": "신규 보강", "origSpeaker": "", "origText": "", "afterSpeaker": "다래 엄마 (부엌에서 웃으며)", "afterText": "“다음엔 노크만 하고 그냥 들어와, 9호야. 빵 식어.” (열린 문틈으로 난간에 매어 둔 아빠의 빛바랜 흰 천이 아침 바람에 살랑 흔들렸다.)", "reason": "이슈 #27 반영: 다래 말풍선에 합쳐져 있던 엄마 대사를 정식 분리했습니다.", "changed": true, "isNew": true, "sfx": "story.warm_chime", "sfxNote": "따스한 아침 풍경 화음"}, {"id": "ending_peace_06", "stage": "오늘도 평화로운 아침", "perspective": "진 엔딩(15/15)", "timing": "엔딩 연출 6/6", "origSpeaker": "FIN 타이틀 카드", "origText": "[TRUE ENDING · ALL 15 STAGES CLEAR · FIN] 오늘도 평화로운 아침\n장터에 수레가 돌아오고, 다래네 식탁에는 의자가 하나 늘었습니다.\n(안내: 다섯 전장을 끝까지 함께해 주셔서 고맙습니다. 개발 크레딧이 이어집니다.)", "afterSpeaker": "FIN 타이틀 카드", "afterText": "[TRUE ENDING · ALL 15 STAGES CLEAR · FIN] 오늘도 평화로운 아침\n장터에 수레가 돌아오고, 다래네 식탁에는 의자가 하나 늘었습니다.\n(안내: 다섯 전장을 끝까지 함께해 주셔서 고맙습니다. 개발 크레딧이 이어집니다.)", "reason": "", "changed": false, "isNew": false}], "prose": {"id": "ending_book_peace", "stage": "오늘도 평화로운 아침", "perspective": "진 엔딩(15/15)", "timing": "연대기 결말 전문", "origSpeaker": "황금빛 국경 · 첫 장날", "origText": "[흐름] 철교를 함께 지키기로 한 교단과 제국은 주민들이 쓰던 우회로를 되살렸다. 구호 수레가 군락의 굴을 비켜 달리면서 협곡에도 아침이 돌아왔다.\n\n양쪽 경비대가 출발 신호를 함께 확인하고 나서야 06번 수레가 다리를 건넜다. 첫 짐은 장터에서 팔 빵 바구니였다. 협곡의 옛 굴 앞에는 수레바퀴 자국 대신 어린 포자 짐승의 발자국이 찍혀 있었다.\n\n다래네 현관에서 똑똑—똑, 두 번 짧고 한 번 긴 노크가 들렸다. 다래가 문을 열었다. 브루노 9호가 빵 봉투를 양손으로 받쳐 들고 있었다. “다녀왔어.”\n\n엄마가 식탁에 의자를 하나 더 끌어다 놓았다. “다음엔 노크만 하고 그냥 들어와. 빵 식어.” 문을 열어 두자 난간에 매어 놓은 아빠의 빛바랜 흰 천이 흔들렸다.", "afterSpeaker": "황금빛 국경 · 첫 장날", "afterText": "[흐름] 철교를 함께 지키기로 한 교단과 제국은 주민들이 쓰던 우회로를 되살렸다. 구호 수레가 군락의 굴을 비켜 달리면서 협곡에도 아침이 돌아왔다.\n\n양쪽 경비대가 출발 신호를 함께 확인하고 나서야 마을 구호 수레가 다리를 건넜다. 첫 짐은 장터에서 팔 빵 바구니였다. 협곡의 옛 굴 앞에는 수레바퀴 자국 대신 어린 포자 짐승의 발자국이 찍혀 있었다.\n\n다래네 현관에서 똑똑—똑, 두 번 짧고 한 번 긴 노크가 들렸다. 다래가 문을 열었다. 브루노 9호가 빵 봉투를 양손으로 받쳐 들고 있었다. “다녀왔어.”\n\n엄마가 식탁에 의자를 하나 더 끌어다 놓았다. “다음엔 노크만 하고 그냥 들어와. 빵 식어.” 문을 열어 두자 난간에 매어 놓은 아빠의 빛바랜 흰 천이 흔들렸다.", "reason": "연대기 진 엔딩에서도 '06번 수레' 대신 '마을 구호 수레'로 호칭을 통일했습니다.", "changed": true, "isNew": false}}], "sfxCatalog": [{"id": "story.morning_bell", "group": "환경", "label": "아침 종 · 장날 웅성거림", "status": "신규 (또는 ui.click 저음 변형)", "ref": "신규 제작 권장", "desc": "잔잔한 아침 마을 종소리와 따스한 공기감", "fx": null}, {"id": "story.siren_alarm", "group": "긴박", "label": "비상 경보 사이렌 + 경보 종 (웨에에엥~)", "status": "신규 제작 필수", "ref": "base.ally.danger.wav 보조 참고", "desc": "갑자기 울리는 고저 사이렌과 쇠 경보 종으로 평화 붕괴 충격 연출", "fx": "alarm"}, {"id": "story.radio_static", "group": "통신", "label": "무전 잡음 · 수신 비프 (지직— 지직—)", "status": "신규 제작 필수", "ref": "신규 제작 권장", "desc": "수석 사제 본부 통신·공방 수신기 진입 전 짧은 무전 스퀄치/잡음", "fx": "radio"}, {"id": "story.war_horn_panic", "group": "긴박", "label": "출격 나팔 + 먼 포성 + 피란민 비명 + 문 두드림", "status": "신규 레이어 (기존 wave.start 연동)", "ref": "wave.start.wav + 배경 레이어", "desc": "프롤로그 결말 클라이맥스: 긴박한 출격 나팔, 쿵 포성, 웅성거리는 비명, 다급한 노크", "fx": "panic"}, {"id": "story.cannon_distant", "group": "전투", "label": "묵직한 먼 포격 / 땅 울림 (쿵—!)", "status": "기존 변형 / 신규", "ref": "base.ally.hit_01.wav 저음 강조", "desc": "포격 개시·지진·무너진 보금자리 여운의 저음 충격", "fx": "boom"}, {"id": "story.iron_gate_slam", "group": "기믹", "label": "무거운 비상 철문 폐쇄 (콰앙—!)", "status": "신규 제작 권장", "ref": "base.enemy.hit_03.wav 금속 잔향 참고", "desc": "브루노 9호가 비상 철문과 관제실 안전문을 강제 봉쇄하는 굉음", "fx": "boom"}, {"id": "story.door_unlock", "group": "기믹", "label": "안전문 잠금 해제 (철컥! 띠링—)", "status": "신규 제작 권장", "ref": "economy.emitter.done.wav 참고", "desc": "5장 승리 직후 관제실 안전문 비상 잠금이 풀리는 반가운 금속 해제음", "fx": null}, {"id": "story.comm_connect", "group": "통신", "label": "통신선 복구 연결음 (치지직… 삐빅—)", "status": "신규 제작 권장", "ref": "economy.emitter.recovered.wav 참고", "desc": "녹슨 송전탑 회선 복구 및 다래 엄마 응답 연결 신호", "fx": null}, {"id": "story.knock_signal", "group": "시그니처", "label": "다래네 노크 신호 (똑똑—똑)", "status": "핵심 신규 제작 필수", "ref": "신규 제작 (시그니처)", "desc": "짧게 두 번, 길게 한 번 나무/마이크 두드리는 소리 (2장·5장·진 엔딩 회수)", "fx": null}, {"id": "story.cart_creak", "group": "이동", "label": "덜컹덜컹 구호 수레 바퀴 · 방울", "status": "기존 재사용 가능", "ref": "escort.depart.wav / escort.rescued.wav", "desc": "수레가 안전하게 귀환·출발할 때의 목조 바퀴와 작은 방울", "fx": null}, {"id": "story.spore_rustle", "group": "환경", "label": "낮고 낯선 포자 굴 울림 · 유충 울음", "status": "신규 제작 권장", "ref": "신규 제작 권장", "desc": "협곡 안개 속 생명체들의 경고성 울림 및 어린 유충의 작은 울음", "fx": null}, {"id": "story.robot_boot", "group": "기믹", "label": "거대 경비기 경고음 / 복구 진단 (위이잉—)", "status": "기존 변형 가능", "ref": "wave.boss.wav 참고", "desc": "브루노 9호 자동 경고 시동 및 제1원칙·기록 복구 비프", "fx": null}, {"id": "story.truth_transmit", "group": "클라이맥스", "label": "원본 서명 양측 동시 송신 (삐-비-빅!)", "status": "기존 변형 / 신규", "ref": "ability.use.wav + 전파 확산음", "desc": "조작 서명과 08:03 기록 패킷이 교단·제국 양측에 퍼져나가는 카타르시스", "fx": "pulse"}, {"id": "story.gate_open_win", "group": "감동", "label": "거대한 철문 상승 개방 (덜컹… 끼이이잉—)", "status": "신규 제작 권장", "ref": "escort.rescued.wav / jingle.victory.wav 연동", "desc": "휴전 성립 후 황동 철교 철문이 천천히 올라가며 길이 열리는 웅장한 소리", "fx": null}, {"id": "story.well_water", "group": "일상", "label": "우물 도르래 수리 · 콸콸 맑은 물소리", "status": "신규 제작 권장", "ref": "신규 제작 권장", "desc": "어려움 결말에서 베라와 견습공이 고친 우물에서 물이 솟아나는 소리", "fx": null}, {"id": "story.warm_chime", "group": "여운", "label": "따스한 피아노·풍경 화음", "status": "기존 변형 가능", "ref": "escort.lantern.wav / bgm.ending 연동", "desc": "모녀 재회, 아기 포자 생명체 교감, 평화로운 아침 여운", "fx": null}], "bgmCatalog": [{"id": "bgm.story_peace", "file": "StoryAudio/BGM/bgm.story_peace.mp3", "title": "Village Consort", "author": "Kevin MacLeod (incompetech.com)", "license": "CC BY 4.0", "usage": "타이틀 · 전선 지도 · 프롤로그 1~6 · 진 엔딩"}, {"id": "bgm.story_crisis", "file": "StoryAudio/BGM/bgm.story_crisis.mp3", "title": "Industrial Cinematic", "author": "Kevin MacLeod (incompetech.com)", "license": "CC BY 4.0", "usage": "프롤로그 7~9 · 1/3/4장 위기 및 전투"}, {"id": "bgm.story_investigation", "file": "StoryAudio/BGM/bgm.story_investigation.mp3", "title": "Iron Horse", "author": "Kevin MacLeod (incompetech.com)", "license": "CC BY 4.0", "usage": "1~4장 브리핑 · 승리 추리 · 디브리핑"}, {"id": "bgm.story_climax", "file": "StoryAudio/BGM/bgm.story_climax.mp3", "title": "Industrial Revolution", "author": "Kevin MacLeod (incompetech.com)", "license": "CC BY 4.0", "usage": "제5전장 황동 철교 전 구간 (클라이맥스)"}, {"id": "bgm.ending_warm", "file": "StoryAudio/BGM/bgm.ending_warm.mp3", "title": "Heartwarming", "author": "Kevin MacLeod (incompetech.com)", "license": "CC BY 4.0", "usage": "본편 · 어려움 · 악몽 결말"}]};
+
+const state = {
+  mode: 'after',          // 'after' | 'before'
+  unlockAll: true,
+  clearedStages: new Set(),
+  screen: 'title',        // 'title' | 'map' | 'vn' | 'brief' | 'battle' | 'debrief'
+  vnQueue: [],
+  vnIndex: 0,
+  vnTitle: '',
+  vnBg: '../../Assets/Resources/BattleMenus/Frontline/Stage01.png',
+  vnReturn: null,         // callback or { type, stageNum, ... }
+  showDiffInline: false,
+  typingDone: true,
+  autoPlay: false,
+  autoTimer: null,
+  currentStageNum: 1,
+  battleBeat: 0,          // 0=opening, 1=mid, 2=lowHp, 3=rescue, 4+=crisis..., last=finalPush
+  bgmEnabled: true,
+  sfxEnabled: true,
+  currentBgmId: '',
+  lastPlayedKey: '',
+  lastSfxMd: '',
+  memos: JSON.parse(localStorage.getItem('peaceful_war_story_memos_v4') || '{}')
+};
+
+/* --- Real MP3 BGM (Incompetech CC BY 4.0) & Studio Foley SFX (Mixkit Free License) Engine --- */
+const SFX_FILE_CONFIG = {
+  'story.morning_bell':   { file: 'StoryAudio/SFX/story.morning_bell.mp3',   vol: 0.55, maxSec: 5.0 },
+  'story.siren_alarm':    { file: 'StoryAudio/SFX/story.siren_alarm.mp3',    vol: 0.55, maxSec: 4.5 },
+  'story.radio_static':   { file: 'StoryAudio/SFX/story.radio_static.mp3',   vol: 0.45, maxSec: 3.0 },
+  'story.war_horn_panic': { file: 'StoryAudio/SFX/story.war_horn_panic.mp3', vol: 0.65, maxSec: 5.5 },
+  'story.cannon_distant': { file: 'StoryAudio/SFX/story.cannon_distant.mp3', vol: 0.72, maxSec: 4.5 },
+  'story.iron_gate_slam': { file: 'StoryAudio/SFX/story.iron_gate_slam.mp3', vol: 0.72, maxSec: 3.5 },
+  'story.door_unlock':    { file: 'StoryAudio/SFX/story.door_unlock.mp3',    vol: 0.68, maxSec: 2.5 },
+  'story.comm_connect':   { file: 'StoryAudio/SFX/story.comm_connect.mp3',   vol: 0.50, maxSec: 3.2 },
+  'story.knock_signal':   { file: 'StoryAudio/SFX/story.knock_signal.mp3',   vol: 0.80, maxSec: 3.5 },
+  'story.cart_creak':     { file: 'StoryAudio/SFX/story.cart_creak.mp3',     vol: 0.48, maxSec: 4.5 },
+  'story.spore_rustle':   { file: 'StoryAudio/SFX/story.spore_rustle.mp3',   vol: 0.58, maxSec: 3.0 },
+  'story.robot_boot':     { file: 'StoryAudio/SFX/story.robot_boot.mp3',     vol: 0.68, maxSec: 3.2 },
+  'story.truth_transmit': { file: 'StoryAudio/SFX/story.truth_transmit.mp3', vol: 0.55, maxSec: 3.8 },
+  'story.gate_open_win':  { file: 'StoryAudio/SFX/story.gate_open_win.mp3',  vol: 0.70, maxSec: 3.5 },
+  'story.well_water':     { file: 'StoryAudio/SFX/story.well_water.mp3',     vol: 0.65, maxSec: 3.2 },
+  'story.warm_chime':     { file: 'StoryAudio/SFX/story.warm_chime.mp3',     vol: 0.62, maxSec: 4.5 },
+};
+
+let _bgmAudio = null;
+let _bgmFadeTimer = null;
+let _activeSfxAudio = null;
+let _activeSfxTimer = null;
+let _pendingBgmId = '';
+
+function canUseAudio() {
+  return typeof Audio !== 'undefined';
+}
+
+function getBgmTargetForState() {
+  if (state.screen === 'title' || state.screen === 'map') return 'bgm.story_peace';
+  if (state.screen === 'battle') {
+    if (state.currentStageNum === 5) return 'bgm.story_climax';
+    return 'bgm.story_crisis';
+  }
+  if (state.screen === 'brief' || state.screen === 'debrief') {
+    if (state.currentStageNum === 5) return 'bgm.story_climax';
+    return 'bgm.story_investigation';
+  }
+  if (state.screen === 'vn') {
+    const t = state.vnTitle || '';
+    const slide = state.vnQueue[state.vnIndex];
+    const sid = slide ? slide.id : '';
+    if (sid.startsWith('prologue_0')) {
+      const num = parseInt(sid.slice(-2), 10);
+      return num >= 7 ? 'bgm.story_crisis' : 'bgm.story_peace';
+    }
+    if (t.includes('진 엔딩')) return 'bgm.story_peace';
+    if (t.includes('본편 결말') || t.includes('어려움 결말') || t.includes('악몽 결말')) return 'bgm.ending_warm';
+    if (t.includes('제5전장')) return 'bgm.story_climax';
+    if (t.includes('도입 컷신') && (t.includes('제1전장') || t.includes('제4전장'))) return 'bgm.story_crisis';
+    return 'bgm.story_investigation';
+  }
+  return 'bgm.story_peace';
+}
+
+function playBgm(bgmId, force = false) {
+  if (!canUseAudio()) return;
+  if (!force && !state.bgmEnabled) return;
+  const meta = (STORY_DATA.bgmCatalog || []).find(b => b.id === bgmId);
+  if (!meta) return;
+  if (state.currentBgmId === bgmId && _bgmAudio && !_bgmAudio.paused) return;
+
+  const targetVol = 0.28;
+  const old = _bgmAudio;
+  if (_bgmFadeTimer) { clearInterval(_bgmFadeTimer); _bgmFadeTimer = null; }
+
+  const next = new Audio(meta.file);
+  next.loop = true;
+  next.volume = old ? 0.0 : targetVol;
+  _bgmAudio = next;
+  state.currentBgmId = bgmId;
+
+  const p = next.play();
+  if (p && typeof p.catch === 'function') {
+    p.catch(() => {
+      _pendingBgmId = bgmId;
+    });
+  } else {
+    _pendingBgmId = '';
+  }
+
+  if (old) {
+    let step = 0;
+    const steps = 16;
+    const startOld = old.volume;
+    _bgmFadeTimer = setInterval(() => {
+      step++;
+      const frac = Math.min(1, step / steps);
+      try { old.volume = Math.max(0, startOld * (1 - frac)); } catch (e) {}
+      try { if (_bgmAudio === next) next.volume = targetVol * frac; } catch (e) {}
+      if (frac >= 1) {
+        clearInterval(_bgmFadeTimer);
+        _bgmFadeTimer = null;
+        try { old.pause(); old.src = ''; } catch (e) {}
+      }
+    }, 55);
+  }
+}
+
+function stopBgm() {
+  if (_bgmFadeTimer) { clearInterval(_bgmFadeTimer); _bgmFadeTimer = null; }
+  if (_bgmAudio) {
+    try { _bgmAudio.pause(); } catch (e) {}
+  }
+  state.currentBgmId = '';
+}
+
+function toggleBgm() {
+  state.bgmEnabled = !state.bgmEnabled;
+  const b = document.getElementById('btnBgmToggle');
+  if (b) {
+    b.classList.toggle('active', state.bgmEnabled);
+    b.textContent = state.bgmEnabled ? '🎵 BGM' : '🔇 BGM';
+  }
+  if (state.bgmEnabled) playBgm(getBgmTargetForState(), true);
+  else stopBgm();
+}
+
+function stopCurrentSfx() {
+  if (_activeSfxTimer) { clearTimeout(_activeSfxTimer); _activeSfxTimer = null; }
+  if (_activeSfxAudio) {
+    try { _activeSfxAudio.pause(); _activeSfxAudio.currentTime = 0; } catch (e) {}
+    _activeSfxAudio = null;
+  }
+}
+
+function playStorySfx(sfxId, force = false) {
+  if (!sfxId || (!force && !state.sfxEnabled)) return;
+  if (!canUseAudio()) return;
+  const cfg = SFX_FILE_CONFIG[sfxId];
+  if (!cfg) return;
+  stopCurrentSfx();
+  const a = new Audio(cfg.file);
+  a.volume = cfg.vol;
+  _activeSfxAudio = a;
+  const p = a.play();
+  if (p && typeof p.catch === 'function') p.catch(() => {});
+  if (cfg.maxSec) {
+    _activeSfxTimer = setTimeout(() => {
+      if (_activeSfxAudio !== a) return;
+      const startV = a.volume;
+      let k = 0;
+      const fade = setInterval(() => {
+        k++;
+        if (_activeSfxAudio !== a || k >= 10) {
+          clearInterval(fade);
+          if (_activeSfxAudio === a) {
+            try { a.pause(); a.currentTime = 0; } catch (e) {}
+            _activeSfxAudio = null;
+          }
+          return;
+        }
+        try { a.volume = Math.max(0, startV * (1 - k / 10)); } catch (e) {}
+      }, 45);
+    }, Math.max(300, cfg.maxSec * 1000 - 450));
+  }
+}
+
+function toggleSfx() {
+  state.sfxEnabled = !state.sfxEnabled;
+  const b = document.getElementById('btnSfxToggle');
+  if (b) {
+    b.classList.toggle('active', state.sfxEnabled);
+    b.textContent = state.sfxEnabled ? '🔊 SFX' : '🔇 SFX';
+  }
+  if (!state.sfxEnabled) stopCurrentSfx();
+}
+
+function getSfxMeta(sfxId) {
+  return (STORY_DATA.sfxCatalog || []).find(c => c.id === sfxId) || null;
+}
+
+function triggerSlideFx(sfxId) {
+  if (!sfxId || typeof document === 'undefined') return;
+  const meta = getSfxMeta(sfxId);
+  if (!meta || !meta.fx) return;
+  const cls = 'fx-' + meta.fx;
+  const el = document.getElementById('app');
+  if (!el || !el.classList) return;
+  el.classList.remove('fx-alarm', 'fx-boom', 'fx-panic', 'fx-radio', 'fx-pulse');
+  void el.offsetWidth;
+  el.classList.add(cls);
+}
+
+if (typeof document !== 'undefined' && document.addEventListener) {
+  document.addEventListener('pointerdown', () => {
+    if (_pendingBgmId && state.bgmEnabled) {
+      const id = _pendingBgmId;
+      _pendingBgmId = '';
+      playBgm(id, true);
+    }
+  }, { passive: true });
+}
+
+const HERO_PORTRAITS = {
+  '이리스': '../../Assets/Resources/Sprites/Heroes/iris.png',
+  '라울': '../../Assets/Resources/Sprites/Heroes/raul.png',
+  '베라': '../../Assets/Resources/Sprites/Heroes/vera.png',
+  '브루노 9호': '../../Assets/Resources/Sprites/Heroes/bruno.png'
+};
+
+function getHeroKey(speaker) {
+  for (const k of Object.keys(HERO_PORTRAITS)) {
+    if (speaker && speaker.includes(k)) return k;
+  }
+  return null;
+}
+
+function getFactionClass(speaker) {
+  if (!speaker) return 'faction-nar';
+  if (speaker.includes('이리스') || speaker.includes('라울') || speaker.includes('수석 사제') || speaker.includes('본부')) return 'faction-order';
+  if (speaker.includes('베라') || speaker.includes('브루노') || speaker.includes('9호') || speaker.includes('견습공') || speaker.includes('공방')) return 'faction-empire';
+  if (speaker.includes('다래') || speaker.includes('수레') || speaker.includes('엄마') || speaker.includes('주민')) return 'faction-town';
+  return 'faction-nar';
+}
+
+function getNpcBadgeSvg(speaker) {
+  let emoji = '📜', bg = '#273042', ring = '#f0c465', label = '해설';
+  if (speaker.includes('다래 엄마')) { emoji = '🔧'; bg = '#223833'; ring = '#7fe09a'; label = '엄마'; }
+  else if (speaker.includes('다래')) { emoji = '✉️'; bg = '#233b32'; ring = '#7fe09a'; label = '다래'; }
+  else if (speaker.includes('수석 사제') || speaker.includes('본부')) { emoji = '👁️'; bg = '#34223b'; ring = '#f37b87'; label = '수석 사제'; }
+  else if (speaker.includes('수레')) { emoji = '🛒'; bg = '#283342'; ring = '#6bd5f7'; label = '구호 수레'; }
+  else if (speaker.includes('견습공')) { emoji = '⚒️'; bg = '#3b2c20'; ring = '#f49b4e'; label = '견습공'; }
+  else if (speaker.includes('주민')) { emoji = '🏘️'; bg = '#29392c'; ring = '#7fe09a'; label = '협곡 주민'; }
+  return `<div class="portrait-svg-box" style="border-color:${ring};background:${bg}">
+    <svg width="110" height="120" viewBox="0 0 110 120">
+      <circle cx="55" cy="48" r="34" fill="rgba(255,255,255,0.06)" stroke="${ring}" stroke-width="2.5"/>
+      <text x="55" y="59" text-anchor="middle" font-size="34">${emoji}</text>
+      <text x="55" y="104" text-anchor="middle" fill="#eef1f7" font-size="13" font-weight="700">${escapeHtml(label)}</text>
+    </svg>
+  </div>`;
+}
+
+function escapeHtml(s) {
+  return String(s || '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+function setMode(m) {
+  state.mode = m;
+  document.getElementById('btnModeAfter').className = m === 'after' ? 'active-after' : '';
+  document.getElementById('btnModeBefore').className = m === 'before' ? 'active-before' : '';
+  render();
+}
+
+function toggleUnlockAll() {
+  state.unlockAll = !state.unlockAll;
+  const b = document.getElementById('btnUnlockAll');
+  b.classList.toggle('active', state.unlockAll);
+  b.textContent = state.unlockAll ? '🔓 전체 해금' : '🔒 순차 진행';
+  render();
+}
+
+function updateMemoBadge() {
+  const cnt = Object.keys(state.memos).filter(k => state.memos[k] && state.memos[k].trim()).length;
+  document.getElementById('memoCountBadge').textContent = `(${cnt})`;
+}
+
+function getSlideDisplay(slide) {
+  if (!slide) return { speaker: '', text: '', badge: null };
+  if (state.mode === 'before') {
+    if (slide.isNew) {
+      return {
+        speaker: '[원작에 없던 신규 보강 대사]',
+        text: '※ 원작에서는 이 구간이 비어 있어 연결이 끊겼습니다. 상단의 [✨ 개선안]으로 전환하면 보강된 대사를 확인할 수 있습니다.',
+        badge: '신규 구간 (원작 공백)'
+      };
+    }
+    return {
+      speaker: slide.origSpeaker,
+      text: slide.origText,
+      badge: slide.changed ? '원작 원문 (개선 대상)' : null
+    };
+  }
+  return {
+    speaker: slide.afterSpeaker,
+    text: slide.afterText,
+    badge: slide.isNew ? '✨ 신규 보강' : (slide.changed ? '✨ 개선됨' : null)
+  };
+}
+
+function openMap() { stopAuto(); state.screen = 'map'; render(); }
+function startPrologue() {
+  playVn({
+    title: '프롤로그 · 빛과 증기의 세계 (9장)',
+    bg: '../../Assets/Resources/BattleMenus/Frontline/Stage01.png',
+    queue: STORY_DATA.prologue,
+    onComplete: { type: 'startStage', stageNum: 1 }
+  });
+}
+
+function startStage(num) {
+  state.currentStageNum = num;
+  state.screen = 'brief';
+  render();
+}
+
+function startStageIntro(num) {
+  const ch = STORY_DATA.chapters[num - 1];
+  playVn({
+    title: `${ch.title} · 도입 컷신`,
+    bg: ch.bg,
+    queue: ch.intro,
+    onComplete: { type: 'startBattle', stageNum: num }
+  });
+}
+
+function startBattle(num) {
+  state.currentStageNum = num;
+  state.battleBeat = 0;
+  state.screen = 'battle';
+  render();
+}
+
+function getBattleBeats(ch) {
+  const b = ch.battle;
+  const beats = [];
+  if (b.opening) beats.push({ label: '1. 개전', slide: b.opening });
+  if (b.mid) beats.push({ label: '2. 전투 중반', slide: b.mid });
+  if (b.lowHp) beats.push({ label: '3. 성소 위기', slide: b.lowHp });
+  if (b.rescue) beats.push({ label: '4. 구호 수레 귀환', slide: b.rescue });
+  if (b.crisis && b.crisis.length) {
+    b.crisis.forEach((s, idx) => beats.push({ label: `5-${idx+1}. 위기 컷신`, slide: s }));
+  }
+  if (b.finalPush) beats.push({ label: '6. 막판 공세', slide: b.finalPush });
+  return beats;
+}
+
+function startStageVictory(num) {
+  const ch = STORY_DATA.chapters[num - 1];
+  playVn({
+    title: `${ch.title} · 승리 컷신`,
+    bg: ch.bg,
+    queue: ch.victory,
+    onComplete: { type: 'finishStage', stageNum: num }
+  });
+}
+
+function playExtraSide(num, modeKey) {
+  const ch = STORY_DATA.chapters[num - 1];
+  const q = modeKey === 'hard' ? ch.hardCutscene : ch.nightmareCutscene;
+  const label = modeKey === 'hard' ? '어려움(베라 시점)' : '악몽(브루노 9호 시점)';
+  playVn({
+    title: `${ch.title} · ${label}`,
+    bg: ch.bg,
+    queue: q,
+    onComplete: { type: 'debrief', stageNum: num }
+  });
+}
+
+function playEnding(key) {
+  const end = STORY_DATA.endings.find(e => e.key === key);
+  if (!end) return;
+  playVn({
+    title: end.title,
+    bg: end.bg,
+    queue: end.slides,
+    onComplete: { type: 'endingDone', endingKey: key }
+  });
+}
+
+function playVn({ title, bg, queue, onComplete }) {
+  stopAuto();
+  state.screen = 'vn';
+  state.vnTitle = title;
+  state.vnBg = bg;
+  state.vnQueue = queue;
+  state.vnIndex = 0;
+  state.vnReturn = onComplete;
+  state.showDiffInline = false;
+  state.lastPlayedKey = '';
+  render();
+}
+
+function stopAuto() {
+  state.autoPlay = false;
+  if (state.autoTimer) { clearTimeout(state.autoTimer); state.autoTimer = null; }
+}
+
+function toggleAuto() {
+  state.autoPlay = !state.autoPlay;
+  if (state.autoPlay) scheduleAutoNext();
+  else stopAuto();
+  render();
+}
+
+function scheduleAutoNext() {
+  if (!state.autoPlay) return;
+  if (state.autoTimer) clearTimeout(state.autoTimer);
+  state.autoTimer = setTimeout(() => {
+    if (state.screen === 'vn' && state.autoPlay) nextSlide();
+  }, 3200);
+}
+
+function nextSlide() {
+  if (state.vnIndex < state.vnQueue.length - 1) {
+    state.vnIndex++;
+    state.showDiffInline = false;
+    render();
+    if (state.autoPlay) scheduleAutoNext();
+  } else {
+    completeVn();
+  }
+}
+
+function prevSlide() {
+  if (state.vnIndex > 0) {
+    state.vnIndex--;
+    state.showDiffInline = false;
+    render();
+  }
+}
+
+function completeVn() {
+  stopAuto();
+  const ret = state.vnReturn;
+  if (!ret) { openMap(); return; }
+  if (ret.type === 'startStage') startStage(ret.stageNum);
+  else if (ret.type === 'startBattle') startBattle(ret.stageNum);
+  else if (ret.type === 'finishStage') {
+    state.clearedStages.add(ret.stageNum);
+    state.currentStageNum = ret.stageNum;
+    state.screen = 'debrief';
+    render();
+  } else if (ret.type === 'debrief') {
+    state.currentStageNum = ret.stageNum;
+    state.screen = 'debrief';
+    render();
+  } else if (ret.type === 'endingDone') {
+    const order = ['normal', 'hard', 'nightmare', 'peace'];
+    const idx = order.indexOf(ret.endingKey);
+    if (idx >= 0 && idx < order.length - 1) {
+      openEndingFinishModal(ret.endingKey, order[idx + 1]);
+    } else {
+      openMap();
+    }
+  }
+}
+
+function openEndingFinishModal(doneKey, nextKey) {
+  const end = STORY_DATA.endings.find(e => e.key === doneKey);
+  const nextEnd = STORY_DATA.endings.find(e => e.key === nextKey);
+  const prose = state.mode === 'after' ? end.prose.afterText : end.prose.origText;
+  showModal(`🏁 ${end.title} 완료`, `
+    <div class="debrief-box" style="margin-bottom:14px">
+      <h4>📖 연대기 결말 요약</h4>
+      <div>${escapeHtml(prose)}</div>
+    </div>
+    <div class="cta-row">
+      <button class="btn-primary" onclick="closeModal(); playEnding('${nextKey}')">다음 결말 감상: ${escapeHtml(nextEnd.title)} →</button>
+      <button class="btn-secondary" onclick="closeModal(); openMap()">🗺️ 전선 지도로 돌아가기</button>
+    </div>
+  `);
+}
+
+function renderTitle() {
+  return `
+    <div class="title-screen">
+      <div class="title-bg" style="background-image:url('../../Assets/Resources/BattleMenus/Frontline/Stage01.png')"></div>
+      <div class="title-card">
+        <div class="title-kicker">STORY AUDIT &amp; PLAYABLE SIMULATOR</div>
+        <h1 class="title-h1">오늘도 평화로운 전쟁<br/>스토리 개연성 검증 · 플레이어</h1>
+        <p class="title-desc">
+          프롤로그(9장) → 제1~5전장(도입·전투·승리·우편·어려움/악몽 시점) → 4종 결말까지 실제 게임 흐름대로 직접 넘겨 보며 검증할 수 있습니다.
+          상단의 <b>[✨ 개선안] / [📜 원작]</b> 버튼으로 지리·동기·단서 연결이 어떻게 바뀌는지 즉시 비교해 보세요.
+        </p>
+        <div class="title-grid">
+          <div class="mini-feature"><b>🗺️ 지리 &amp; 세계관 완전 일치</b>국경 정찰 요새 · 송전탑 통신선 · 포격 단절 · 협곡 피해 마을 · 보호소까지 한눈에</div>
+          <div class="mini-feature"><b>🔍 세 줄 홈 &amp; 수석 사제 동기</b>1장 단서 회수 + 합동 검문 봉쇄 &amp; 수레 징발·코어 밀반출</div>
+          <div class="mini-feature"><b>🕒 3시점 정렬 &amp; 5장 추가</b>4장 악몽 스포일러 제거 + 5장 베라/9호 승리 대사 신설</div>
+        </div>
+        <div class="cta-row">
+          <button class="btn-primary" onclick="startPrologue()">▶ 프롤로그부터 처음처럼 플레이</button>
+          <button class="btn-secondary" onclick="openMap()">🗺️ 전선 지도로 원하는 장 바로 가기</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderMap() {
+  const isAfter = state.mode === 'after';
+  const chFocus = STORY_DATA.chapters[Math.max(0, Math.min(4, state.currentStageNum - 1))];
+  const svgHtml = isAfter ? `
+    <div class="world-map-stage">
+      <img class="world-map-bg" src="StoryPlayer_WorldMap.jpg" alt="황동 철교로 가는 전선 지도" />
+      <svg class="world-map-overlay" viewBox="0 0 1600 900" preserveAspectRatio="none">
+        <defs>
+          <marker id="arrGold" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#f0c465"/>
+          </marker>
+          <marker id="arrAmber" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+            <path d="M 0 1 L 10 5 L 0 9 z" fill="#f49b4e"/>
+          </marker>
+        </defs>
+        <!-- 서쪽 진행 경로: 1 -> (갈림길) -> 2(샛길 통신탑) -> 3(공방) -> 4(대기소·협곡 피해 마을·포자 굴 우회) -> 보호소 -> 5(서쪽 검문소) -->
+        <path d="M 215 510 Q 270 460 320 420" stroke="#f0c465" stroke-width="4" stroke-dasharray="11 8" fill="none" opacity="0.9"/>
+        <path d="M 315 415 Q 290 320 315 245" stroke="#f0c465" stroke-width="4" stroke-dasharray="10 7" fill="none" marker-end="url(#arrGold)" opacity="0.9"/>
+        <path d="M 325 450 Q 515 450 715 405" stroke="#f0c465" stroke-width="4.5" stroke-dasharray="13 8" fill="none" marker-end="url(#arrGold)" opacity="0.92"/>
+        <path d="M 715 418 Q 625 505 645 585 Q 690 615 805 605 Q 720 680 730 740 Q 870 795 960 748 Q 1085 695 1115 620 Q 1145 555 1142 435" stroke="#f0c465" stroke-width="4.5" stroke-dasharray="12 8" fill="none" marker-end="url(#arrGold)" opacity="0.92"/>
+        <!-- 직통 철로 폭격 · 완전 단절 -->
+        <line x1="775" y1="408" x2="1080" y2="375" stroke="#f37b87" stroke-width="5" stroke-dasharray="10 8" opacity="0.95"/>
+        <!-- 리더 라인: 보조 포인트 연결 -->
+        <line x1="490" y1="535" x2="495" y2="455" stroke="#6bd5f7" stroke-width="1.8" stroke-dasharray="4 4" opacity="0.8"/>
+        <line x1="1125" y1="220" x2="1142" y2="318" stroke="#f0c465" stroke-width="2" stroke-dasharray="4 4" opacity="0.85"/>
+        <line x1="1275" y1="498" x2="1158" y2="380" stroke="#f0c465" stroke-width="2" stroke-dasharray="4 4" opacity="0.85"/>
+        <line x1="1172" y1="548" x2="1192" y2="498" stroke="#7fe09a" stroke-width="1.8" stroke-dasharray="4 4" opacity="0.85"/>
+        <line x1="1308" y1="810" x2="1275" y2="758" stroke="#7fe09a" stroke-width="1.8" stroke-dasharray="4 4" opacity="0.85"/>
+        <!-- 베라 공방 통신실 -> 동쪽 제국 본토 무전 교신 -->
+        <path d="M 685 205 Q 1030 50 1375 135" stroke="#f49b4e" stroke-width="4" stroke-dasharray="8 8" fill="none" marker-end="url(#arrAmber)" opacity="0.92"/>
+        <line x1="1455" y1="418" x2="1455" y2="335" stroke="#f49b4e" stroke-width="2" stroke-dasharray="4 4" opacity="0.85"/>
+      </svg>
+
+      <div class="map-zone-badge" style="left:12px;color:var(--cyan)">◀ 서쪽: 광휘 교단 국경</div>
+      <div class="map-zone-badge" style="left:46%;transform:translateX(-50%);color:var(--green)">● 중앙: 제국 철교 전초 (공방 · 협곡 우회)</div>
+      <div class="map-zone-badge" style="right:12px;color:var(--amber)">동쪽: 증기 제국 본토 ▶</div>
+
+      <button class="map-pin order" style="left:13%;top:85%" onclick="startStage(1)">
+        <span class="pin-tag">1장 · 초입</span>
+        <span class="pin-name">황금빛 국경 (성소 · 다래네)</span>
+      </button>
+      <button class="map-pin order" style="left:28%;top:13.5%" onclick="startStage(2)">
+        <span class="pin-tag">2장 · 샛길 구 통신탑</span>
+        <span class="pin-name">녹슨 송전탑 (정찰병 점거)</span>
+      </button>
+      <div class="map-pin static mini order" style="left:31%;top:62%">
+        <span class="pin-tag">국경 · 대치선</span>
+        <span class="pin-name">정찰 요새 (1장 전투)</span>
+      </div>
+      <button class="map-pin empire" style="left:46%;top:22%" onclick="startStage(3)">
+        <span class="pin-tag">3장 · 제국 철교 전초</span>
+        <span class="pin-name">잿빛 공방 (베라 · 통신실)</span>
+      </button>
+      <div class="map-pin static blocked" style="left:60%;top:30%">
+        <span class="pin-tag">✕ 직통 철로 폭격 · 완전 단절</span>
+      </div>
+      <div class="map-pin static mini canyon" style="left:41%;top:74%">
+        <span class="pin-tag">우회 표식</span>
+        <span class="pin-name">옛 수레 대기소 · 흰 천</span>
+      </div>
+      <button class="map-pin canyon" style="left:57%;top:92%" onclick="startStage(4)">
+        <span class="pin-tag">4장 · 우회 옛길 (피해 마을)</span>
+        <span class="pin-name">포자 협곡 (붕괴 지붕 · 우물)</span>
+      </button>
+      <div class="map-pin static mini canyon" style="left:82%;top:92.5%">
+        <span class="pin-tag">4장 · 악몽/진 엔딩</span>
+        <span class="pin-name">포자 굴 · 무너진 보금자리</span>
+      </div>
+      <div class="map-pin static mini canyon" style="left:72%;top:64%">
+        <span class="pin-tag">악몽 엔딩</span>
+        <span class="pin-name">다리 옆 보호소</span>
+      </div>
+      <div class="map-pin static" style="left:70%;top:20%">
+        <span class="pin-tag">검문소 2층 관제실</span>
+        <span class="pin-name">다래 엄마 (고립)</span>
+      </div>
+      <button class="map-pin" style="left:86.5%;top:60%" onclick="startStage(5)">
+        <span class="pin-tag">5장 · 검문소 1층 (최종)</span>
+        <span class="pin-name">서쪽 철문 (브루노 9호)</span>
+      </button>
+      <div class="map-pin static empire" style="left:89%;top:46%">
+        <span class="pin-tag">제국 본토 사령부 · 포대</span>
+        <span class="pin-name">무전 수신 · 정전 명령 대기</span>
+      </div>
+    </div>
+  ` : `
+    <svg class="map-svg" viewBox="0 0 960 240">
+      <rect x="0" y="0" width="960" height="240" fill="rgba(243,123,135,0.06)"/>
+      <text x="20" y="28" fill="#f37b87" font-size="13" font-weight="700">⚠ 기존(Before) 동선 모순: 제국 공방을 거쳤는데 협곡으로 우회하면 다시 1장 옆 철교로 돌아오는 원형 루프</text>
+      <path d="M 120 130 Q 250 55 430 65 Q 640 70 720 140 Q 640 210 380 185" stroke="#f37b87" stroke-width="3" stroke-dasharray="6 4" fill="none"/>
+      <circle cx="120" cy="130" r="26" fill="#232b3a" stroke="#9aa5b9"/>
+      <text x="120" y="134" text-anchor="middle" fill="#fff" font-size="11">1. 황금빛 국경</text>
+      <circle cx="280" cy="75" r="24" fill="#232b3a" stroke="#9aa5b9"/>
+      <text x="280" y="79" text-anchor="middle" fill="#fff" font-size="11">2. 송전탑</text>
+      <circle cx="480" cy="72" r="26" fill="#232b3a" stroke="#f37b87"/>
+      <text x="480" y="76" text-anchor="middle" fill="#f37b87" font-size="11">3. 잿빛 공방?</text>
+      <circle cx="715" cy="145" r="26" fill="#232b3a" stroke="#9aa5b9"/>
+      <text x="715" y="149" text-anchor="middle" fill="#fff" font-size="11">4. 포자 협곡</text>
+      <circle cx="380" cy="185" r="28" fill="#232b3a" stroke="#f37b87"/>
+      <text x="380" y="182" text-anchor="middle" fill="#f37b87" font-size="11">5. 황동 철교</text>
+      <text x="380" y="198" text-anchor="middle" fill="#f37b87" font-size="9.5">(왜 다시 여기?)</text>
+    </svg>
+  `;
+
+  const cardsHtml = STORY_DATA.chapters.map((ch) => {
+    const locked = !state.unlockAll && ch.num > 1 && !state.clearedStages.has(ch.num - 1);
+    const clue = isAfter ? ch.clueAfter : ch.clueOrig;
+    return `
+      <div class="stage-card ${locked ? 'locked' : ''}">
+        <div class="stage-thumb" style="background-image:url('${ch.bg}')">
+          <div class="stage-num">${ch.subtitle} ${state.clearedStages.has(ch.num) ? '· ✔ 완료' : ''}</div>
+        </div>
+        <div class="stage-body">
+          <div class="stage-title">${ch.title}</div>
+          <div class="stage-clue">${escapeHtml(clue)}</div>
+          <button class="ctrl-btn primary" onclick="startStage(${ch.num})">▶ 이 전장 플레이</button>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  const endingsHtml = STORY_DATA.endings.map(e => `
+    <button class="ending-card" onclick="playEnding('${e.key}')">
+      <div class="tag">${escapeHtml(e.unlock)}</div>
+      <div class="name">${escapeHtml(e.title)}</div>
+      <div class="sub">클릭해 엔딩 컷신 &amp; 결말 기록 바로 보기</div>
+    </button>
+  `).join('');
+
+  return `
+    <div class="map-view">
+      <div class="section-head">
+        <div>
+          <h2>🗺️ 황동 철교로 가는 전선 지도 (${isAfter ? '개선된 서→동 일방향 구조' : '기존 원형 루프 모순 비교'})</h2>
+          <div class="section-sub">각 장 노드를 누르면 작전 브리핑 → 도입 → 전투 → 승리 → 우편/어려움/악몽 시점을 그대로 체험할 수 있습니다.</div>
+        </div>
+        <button class="ctrl-btn" onclick="startPrologue()">📖 프롤로그(세계관 9장) 다시 보기</button>
+      </div>
+      <div class="map-canvas-box">${svgHtml}</div>
+      <div class="stage-cards">${cardsHtml}</div>
+      <div class="section-head"><div><h2>🏁 4종 결말 (엔딩 시네마틱 바로 감상)</h2></div></div>
+      <div class="ending-row">${endingsHtml}</div>
+    </div>
+  `;
+}
+
+function renderVn() {
+  const slide = state.vnQueue[state.vnIndex];
+  const disp = getSlideDisplay(slide);
+  const heroKey = getHeroKey(disp.speaker);
+  const factionCls = getFactionClass(disp.speaker);
+  const memoVal = state.memos[slide.id] || '';
+  const ch = STORY_DATA.chapters[state.currentStageNum - 1];
+
+  let actorHtml = '';
+  if (heroKey) {
+    actorHtml = `<div class="portrait-card"><img class="portrait-img" src="${HERO_PORTRAITS[heroKey]}" alt="${escapeHtml(heroKey)}"/></div>`;
+  } else if (disp.speaker) {
+    actorHtml = `<div class="portrait-card">${getNpcBadgeSvg(disp.speaker)}</div>`;
+  }
+
+  let diffHtml = '';
+  if (state.showDiffInline && (slide.changed || slide.isNew)) {
+    diffHtml = `
+      <div class="diff-drawer">
+        <div><b style="color:var(--green)">💡 개선 사유:</b> ${escapeHtml(slide.reason || '표기 및 흐름 정돈')}</div>
+        <div class="row"><b style="color:var(--amber)">📜 원작(Before):</b> ${slide.isNew ? '(없음 — 새로 추가된 보강 대사)' : escapeHtml(`[${slide.origSpeaker}] ${slide.origText}`)}</div>
+        <div class="row"><b style="color:var(--cyan)">✨ 개선(After):</b> ${escapeHtml(`[${slide.afterSpeaker}] ${slide.afterText}`)}</div>
+        ${slide.sfx ? `<div class="row"><b style="color:var(--amber)">🔊 PR 효과음 큐:</b> <code>"sfx": "${escapeHtml(slide.sfx)}"</code> · ${escapeHtml(slide.sfxNote || '')}</div>` : ''}
+      </div>
+    `;
+  }
+  const sfxHtml = slide.sfx
+    ? `<button class="sfx-pill" title="클릭하면 효과음을 다시 듣습니다" onclick="playStorySfx('${escapeHtml(slide.sfx)}', true); triggerSlideFx('${escapeHtml(slide.sfx)}')">🔊 <code>${escapeHtml(slide.sfx)}</code> · ${escapeHtml(slide.sfxNote || '')}</button>`
+    : '';
+
+  return `
+    <div class="vn-wrap">
+      <div class="vn-backdrop" style="background-image:url('${state.vnBg}')"></div>
+      <div class="vn-gradient"></div>
+      <div class="vn-hud">
+        <div class="vn-loc-pill">📍 ${escapeHtml(state.vnTitle)} · (${state.vnIndex + 1} / ${state.vnQueue.length})</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="pill-btn ${state.autoPlay ? 'active' : ''}" onclick="toggleAuto()">${state.autoPlay ? '⏸ 자동재생 중' : '▶ 자동재생'}</button>
+          <button class="pill-btn" onclick="completeVn()">⏭ 이 컷신 마치고 다음 단계로</button>
+        </div>
+      </div>
+      <div class="vn-actors">${actorHtml}</div>
+      <div class="dialogue-area">
+        ${diffHtml}
+        <div class="dialogue-box">
+          <div class="speaker-row">
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+              <span class="speaker-badge ${factionCls}">${escapeHtml(disp.speaker || '내레이션 / 상황')}</span>
+              ${sfxHtml}
+            </div>
+            <div style="display:flex;gap:8px;align-items:center">
+              ${disp.badge ? `<button class="tag-improved" onclick="state.showDiffInline=!state.showDiffInline;render()">${disp.badge} · 원문 비교 ${state.showDiffInline ? '▲' : '▼'}</button>` : ''}
+              <button class="ctrl-btn" onclick="openSlideMemoModal('${escapeHtml(slide.id)}')">📝 메모${memoVal ? ' ✔' : ''}</button>
+            </div>
+          </div>
+          <div class="dialogue-text" onclick="nextSlide()">${escapeHtml(disp.text)}</div>
+          <div class="dialogue-controls">
+            <span>ID: <code>${escapeHtml(slide.id)}</code> · ${escapeHtml(slide.timing || '')} · (클릭 또는 Space/Enter로 다음)</span>
+            <div class="ctrl-btns">
+              <button class="ctrl-btn" onclick="prevSlide()" ${state.vnIndex === 0 ? 'disabled style="opacity:0.4"' : ''}>◀ 이전</button>
+              <button class="ctrl-btn primary" onclick="nextSlide()">${state.vnIndex === state.vnQueue.length - 1 ? '다음 단계로 ▶' : '다음 ▶'}</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderBrief() {
+  const ch = STORY_DATA.chapters[state.currentStageNum - 1];
+  const disp = getSlideDisplay(ch.brief);
+  const pos = ch.positions;
+  return `
+    <div class="center-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px">
+        <div>
+          <div style="color:var(--gold);font-size:12px;font-weight:700">STAGE 0${ch.num} · 작전 브리핑</div>
+          <h2 style="margin:4px 0 0">${escapeHtml(ch.title)} (${escapeHtml(ch.subtitle)})</h2>
+        </div>
+        ${disp.badge ? `<span class="tag-improved">${disp.badge}</span>` : ''}
+      </div>
+      <div class="battle-lane" style="background-image:url('${ch.bg}')">
+        <div class="squad-strip">
+          ${ch.allies.map(u => `<img class="unit-sprite" src="../../Assets/Resources/Sprites/Units/${u}.png" alt="${u}"/>`).join('')}
+        </div>
+        <div class="squad-strip">
+          ${ch.enemies.map(u => `<img class="unit-sprite enemy" src="../../Assets/Resources/Sprites/Units/${u}.png" alt="${u}"/>`).join('')}
+          ${ch.boss ? `<img class="unit-sprite enemy boss" src="../../Assets/Resources/Sprites/Heroes/${ch.boss}.png" alt="${ch.boss}"/>` : ''}
+        </div>
+      </div>
+      <div class="debrief-box" style="margin-bottom:14px">
+        <h4>📋 작전 개요</h4>
+        <div>${escapeHtml(disp.text)}</div>
+      </div>
+      <div class="debrief-box" style="margin-bottom:16px">
+        <h4>📌 이 시점 주요 인물 위치 (${state.mode === 'after' ? '개선안 기준' : '참고'})</h4>
+        <div>• <b>이리스·라울·다래</b>: ${escapeHtml(pos.iris)}<br/>• <b>베라</b>: ${escapeHtml(pos.vera)}<br/>• <b>다래 엄마</b>: ${escapeHtml(pos.mom)}<br/>• <b>브루노 9호</b>: ${escapeHtml(pos.bruno)}</div>
+      </div>
+      <div class="cta-row">
+        <button class="btn-primary" onclick="startStageIntro(${ch.num})">▶ 도입 컷신 시작 (${ch.intro.length}장)</button>
+        <button class="btn-secondary" onclick="startBattle(${ch.num})">⚔️ 전투 장면으로 바로 이동</button>
+        <button class="btn-secondary" onclick="openMap()">🗺️ 지도로</button>
+      </div>
+    </div>
+  `;
+}
+
+function renderBattle() {
+  const ch = STORY_DATA.chapters[state.currentStageNum - 1];
+  const beats = getBattleBeats(ch);
+  const idx = Math.max(0, Math.min(beats.length - 1, state.battleBeat));
+  const cur = beats[idx];
+  const disp = getSlideDisplay(cur.slide);
+  const factionCls = getFactionClass(disp.speaker);
+
+  return `
+    <div class="center-card">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+        <div>
+          <div style="color:var(--gold);font-size:12px;font-weight:700">⚔️ 실시간 전투 인게임 대사 흐름</div>
+          <h2 style="margin:2px 0 0">${escapeHtml(ch.title)}</h2>
+        </div>
+        <button class="pill-btn" onclick="startStageVictory(${ch.num})">⚡ 전투 즉시 승리(승리 컷신으로)</button>
+      </div>
+      <div class="beat-pills">
+        ${beats.map((b, i) => `<button class="beat-pill ${i === idx ? 'current' : (i < idx ? 'done' : '')}" onclick="state.battleBeat=${i};render()">${escapeHtml(b.label)}</button>`).join('')}
+      </div>
+      <div class="battle-lane" style="background-image:url('${ch.bg}')">
+        <div class="squad-strip">
+          ${ch.allies.map(u => `<img class="unit-sprite" src="../../Assets/Resources/Sprites/Units/${u}.png" alt="${u}"/>`).join('')}
+        </div>
+        <div class="squad-strip">
+          ${ch.enemies.map(u => `<img class="unit-sprite enemy" src="../../Assets/Resources/Sprites/Units/${u}.png" alt="${u}"/>`).join('')}
+          ${ch.boss ? `<img class="unit-sprite enemy boss" src="../../Assets/Resources/Sprites/Heroes/${ch.boss}.png" alt="${ch.boss}"/>` : ''}
+        </div>
+      </div>
+      <div class="dialogue-box" style="margin-top:12px">
+        <div class="speaker-row">
+          <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+            <span class="speaker-badge ${factionCls}">${escapeHtml(disp.speaker)}</span>
+            ${cur.slide.sfx ? `<button class="sfx-pill" onclick="playStorySfx('${escapeHtml(cur.slide.sfx)}', true); triggerSlideFx('${escapeHtml(cur.slide.sfx)}')">🔊 <code>${escapeHtml(cur.slide.sfx)}</code> · ${escapeHtml(cur.slide.sfxNote || '')}</button>` : ''}
+          </div>
+          ${disp.badge ? `<span class="tag-improved">${disp.badge}</span>` : ''}
+        </div>
+        <div class="dialogue-text">${escapeHtml(disp.text)}</div>
+        <div class="dialogue-controls">
+          <span>전투 타임라인 (${idx + 1} / ${beats.length})</span>
+          <div class="ctrl-btns">
+            <button class="ctrl-btn" onclick="if(state.battleBeat>0){state.battleBeat--;render();}" ${idx===0?'disabled style="opacity:0.4"':''}>◀ 이전 대사</button>
+            <button class="ctrl-btn primary" onclick="if(state.battleBeat < ${beats.length-1}){state.battleBeat++;render();}else{startStageVictory(${ch.num});}">${idx === beats.length - 1 ? '🏆 전투 승리 & 컷신 보기 ▶' : '다음 전투 대사 ▶'}</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+function renderDebrief() {
+  const ch = STORY_DATA.chapters[state.currentStageNum - 1];
+  const isAfter = state.mode === 'after';
+  const clueText = isAfter ? ch.clueAfter : ch.clueOrig;
+  const nLet = getSlideDisplay(ch.letters.normal);
+  const hLet = getSlideDisplay(ch.letters.hard);
+  const nmLet = getSlideDisplay(ch.letters.nightmare);
+  const nextBtn = ch.num < 5
+    ? `<button class="btn-primary" onclick="startStage(${ch.num + 1})">다음 전장: 제${ch.num + 1}전장으로 이동 ▶</button>`
+    : `<button class="btn-primary" onclick="playEnding('normal')">🏁 본편 결말(첫 수레가 건넌 날) 재생 ▶</button>`;
+
+  return `
+    <div class="center-card">
+      <div style="color:var(--green);font-size:12.5px;font-weight:700">✔ STAGE 0${ch.num} 승리 · 사건 수사 및 시점 기록</div>
+      <h2 style="margin:4px 0 12px">${escapeHtml(ch.title)} 완료</h2>
+      <div class="debrief-box" style="border-color:var(--gold);background:rgba(240,196,101,0.08);margin-bottom:14px">
+        <h4>🔎 ${escapeHtml(ch.clueTitle)}</h4>
+        <div>${escapeHtml(clueText)}</div>
+      </div>
+      <div class="debrief-grid">
+        <div class="debrief-box">
+          <h4>📘 이리스의 현장 기록 (일반)</h4>
+          <div>${escapeHtml(nLet.text)}</div>
+        </div>
+        <div class="debrief-box">
+          <h4>📙 베라의 수첩 (어려움 시점)</h4>
+          <div style="margin-bottom:10px">${escapeHtml(hLet.text)}</div>
+          <button class="ctrl-btn" onclick="playExtraSide(${ch.num}, 'hard')">▶ 어려움 승리 컷신 보기 (${ch.hardCutscene.length}장)</button>
+        </div>
+        <div class="debrief-box">
+          <h4>📓 브루노 9호 당직 일지 (악몽 시점)</h4>
+          <div style="margin-bottom:10px">${escapeHtml(nmLet.text)}</div>
+          <button class="ctrl-btn" onclick="playExtraSide(${ch.num}, 'nightmare')">▶ 악몽 승리 컷신 보기 (${ch.nightmareCutscene.length}장)</button>
+        </div>
+      </div>
+      <div class="cta-row">
+        ${nextBtn}
+        <button class="btn-secondary" onclick="openMap()">🗺️ 전선 지도로</button>
+      </div>
+    </div>
+  `;
+}
+
+function showModal(title, bodyHtml) {
+  document.getElementById('modalRoot').innerHTML = `
+    <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+      <div class="modal-panel">
+        <div class="modal-head">
+          <h3>${escapeHtml(title)}</h3>
+          <button class="ctrl-btn" onclick="closeModal()">✕ 닫기</button>
+        </div>
+        ${bodyHtml}
+      </div>
+    </div>
+  `;
+}
+
+function closeModal() { document.getElementById('modalRoot').innerHTML = ''; }
+
+function openClues() {
+  const isAfter = state.mode === 'after';
+  const rows = STORY_DATA.chapters.map(ch => `
+    <div class="debrief-box" style="margin-bottom:10px">
+      <h4>${escapeHtml(ch.clueTitle)}</h4>
+      <div>${escapeHtml(isAfter ? ch.clueAfter : ch.clueOrig)}</div>
+    </div>
+  `).join('');
+  showModal(`🔎 단서·인과 수첩 (${isAfter ? '개선안 기준' : '원작 기준'})`, `
+    <div class="debrief-box" style="border-color:var(--cyan);margin-bottom:14px">
+      <h4>🧩 수석 사제 음모의 전체 인과 (${isAfter ? '모순 해소됨' : '기존 원문 한계'})</h4>
+      <div>${isAfter
+        ? '0) 오랜 전쟁 뒤 두 나라는 불안한 휴전 중(민간 장터·공동 정비는 열렸지만 국경 포대는 여전히 경계 태세) → 1) 교단 수석 사제가 「인공 신 현현」을 위해 제국 서쪽 교두보(잿빛 공방) 특수 선반(세 줄 홈) 코어 부품을 「철교 합동 점검」 명목으로 위장 발주 → 2) 08:03 가짜 경보를 송전탑 연결쇠로 발송해 휴전 파기·전시 계엄 유발 → 3) 서쪽 검문소 2층 관제실에 있던 다래 엄마의 납품 원본 열람을 막기 위해 합동 프로토콜로 1층 9호를 비상 봉쇄 → 4) 전시 징발령으로 마을 구호 수레(전표 코드 06호)를 돌려 협곡 옛길로 연구 장비를 빼돌리려 했으나, 9호 보조 저장소의 서명 원본을 이리스(검문소)가 잿빛 공방 통신실의 베라에게 송신해 본토 포대까지 즉시 정전되며 전모 폭로!'
+        : '원작에서는 ① 왜 장비를 철교 너머로 보내려면서 철교를 봉쇄했는지, ② 1장 세 줄 홈이 왜 두 진영 모두에 있었는지, ③ 교단 수석 사제가 왜 제국 경비기 9호를 덮어쓸 수 있었는지 설명이 빠져 있습니다.'}</div>
+    </div>
+    ${rows}
+  `);
+}
+
+function openSlideMemoModal(slideId) {
+  const val = state.memos[slideId] || '';
+  showModal(`📝 대사 검수 메모 (${slideId})`, `
+    <p style="font-size:13px;color:var(--muted);margin-top:0">이 장면에 대해 다듬고 싶은 말투나 의견을 적어 두시면 브라우저에 자동 저장되고, [검수 메모]에서 한꺼번에 복사할 수 있습니다.</p>
+    <textarea id="memoEditBox" class="memo-input" placeholder="예: 이 대사는 조금 더 다급하게 표현하면 좋겠음">${escapeHtml(val)}</textarea>
+    <div class="cta-row" style="margin-top:12px">
+      <button class="btn-primary" onclick="saveSlideMemo('${escapeHtml(slideId)}')">저장</button>
+      <button class="btn-secondary" onclick="closeModal()">취소</button>
+    </div>
+  `);
+}
+
+function saveSlideMemo(slideId) {
+  const txt = document.getElementById('memoEditBox').value;
+  if (txt.trim()) state.memos[slideId] = txt.trim();
+  else delete state.memos[slideId];
+  localStorage.setItem('peaceful_war_story_memos_v4', JSON.stringify(state.memos));
+  updateMemoBadge();
+  closeModal();
+  render();
+}
+
+function copyLastMemo() {
+  if (!state.lastMemoMd) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(state.lastMemoMd).then(() => alert('클립보드에 복사되었습니다!'));
+  }
+}
+
+function openMemos() {
+  const keys = Object.keys(state.memos).filter(k => state.memos[k] && state.memos[k].trim());
+  const md = keys.length
+    ? keys.map(k => `- **\`${k}\`**: ${state.memos[k]}`).join('\n')
+    : '(아직 저장된 메모가 없습니다. 컷신 중 [📝 메모] 버튼을 눌러 의견을 남길 수 있습니다.)';
+  state.lastMemoMd = md;
+  showModal('📝 저장된 검수 메모', `
+    <pre style="white-space:pre-wrap;background:#0c0f15;padding:14px;border-radius:10px;border:1px solid var(--border);font-size:13px">${escapeHtml(md)}</pre>
+    <div class="cta-row" style="margin-top:12px">
+      <button class="btn-primary" onclick="copyLastMemo()">📋 마크다운 복사</button>
+      <button class="btn-secondary" onclick="if(confirm('모든 메모를 지울까요?')){state.memos={};localStorage.removeItem('peaceful_war_story_memos_v4');updateMemoBadge();openMemos();}">🗑️ 전체 비우기</button>
+    </div>
+  `);
+}
+
+function copyLastSfxMd() {
+  if (!state.lastSfxMd) return;
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(state.lastSfxMd).then(() => alert('PR용 SFX 큐시트가 클립보드에 복사되었습니다!'));
+  }
+}
+
+function collectSfxUsage() {
+  const usage = {};
+  const add = (s) => {
+    if (!s || !s.sfx) return;
+    if (!usage[s.sfx]) usage[s.sfx] = [];
+    usage[s.sfx].push(`${s.id} (${s.sfxNote || ''})`);
+  };
+  STORY_DATA.prologue.forEach(add);
+  STORY_DATA.chapters.forEach(ch => {
+    ch.intro.forEach(add);
+    Object.values(ch.battle).forEach(v => Array.isArray(v) ? v.forEach(add) : add(v));
+    ch.victory.forEach(add);
+    ch.hardCutscene.forEach(add);
+    ch.nightmareCutscene.forEach(add);
+  });
+  STORY_DATA.endings.forEach(e => e.slides.forEach(add));
+  return usage;
+}
+
+function openSfxSheet() {
+  const usage = collectSfxUsage();
+  const catalog = STORY_DATA.sfxCatalog || [];
+  const bgmList = STORY_DATA.bgmCatalog || [];
+  const bgmHtml = bgmList.map(b => `
+    <div class="debrief-box" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;border-color:rgba(107,213,247,0.32)">
+      <div style="flex:1;min-width:250px">
+        <div><span class="tag-improved" style="margin-right:6px;background:rgba(107,213,247,0.16);color:var(--cyan);border-color:rgba(107,213,247,0.4)">BGM</span><code style="color:var(--cyan);font-weight:700">${escapeHtml(b.id)}</code> · <b>${escapeHtml(b.title)}</b></div>
+        <div style="margin-top:4px;font-size:12.5px;color:var(--muted)">${escapeHtml(b.usage)} · ${escapeHtml(b.author)} (${escapeHtml(b.license)})</div>
+      </div>
+      <button class="ctrl-btn primary" onclick="playBgm('${escapeHtml(b.id)}', true)">▶ 재생</button>
+    </div>
+  `).join('');
+  const rowsHtml = catalog.map(c => {
+    const uses = usage[c.id] || [];
+    return `
+      <div class="debrief-box" style="margin-bottom:8px;display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap">
+        <div style="flex:1;min-width:260px">
+          <div><span class="tag-improved" style="margin-right:6px">${escapeHtml(c.group)}</span><code style="color:var(--amber);font-weight:700">${escapeHtml(c.id)}</code> · <b>${escapeHtml(c.label)}</b></div>
+          <div style="margin-top:4px;font-size:12.5px;color:var(--muted)">${escapeHtml(c.desc)} · 에셋: <b>Mixkit 실사 MP3</b></div>
+          <div style="margin-top:5px;font-size:12px;color:#cfd6e3">적용 슬라이드 (${uses.length}곳): ${uses.map(u => `<code style="color:var(--cyan)">${escapeHtml(u.split(' ')[0])}</code>`).join(', ')}</div>
+        </div>
+        <button class="ctrl-btn primary" onclick="playStorySfx('${escapeHtml(c.id)}', true)">▶ 미리 듣기</button>
+      </div>
+    `;
+  }).join('');
+  const mdLines = [
+    '### BGM (Incompetech · CC BY 4.0)',
+    '| BGM ID | 원곡명 | 용도 | 라이선스 |',
+    '|---|---|---|---|',
+    ...bgmList.map(b => `| \`${b.id}\` | *${b.title}* | ${b.usage} | ${b.license} (Kevin MacLeod) |`),
+    '',
+    '### SFX (Mixkit Free License · 상업적 이용 가능)',
+    '| SFX ID | 분류 | 효과음 | 적용 위치 (`slide id`) |',
+    '|---|---|---|---|',
+    ...catalog.map(c => `| \`${c.id}\` | ${c.group} | ${c.label} | ${(usage[c.id] || []).map(u => '`' + u.split(' ')[0] + '`').join(', ')} |`)
+  ];
+  state.lastSfxMd = mdLines.join('\n');
+  showModal('🎧 실제 오디오 큐시트 (BGM 5곡 · 실사 SFX 16종)', `
+    <p style="font-size:13px;color:var(--muted);margin-top:0">임시 합성음을 모두 제거하고 <b>실제 녹음·연주 MP3</b>(<code>StoryAudio/BGM/</code>, <code>StoryAudio/SFX/</code>)로 교체했습니다. BGM은 Incompetech(CC BY 4.0 · 크레딧 표기 필요), SFX는 Mixkit(무료 상업 라이선스)이며 전체 출처는 <code>StoryAudio/CREDITS.md</code>에 기록되어 있습니다.</p>
+    <div class="cta-row" style="margin-bottom:14px">
+      <button class="btn-primary" onclick="copyLastSfxMd()">📋 PR용 마크다운 표 복사</button>
+      <button class="btn-secondary" onclick="stopBgm();stopCurrentSfx();">⏹ 재생 정지</button>
+    </div>
+    <h4 style="color:var(--cyan);margin:8px 0">🎵 배경음악 (BGM · 자동 크로스페이드)</h4>
+    ${bgmHtml}
+    <h4 style="color:var(--amber);margin:16px 0 8px">🔊 효과음 (실사 Foley · 핵심 ${Object.values(usage).reduce((a, b) => a + b.length, 0)}곳)</h4>
+    ${rowsHtml}
+  `);
+}
+
+function render() {
+  const app = document.getElementById('app');
+  if (state.screen === 'title') app.innerHTML = renderTitle();
+  else if (state.screen === 'map') app.innerHTML = renderMap();
+  else if (state.screen === 'vn') app.innerHTML = renderVn();
+  else if (state.screen === 'brief') app.innerHTML = renderBrief();
+  else if (state.screen === 'battle') app.innerHTML = renderBattle();
+  else if (state.screen === 'debrief') app.innerHTML = renderDebrief();
+  updateMemoBadge();
+
+  if (state.bgmEnabled) {
+    playBgm(getBgmTargetForState(), false);
+  }
+
+  let activeSlide = null;
+  let playKey = '';
+  if (state.screen === 'vn') {
+    activeSlide = state.vnQueue[state.vnIndex];
+    playKey = `vn:${activeSlide ? activeSlide.id : ''}:${state.vnIndex}`;
+  } else if (state.screen === 'battle') {
+    const ch = STORY_DATA.chapters[state.currentStageNum - 1];
+    const beats = getBattleBeats(ch);
+    const cur = beats[Math.max(0, Math.min(beats.length - 1, state.battleBeat))];
+    activeSlide = cur ? cur.slide : null;
+    playKey = `bat:${ch.num}:${state.battleBeat}`;
+  }
+  if (activeSlide && activeSlide.sfx && playKey !== state.lastPlayedKey) {
+    state.lastPlayedKey = playKey;
+    playStorySfx(activeSlide.sfx, false);
+    triggerSlideFx(activeSlide.sfx);
+  }
+}
+
+document.addEventListener('keydown', (e) => {
+  if (document.getElementById('modalRoot').innerHTML) {
+    if (e.key === 'Escape') closeModal();
+    return;
+  }
+  if (state.screen === 'vn') {
+    if (e.key === ' ' || e.key === 'Enter' || e.key === 'ArrowRight') { e.preventDefault(); nextSlide(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); prevSlide(); }
+  }
+});
+
+render();
+</script>
+</body>
+</html>

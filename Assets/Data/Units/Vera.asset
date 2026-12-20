@@ -16,15 +16,15 @@ MonoBehaviour:
   _prefab: {fileID: 9045885607913314202, guid: 503fb434dfdb347479e0dd0fc1b55e9f, type: 3}
   _role: 1
   _isBoss: 1
-  _hp: 460
-  _attack: 38
-  _range: 6
-  _attackInterval: 1.45
-  _moveSpeed: 1.1
-  _damageReduction: 0
-  _splashRadius: 0.85
-  _knockback: 0
-  _projectileSpeed: 0
+  _hp: 1180
+  _attack: 52
+  _range: 6.4
+  _attackInterval: 1.35
+  _moveSpeed: 1.15
+  _damageReduction: 0.15
+  _splashRadius: 1.9
+  _knockback: 0.65
+  _projectileSpeed: 11.5
   _hpRegenPerSecond: 0
   _barrierHp: 0
   _barrierDurationSeconds: 0

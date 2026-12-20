@@ -57,7 +57,8 @@ namespace DefenceGame.Units
             string normalized = NormalizeId(unitId);
             float staticHeightPx = staticSprite != null ? staticSprite.rect.height : 220f;
             float staticPpu = staticSprite != null && staticSprite.pixelsPerUnit > 0f ? staticSprite.pixelsPerUnit : 100f;
-            float staticWorldHeight = staticHeightPx / staticPpu;
+            // Boss portraits (vera/bruno) are 379px tall vs ~248px standard units; cap baseline so BattleScale controls size uniformly.
+            float staticWorldHeight = Mathf.Min(staticHeightPx / staticPpu, 2.55f);
             string cacheKey = $"{normalized}_{Mathf.RoundToInt(staticWorldHeight * 100f)}";
 
             if (Cache.TryGetValue(cacheKey, out UnitMotionAsset cached))
@@ -97,8 +98,8 @@ namespace DefenceGame.Units
                 for (int c = 0; c < grid; c++)
                 {
                     UnitFootContact fc = meta.frames[r * grid + c];
-                    // Static sprites use center pivot (0.5): place motion feet at exact -0.5 * staticWorldHeight.
-                    float pivotY = (1f - fc.yFoot) + 0.5f * charHeightNorm;
+                    // Anchor feet strictly at local y = 0f so BattleScale scales UP from the road with zero floating or sinking.
+                    float pivotY = 1f - fc.yFoot;
                     var rect = new Rect(c * cellSize, texY, cellSize, cellSize);
                     frames[r, c] = Sprite.Create(tex, rect, new Vector2(0.5f, pivotY), ppu);
                 }
@@ -417,7 +418,7 @@ namespace DefenceGame.Units
             float sign = _flipX ? -1f : 1f;
             _shadow.transform.localPosition = new Vector3(
                 sign * fc.cx * _asset.CellWorldSize,
-                -0.5f * _asset.StaticWorldHeight,
+                0f,
                 0f);
             float width = Mathf.Max(0.42f, fc.rx * 2.25f) * _asset.CellWorldSize;
             _shadow.transform.localScale = new Vector3(width, 0.36f, 1f);
@@ -528,6 +529,64 @@ namespace DefenceGame.Units
                     true,
                     delay);
             }
+        }
+
+        /// <summary>포탄·산성 박격포·베라 황동 포격의 실제 스플래시 반경에 맞춘 대폭발 연출.</summary>
+        public static void SpawnArtilleryBlast(
+            Vector3 pos,
+            float splashRadius,
+            Color color,
+            bool isStopSignal,
+            int sortingLayerId,
+            int sortingOrder)
+        {
+            float visualScale = Mathf.Clamp(splashRadius * 0.92f, 0.9f, 2.4f);
+            SpawnImpactBurst(pos, color, sortingLayerId, sortingOrder, 1.35f * visualScale);
+
+            // 실제 스플래시 범위를 체감시키는 메인 충격파 링
+            SpawnShockwaveRing(pos, new Color(color.r, color.g, color.b, 0.95f), 0.35f, splashRadius * 1.45f, 0.36f, sortingLayerId, sortingOrder);
+            SpawnShockwaveRing(pos, new Color(1f, 0.94f, 0.72f, 0.85f), 0.22f, splashRadius * 0.95f, 0.22f, sortingLayerId, sortingOrder + 1);
+
+            if (isStopSignal)
+            {
+                // 베라 '정지 신호' 전용 황금·적색 이중 경고 파동
+                SpawnShockwaveRing(pos, new Color(1f, 0.86f, 0.22f, 0.95f), 0.45f, splashRadius * 1.85f, 0.52f, sortingLayerId, sortingOrder + 2);
+                SpawnShockwaveRing(pos, new Color(1f, 0.24f, 0.26f, 0.90f), 0.65f, splashRadius * 1.5f, 0.44f, sortingLayerId, sortingOrder + 2, 0.08f);
+            }
+
+            // 두꺼운 포연 + 비산 파편
+            int smokeCount = splashRadius >= 1.8f ? 8 : 5;
+            for (int i = 0; i < smokeCount; i++)
+            {
+                var sm = new GameObject("BlastSmoke");
+                sm.transform.position = pos + new Vector3(UnityEngine.Random.Range(-0.45f, 0.45f) * visualScale, UnityEngine.Random.Range(0f, 0.25f), 0f);
+                var ssr = sm.AddComponent<SpriteRenderer>();
+                ssr.sprite = UnitMotionLibrary.GetOrbSprite();
+                ssr.color = isStopSignal
+                    ? new Color(0.95f, 0.48f, 0.26f, 0.75f)
+                    : new Color(0.18f, 0.16f, 0.15f, 0.72f);
+                ssr.sortingLayerID = sortingLayerId;
+                ssr.sortingOrder = sortingOrder + 3;
+                sm.AddComponent<BattleSparkFx>().Init(
+                    new Vector2(UnityEngine.Random.Range(-1.2f, 1.2f) * visualScale, UnityEngine.Random.Range(1.2f, 2.8f)),
+                    1.6f,
+                    UnityEngine.Random.Range(0.32f, 0.52f),
+                    UnityEngine.Random.Range(0.35f, 0.58f) * visualScale,
+                    false,
+                    0f);
+            }
+
+            BattleCameraShakeFx.Pulse(Mathf.Clamp(0.085f + splashRadius * 0.045f, 0.1f, 0.22f), isStopSignal ? 0.28f : 0.18f);
+        }
+
+        /// <summary>보스 출현 순간의 강림 충격파와 화면 진동.</summary>
+        public static void SpawnBossEntranceBurst(Vector3 pos, bool isVera, int sortingLayerId, int sortingOrder)
+        {
+            Color main = isVera ? new Color(1f, 0.28f, 0.30f) : new Color(1f, 0.70f, 0.22f);
+            SpawnArtilleryBlast(pos, 2.3f, main, isVera, sortingLayerId, sortingOrder);
+            SpawnSteamBurst(pos + new Vector3(-0.35f, 0.4f, 0f), new Color(0.95f, 0.92f, 0.85f, 0.85f), sortingLayerId, sortingOrder, 0f);
+            SpawnSteamBurst(pos + new Vector3(0.35f, 0.4f, 0f), new Color(0.95f, 0.92f, 0.85f, 0.85f), sortingLayerId, sortingOrder, 0.08f);
+            BattleCameraShakeFx.Pulse(0.24f, 0.42f);
         }
 
         public static void SpawnProjectile(

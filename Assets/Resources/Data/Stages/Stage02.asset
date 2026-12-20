@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: DefenceGame.Data::DefenceGame.Data.StageDefinition
   _stageId: 2
   _displayName: 녹슨 송전탑
-  _durationSeconds: 300
+  _durationSeconds: 330
   _allyBaseHp: 1200
   _enemyBaseHp: 2100
-  _basePoints: 0
+  _basePoints: 200
   _initialMaterial: 150
   _materialPerSecond: 5
   _initialEmitters: 9

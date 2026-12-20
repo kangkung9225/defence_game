@@ -47,4 +47,4 @@ MonoBehaviour:
   - rifle
   _periodicUnitId: clockwork
   _bossUnitId: vera
-  _bossAtSeconds: 95
+  _bossAtSeconds: 75

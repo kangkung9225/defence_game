@@ -47,7 +47,29 @@ namespace DefenceGame.Units
             _projectileBattle = battle;
             _projectileClock = clock;
             _projectiles = new ProjectileSystem(battle, battlefield);
+            _projectiles.Impacted += HandleProjectileImpacted;
             _projectileAttack = new ProjectileAttackBehavior(_projectiles);
+        }
+
+        private void HandleProjectileImpacted(float impactX, BattleSide side, float splashRadius, bool isStopSignal, string attackerId)
+        {
+            if (splashRadius <= 0f)
+            {
+                return;
+            }
+
+            bool isAcid = attackerId == "spitter";
+            bool isVera = attackerId == "vera";
+            Color blastColor = isAcid
+                ? new Color(0.55f, 1f, 0.30f)
+                : (isVera ? new Color(1f, 0.36f, 0.28f) : new Color(1f, 0.56f, 0.18f));
+            BattleProjectileFx.SpawnArtilleryBlast(
+                new Vector3(impactX, EnemySpawner.GroundY + 0.15f, 0f),
+                splashRadius,
+                blastColor,
+                isStopSignal,
+                0,
+                920);
         }
 
         private void LateUpdate()
@@ -57,6 +79,10 @@ namespace DefenceGame.Units
 
         private void OnDestroy()
         {
+            if (_projectiles != null)
+            {
+                _projectiles.Impacted -= HandleProjectileImpacted;
+            }
             _projectiles?.Dispose();
         }
 

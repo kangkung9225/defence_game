@@ -10,6 +10,7 @@ namespace DefenceGame.Core
     {
         public const int DefaultLane = 0;
         public const int MaxSpawnsPerTick = 32;
+        public const float DefaultBossHpTriggerRatio = 0.5f;
 
         private readonly IWaveSchedule _schedule;
         private float _lastElapsed;
@@ -38,6 +39,12 @@ namespace DefenceGame.Core
         /// <summary>elapsedSeconds까지 도달한 스크립트/주기/보스 스폰을 모두 요청한다.</summary>
         public void Tick(float elapsedSeconds, IUnitSpawner spawner)
         {
+            Tick(elapsedSeconds, spawner, 1f);
+        }
+
+        /// <summary>elapsedSeconds 또는 적 기지 체력 비율(50% 이하)에 도달하면 보스를 소환한다.</summary>
+        public void Tick(float elapsedSeconds, IUnitSpawner spawner, float enemyBaseHpRatio)
+        {
             if (spawner == null)
             {
                 throw new ArgumentNullException(nameof(spawner));
@@ -53,7 +60,7 @@ namespace DefenceGame.Core
             int budget = MaxSpawnsPerTick;
             budget = SpawnScripted(elapsedSeconds, spawner, budget);
             budget = SpawnPeriodic(elapsedSeconds, spawner, budget);
-            SpawnBoss(elapsedSeconds, spawner, budget);
+            SpawnBoss(elapsedSeconds, enemyBaseHpRatio, spawner, budget);
         }
 
         private int SpawnScripted(float elapsedSeconds, IUnitSpawner spawner, int budget)
@@ -95,12 +102,18 @@ namespace DefenceGame.Core
             return budget;
         }
 
-        private void SpawnBoss(float elapsedSeconds, IUnitSpawner spawner, int budget)
+        private void SpawnBoss(float elapsedSeconds, float enemyBaseHpRatio, IUnitSpawner spawner, int budget)
         {
             if (_bossSpawned ||
                 budget <= 0 ||
-                string.IsNullOrEmpty(_schedule.BossUnitId) ||
-                elapsedSeconds < _schedule.BossAtSeconds)
+                string.IsNullOrEmpty(_schedule.BossUnitId))
+            {
+                return;
+            }
+
+            bool timeReached = elapsedSeconds >= _schedule.BossAtSeconds;
+            bool baseHpTriggered = enemyBaseHpRatio <= DefaultBossHpTriggerRatio;
+            if (!timeReached && !baseHpTriggered)
             {
                 return;
             }

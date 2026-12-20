@@ -14,10 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: DefenceGame.Data::DefenceGame.Data.StageDefinition
   _stageId: 5
   _displayName: 황동 철교
-  _durationSeconds: 300
+  _durationSeconds: 420
   _allyBaseHp: 1200
   _enemyBaseHp: 3400
-  _basePoints: 0
+  _basePoints: 400
   _initialMaterial: 150
   _materialPerSecond: 5
   _initialEmitters: 9

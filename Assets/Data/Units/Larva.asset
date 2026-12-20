@@ -18,7 +18,7 @@ MonoBehaviour:
   _isBoss: 0
   _hp: 32
   _attack: 11
-  _range: 1
+  _range: 0.68
   _attackInterval: 0.95
   _moveSpeed: 2.35
   _damageReduction: 0

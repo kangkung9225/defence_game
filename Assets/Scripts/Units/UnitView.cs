@@ -28,10 +28,13 @@ namespace DefenceGame.Units
         private float _hitPoseTimer;
         private float _recoilOffsetX;
         private float _attackSwingTimer;
+        private int _visualAttackCount;
         private float _staticHeightWorld = 2.2f;
         private float _staticWidthWorld = 2.4f;
+        private static int _nextSortSlot;
         private UnitState _lastState = UnitState.Idle;
         private const float AttackSwingDuration = 0.38f;
+        private const int SortStride = 8;
 
         public float VisualOffsetX { get; private set; }
         public float VisualOffsetY { get; private set; }
@@ -65,10 +68,18 @@ namespace DefenceGame.Units
             _hitPoseTimer = 0f;
             _recoilOffsetX = 0f;
             _attackSwingTimer = 0f;
+            _visualAttackCount = 0;
             VisualOffsetX = 0f;
             VisualOffsetY = 0f;
             _lastState = UnitState.Idle;
             _motion = UnitMotionLibrary.GetOrLoad(spec.Id, _spriteRenderer != null ? _spriteRenderer.sprite : null);
+            if (_spriteRenderer != null)
+            {
+                int slot = _nextSortSlot++;
+                _spriteRenderer.sortingOrder = spec.IsBoss
+                    ? 800 + (slot % 12) * SortStride
+                    : 16 + (slot % 96) * SortStride;
+            }
             EnsureMotionChildren();
             if (_motion != null)
             {
@@ -143,6 +154,7 @@ namespace DefenceGame.Units
         public void OnAttackFired(float targetX)
         {
             _attackSwingTimer = AttackSwingDuration;
+            _visualAttackCount++;
             if (_spriteRenderer == null || !gameObject.activeInHierarchy)
             {
                 return;
@@ -151,14 +163,16 @@ namespace DefenceGame.Units
             bool isEnemy = _spriteRenderer.flipX;
             float dir = isEnemy ? -1f : 1f;
             Vector3 scale = _appliedScale != Vector3.zero ? _appliedScale : transform.localScale;
-            float unitH = _staticHeightWorld * Mathf.Max(0.1f, scale.y);
+            float unitH = (_motion != null ? _motion.StaticWorldHeight : _staticHeightWorld) * Mathf.Max(0.1f, scale.y);
             float unitW = _staticWidthWorld * Mathf.Max(0.1f, scale.x);
-            float bodyY = transform.position.y - unitH * 0.04f;
+            float bodyY = transform.position.y + (_motion != null ? unitH * 0.45f : -unitH * 0.04f);
             string id = Spec.Id ?? "";
             if (id.StartsWith("enemy_", System.StringComparison.Ordinal))
             {
                 id = id.Substring("enemy_".Length);
             }
+
+            bool isGimmickHit = Spec.IsBoss && (_visualAttackCount % 3 == 0);
 
             if (Spec.Range > 2.2f || Spec.Role != UnitRole.Melee)
             {
@@ -207,12 +221,36 @@ namespace DefenceGame.Units
                 {
                     fx = 0.48f;
                     fy = 0.14f;
-                    projColor = new Color(1f, 0.56f, 0.22f);
-                    speed = Spec.ProjectileSpeed > 0f ? Spec.ProjectileSpeed : 9f;
-                    arc = 1.05f;
-                    projScale = new Vector2(0.42f, 0.42f);
+                    projColor = new Color(1f, 0.56f, 0.18f);
+                    speed = Spec.ProjectileSpeed > 0f ? Spec.ProjectileSpeed : 9.5f;
+                    arc = 1.25f;
+                    projScale = new Vector2(0.56f, 0.56f);
                     elongated = false;
-                    burstScale = 1.45f;
+                    burstScale = 1.85f;
+                    _recoilOffsetX = -dir * 0.16f;
+                }
+                else if (id == "vera")
+                {
+                    fx = 0.42f;
+                    fy = 0.12f;
+                    projColor = isGimmickHit ? new Color(1f, 0.25f, 0.28f) : new Color(1f, 0.62f, 0.24f);
+                    speed = Spec.ProjectileSpeed > 0f ? Spec.ProjectileSpeed : 11.5f;
+                    arc = 1.35f;
+                    projScale = new Vector2(0.52f, 0.52f);
+                    elongated = false;
+                    burstScale = isGimmickHit ? 2.15f : 1.75f;
+                    _recoilOffsetX = -dir * 0.14f;
+                    if (isGimmickHit)
+                    {
+                        BattleProjectileFx.SpawnShockwaveRing(
+                            new Vector3(transform.position.x, bodyY, transform.position.z),
+                            new Color(1f, 0.85f, 0.22f, 0.95f),
+                            0.4f,
+                            2.4f,
+                            0.42f,
+                            _spriteRenderer.sortingLayerID,
+                            _spriteRenderer.sortingOrder);
+                    }
                 }
                 else if (id == "spitter")
                 {
@@ -220,19 +258,24 @@ namespace DefenceGame.Units
                     fy = 0.36f;
                     projColor = new Color(0.58f, 1f, 0.35f);
                     speed = Spec.ProjectileSpeed > 0f ? Spec.ProjectileSpeed : 10f;
-                    arc = 0.78f;
-                    projScale = new Vector2(0.38f, 0.38f);
+                    arc = 0.92f;
+                    projScale = new Vector2(0.46f, 0.46f);
                     elongated = false;
-                    burstScale = 1.2f;
+                    burstScale = 1.45f;
                 }
 
+                float muzzleBaseY = _motion != null ? unitH * 0.48f : 0f;
                 Vector3 muzzle = new Vector3(
                     transform.position.x + dir * unitW * fx,
-                    transform.position.y + unitH * fy,
+                    transform.position.y + muzzleBaseY + unitH * fy,
                     transform.position.z);
                 Vector3 endPos = new Vector3(targetX, bodyY, transform.position.z);
 
                 BattleProjectileFx.SpawnMuzzleFlash(muzzle, projColor, _spriteRenderer.sortingLayerID, _spriteRenderer.sortingOrder);
+                if (id == "cannon" || id == "vera")
+                {
+                    BattleProjectileFx.SpawnSteamBurst(muzzle, new Color(0.92f, 0.86f, 0.78f, 0.82f), _spriteRenderer.sortingLayerID, _spriteRenderer.sortingOrder);
+                }
                 BattleProjectileFx.SpawnProjectile(
                     muzzle,
                     endPos,
@@ -244,50 +287,62 @@ namespace DefenceGame.Units
                     burstScale,
                     _spriteRenderer.sortingLayerID,
                     _spriteRenderer.sortingOrder);
+                if (id == "vera" && isGimmickHit)
+                {
+                    // 베라 '정지 신호' 2연발 시각 탄환
+                    BattleProjectileFx.SpawnProjectile(
+                        muzzle + new Vector3(-dir * 0.2f, 0.28f, 0f),
+                        endPos + new Vector3(dir * 0.35f, 0f, 0f),
+                        speed * 0.88f,
+                        arc + 0.35f,
+                        new Color(1f, 0.84f, 0.25f),
+                        projScale * 1.05f,
+                        false,
+                        2.1f,
+                        _spriteRenderer.sortingLayerID,
+                        _spriteRenderer.sortingOrder);
+                }
                 return;
             }
 
             bool isEnforcer = id == "enforcer";
             bool isClockwork = id == "clockwork";
             bool isShield = id == "shield";
-            Color meleeColor = isEnforcer
-                ? new Color(0.36f, 0.92f, 1f)
-                : (isClockwork
-                    ? new Color(1f, 0.78f, 0.32f)
-                    : (isEnemy ? new Color(1f, 0.78f, 0.38f) : new Color(0.55f, 0.94f, 1f)));
-            float impactScale = isEnforcer ? 1.55f : (isClockwork ? 1.25f : (isShield ? 1.15f : 0.95f));
-            float ringEnd = isEnforcer ? 1.55f : (isClockwork ? 1.15f : (isShield ? 1.10f : 0.85f));
-            const float strikeDelay = 0.11f;
+            bool isBruno = id == "bruno";
+            Color meleeColor = isBruno
+                ? new Color(1f, 0.65f, 0.20f)
+                : (isEnforcer
+                    ? new Color(0.36f, 0.92f, 1f)
+                    : (isClockwork
+                        ? new Color(1f, 0.78f, 0.32f)
+                        : (isEnemy ? new Color(1f, 0.78f, 0.38f) : new Color(0.55f, 0.94f, 1f))));
+            float impactScale = isBruno ? (isGimmickHit ? 2.45f : 1.95f) : (isEnforcer ? 1.68f : (isClockwork ? 1.32f : (isShield ? 1.25f : 1.12f)));
+            float ringEnd = isBruno ? (isGimmickHit ? 2.85f : 2.15f) : (isEnforcer ? 1.65f : (isClockwork ? 1.25f : (isShield ? 1.2f : 1.02f)));
+            const float strikeDelay = 0.08f;
 
-            if (isClockwork)
+            if (isClockwork || isBruno)
             {
-                Vector3 eyePos = new Vector3(transform.position.x + dir * unitW * 0.28f, transform.position.y + unitH * 0.02f, transform.position.z);
-                Vector3 chimneyPos = new Vector3(transform.position.x - dir * unitW * 0.08f, transform.position.y + unitH * 0.44f, transform.position.z);
+                float cBaseY = _motion != null ? unitH * 0.48f : 0f;
+                Vector3 eyePos = new Vector3(transform.position.x + dir * unitW * 0.28f, transform.position.y + cBaseY + unitH * 0.02f, transform.position.z);
+                Vector3 chimneyPos = new Vector3(transform.position.x - dir * unitW * 0.08f, transform.position.y + cBaseY + unitH * 0.44f, transform.position.z);
                 BattleProjectileFx.SpawnMuzzleFlash(eyePos, new Color(1f, 0.88f, 0.38f), _spriteRenderer.sortingLayerID, _spriteRenderer.sortingOrder);
-                BattleProjectileFx.SpawnSteamBurst(chimneyPos, new Color(0.95f, 0.93f, 0.85f, 0.72f), _spriteRenderer.sortingLayerID, _spriteRenderer.sortingOrder, 0.06f);
+                BattleProjectileFx.SpawnSteamBurst(chimneyPos, new Color(0.95f, 0.93f, 0.85f, 0.82f), _spriteRenderer.sortingLayerID, _spriteRenderer.sortingOrder, 0.04f);
             }
 
             Vector3 hitPos = new Vector3(targetX, bodyY, transform.position.z);
-            BattleProjectileFx.SpawnImpactBurst(
-                hitPos,
-                meleeColor,
-                _spriteRenderer.sortingLayerID,
-                _spriteRenderer.sortingOrder,
-                impactScale,
-                strikeDelay);
-            BattleProjectileFx.SpawnShockwaveRing(
-                hitPos,
-                new Color(meleeColor.r, meleeColor.g, meleeColor.b, 0.85f),
-                0.30f,
-                ringEnd,
-                0.24f,
-                _spriteRenderer.sortingLayerID,
-                _spriteRenderer.sortingOrder,
-                strikeDelay);
-            BattleCameraShakeFx.Pulse(
-                isEnforcer ? 0.07f : (isClockwork ? 0.045f : 0.032f),
-                isEnforcer ? 0.12f : 0.09f,
-                strikeDelay);
+            if (isBruno && isGimmickHit)
+            {
+                BattleProjectileFx.SpawnArtilleryBlast(hitPos, 2.4f, meleeColor, false, _spriteRenderer.sortingLayerID, _spriteRenderer.sortingOrder);
+            }
+            else
+            {
+                BattleProjectileFx.SpawnImpactBurst(hitPos, meleeColor, _spriteRenderer.sortingLayerID, _spriteRenderer.sortingOrder, impactScale, strikeDelay);
+                BattleProjectileFx.SpawnShockwaveRing(hitPos, new Color(meleeColor.r, meleeColor.g, meleeColor.b, 0.9f), 0.32f, ringEnd, 0.26f, _spriteRenderer.sortingLayerID, _spriteRenderer.sortingOrder, strikeDelay);
+                BattleCameraShakeFx.Pulse(
+                    isBruno ? 0.14f : (isEnforcer ? 0.085f : (isClockwork ? 0.055f : 0.042f)),
+                    isBruno ? 0.18f : (isEnforcer ? 0.13f : 0.10f),
+                    strikeDelay);
+            }
         }
 
         /// <summary>UnitAgent.Update()에서 호출해 현재 상태 애니메이션·소프트 그림자·피격 반응을 갱신한다.</summary>
@@ -313,8 +368,8 @@ namespace DefenceGame.Units
             {
                 _flashTimer = 1f;
                 _squash = 1f;
-                _hitPoseTimer = 0.16f;
-                _recoilOffsetX = -facingDir * 0.16f;
+                _hitPoseTimer = 0.18f;
+                _recoilOffsetX = -facingDir * (Spec.IsBoss ? 0.12f : 0.22f);
             }
 
             if (_squash > 0.001f)
@@ -358,9 +413,14 @@ namespace DefenceGame.Units
             if (_attackSwingTimer > 0f && Spec.Range <= 2.2f)
             {
                 float p = 1f - (_attackSwingTimer / AttackSwingDuration);
-                float lungeAmt = Spec.Id == "enforcer" ? 0.22f : 0.13f;
+                float lungeAmt = Spec.Id == "bruno" ? 0.44f
+                    : (Spec.Id == "enforcer" ? 0.36f
+                    : (Spec.Id == "warrior" ? 0.34f
+                    : (Spec.Id == "creeper" ? 0.32f
+                    : (Spec.Id == "clockwork" ? 0.30f
+                    : (Spec.Id == "shield" ? 0.28f : 0.24f)))));
                 VisualOffsetX = p < 0.14f
-                    ? -facingDir * 0.04f
+                    ? -facingDir * 0.08f
                     : (p < 0.65f ? facingDir * lungeAmt * Mathf.Sin(((p - 0.14f) / 0.51f) * Mathf.PI) : 0f);
             }
             else
@@ -526,7 +586,7 @@ namespace DefenceGame.Units
 
             _softShadow.sortingLayerID = _spriteRenderer.sortingLayerID;
             _softShadow.sortingOrder = _spriteRenderer.sortingOrder - 1;
-            _softShadow.transform.localPosition = new Vector3(0f, -0.5f * _staticHeightWorld, 0f);
+            _softShadow.transform.localPosition = new Vector3(0f, _motion != null ? 0f : -0.5f * _staticHeightWorld, 0f);
             _softShadow.transform.localScale = new Vector3(Mathf.Max(0.9f, _staticHeightWorld * 0.6f), 0.36f, 1f);
 
             if (_hitFlash == null)
@@ -582,7 +642,7 @@ namespace DefenceGame.Units
                 float sign = _spriteRenderer.flipX ? -1f : 1f;
                 _softShadow.transform.localPosition = new Vector3(
                     sign * fc.cx * _motion.CellWorldSize,
-                    -0.5f * _motion.StaticWorldHeight,
+                    0f,
                     0f);
                 float width = Mathf.Max(0.42f, fc.rx * 2.25f) * _motion.CellWorldSize;
                 _softShadow.transform.localScale = new Vector3(width, 0.36f, 1f);
