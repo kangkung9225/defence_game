@@ -236,6 +236,7 @@ namespace DefenceGame.Bootstrap
             }
 
             Enemies.Initialize(factory, Battlefield, BattleState, Clock, Layout);
+            Enemies.UnitDied += HandleUnitDied;
             DifficultyDefinition difficulty = ResolveDifficulty();
             Enemies.ConfigureModifiers(difficulty != null ? difficulty.ToEnemyModifiers() : StatModifiers.Identity);
 
@@ -396,6 +397,9 @@ namespace DefenceGame.Bootstrap
             }
 
             _soundSettings = _audioPlayer.Settings;
+            GetComponent<UnitFactory>()?.SetSoundOut(_audioPlayer);
+            Controller?.SetSoundOut(_audioPlayer);
+            Enemies?.SetSoundOut(_audioPlayer);
             _audioBinder = new BattleAudioBinder(
                 _audioPlayer,
                 BattleState,
@@ -447,6 +451,7 @@ namespace DefenceGame.Bootstrap
 
             if (Enemies != null)
             {
+                Enemies.UnitDied -= HandleUnitDied;
                 Enemies.BossSpawned -= HandleBossSpawned;
             }
 

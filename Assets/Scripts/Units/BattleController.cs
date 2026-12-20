@@ -28,6 +28,12 @@ namespace DefenceGame.Units
         private StatModifiers _modifiers = StatModifiers.Identity;
         private BattleLayout _layout = BattleLayout.Default;
         private int _defenseFormationSlot;
+        private ISoundOut _sound = NullSoundOut.Instance;
+
+        public void SetSoundOut(ISoundOut sound)
+        {
+            _sound = sound ?? NullSoundOut.Instance;
+        }
 
         public BattleState State => _battleState;
         public IReadOnlyList<UnitAgent> Agents => _agents;
@@ -146,6 +152,8 @@ namespace DefenceGame.Units
             agent.FollowOrders(_battleState, _layout.AllyDefenseX(spec.Range, _defenseFormationSlot++));
             _agents.Add(agent);
             agent.Died += HandleAgentDied;
+            string deployCue = string.IsNullOrEmpty(spec.Id) ? SoundCues.UnitDeploy : SoundCues.Unit(spec.Id, "deploy");
+            _sound.PlayAt(deployCue, _layout.AllySpawnX);
         }
 
         private void HandleAgentDied(UnitAgent agent)

@@ -141,5 +141,59 @@ namespace DefenceGame.Tests.PlayMode
             UnityEngine.Object.Destroy(definition);
             yield return null;
         }
+
+        private sealed class RecordingSoundOut : ISoundOut
+        {
+            public readonly System.Collections.Generic.List<string> Played = new System.Collections.Generic.List<string>();
+            public void Play(string cueId) => Played.Add(cueId);
+            public void PlayAt(string cueId, float worldX) => Played.Add(cueId);
+        }
+
+        [UnityTest]
+        public IEnumerator Spawn_WithSoundOut_PlaysAttackAndHitCues()
+        {
+            var dummyObject = new GameObject("Dummy");
+            dummyObject.transform.position = new Vector3(1f, 0f, 0f);
+            var dummy = dummyObject.AddComponent<TrainingDummy>();
+            dummy.Configure(120);
+            var field = new Battlefield();
+            field.Register(dummy);
+
+            var prefab = new GameObject("WarriorPrefab");
+            prefab.AddComponent<UnitView>();
+
+            UnitDefinition definition = ScriptableObject.CreateInstance<UnitDefinition>();
+            definition.Configure(
+                new UnitSpec("warrior", 100, 24, 1.2f, 0.5f, 2f, 20, 1, 4f),
+                prefab);
+
+            var host = new GameObject("AgentHost");
+            var factory = host.AddComponent<UnitFactory>();
+            var sound = new RecordingSoundOut();
+            factory.SetSoundOut(sound);
+
+            UnitAgent agent = factory.Spawn(
+                definition,
+                Vector3.zero,
+                BattleSide.Ally,
+                0,
+                5f,
+                null,
+                field,
+                null,
+                host.transform);
+
+            agent.Runtime.ApplyDamage(15);
+            yield return new WaitForSeconds(0.2f);
+
+            Assert.That(sound.Played, Contains.Item(SoundCues.Unit("warrior", "attack")));
+            Assert.That(sound.Played, Contains.Item(SoundCues.Unit("warrior", "hit")));
+
+            UnityEngine.Object.Destroy(host);
+            UnityEngine.Object.Destroy(dummyObject);
+            UnityEngine.Object.Destroy(prefab);
+            UnityEngine.Object.Destroy(definition);
+            yield return null;
+        }
     }
 }
