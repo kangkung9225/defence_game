@@ -8,6 +8,7 @@
         "DefenceGame.Bootstrap",
         "DefenceGame.Audio",
         "DefenceGame.UI",
+        "DefenceGame.Data",
         "UnityEngine.UI"
     ],
     "includePlatforms": [],

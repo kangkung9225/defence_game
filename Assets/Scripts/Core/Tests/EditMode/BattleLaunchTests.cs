@@ -56,8 +56,8 @@ namespace DefenceGame.Tests.EditMode
         [Test]
         public void GameArt_BattleScale_AndBattleUnit_ResolveExpectedValues()
         {
-            Assert.That(GameArt.BattleScale("larva"), Is.EqualTo(0.72f));
-            Assert.That(GameArt.BattleScale("bruno"), Is.EqualTo(1.85f));
+            Assert.That(GameArt.BattleScale("larva"), Is.EqualTo(0.95f));
+            Assert.That(GameArt.BattleScale("bruno"), Is.EqualTo(1.68f));
             Assert.That(GameArt.BattleScale("unknown_unit"), Is.EqualTo(1f));
             Assert.That(GameArt.BattleUnit("clockwork"), Is.Not.Null);
         }
