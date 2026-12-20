@@ -41,6 +41,18 @@ namespace DefenceGame.Core
             return true;
         }
 
+        /// <summary>이미 본 장면이라도 출격/승리/엔딩 흐름에서 다시 재생하기 위해 대기열에 넣는다(중복 대기만 방지).</summary>
+        public bool EnqueueAlways(string sceneId)
+        {
+            if (string.IsNullOrEmpty(sceneId) || _pending.Contains(sceneId))
+            {
+                return false;
+            }
+
+            _pending.Enqueue(sceneId);
+            return true;
+        }
+
         public bool TryDequeue(out string sceneId)
         {
             if (_pending.Count == 0)

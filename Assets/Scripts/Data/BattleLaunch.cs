@@ -17,18 +17,28 @@ namespace DefenceGame.Data
 
         public static int StageId { get; private set; }
         public static string DifficultyId { get; private set; } = "normal";
+        public static bool PlayIntroOnStart { get; private set; }
         public static bool HasSelection => StageId > 0;
 
-        public static void Select(int stageId, string difficultyId)
+        public static void Select(int stageId, string difficultyId, bool playIntro = false)
         {
             StageId = stageId > 0 ? stageId : 1;
             DifficultyId = string.IsNullOrEmpty(difficultyId) ? "normal" : difficultyId;
+            PlayIntroOnStart = playIntro;
+        }
+
+        public static bool ConsumePlayIntro()
+        {
+            bool value = PlayIntroOnStart;
+            PlayIntroOnStart = false;
+            return value;
         }
 
         public static void Clear()
         {
             StageId = 0;
             DifficultyId = "normal";
+            PlayIntroOnStart = false;
         }
 
         public static StageDefinition LoadStage()

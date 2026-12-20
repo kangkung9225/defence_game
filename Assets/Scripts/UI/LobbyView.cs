@@ -411,23 +411,29 @@ namespace DefenceGame.UI
             brand.text = "오늘도 평화로운 전쟁  <color=#C9A45E><size=16>·  전선 연대기</size></color>";
             MenuTheme.AddShadow(brand, new Color32(5, 14, 12, 180), new Vector2(0f, -2f));
 
+            Button mapBtn = MainMenuWidgets.CreateAnchoredButton(
+                bar, "WorldMapButton", "전선 지도", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
+                new Vector2(-548f, -19f), new Vector2(-446f, 19f), 15f, Color.white, ButtonLabelName);
+            MenuTheme.StyleSpriteButton(mapBtn, MenuTheme.DarkButtonSprite, MenuTheme.BrassBright, true, 1.3f);
+            mapBtn.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); ShowWorldMapPopup(); });
+
             Button loreButton = MainMenuWidgets.CreateAnchoredButton(
                 bar, LoreButtonName, LoreButtonLabel, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-438f, -19f), new Vector2(-328f, 19f), 15f, Color.white, ButtonLabelName);
+                new Vector2(-436f, -19f), new Vector2(-334f, 19f), 15f, Color.white, ButtonLabelName);
             MenuTheme.StyleSpriteButton(loreButton, MenuTheme.DarkButtonSprite, MenuTheme.IvoryText, true, 1.3f);
             loreButton.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); LoreRequested?.Invoke(); });
 
             // 전공 포인트 황동 캡슐 배지
             RectTransform ptsBadge = MainMenuWidgets.CreateRectBox(
                 bar, "PointsBadge", new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-316f, -19f), new Vector2(-138f, 19f), Color.white);
+                new Vector2(-322f, -19f), new Vector2(-138f, 19f), Color.white);
             Image ptsImg = ptsBadge.GetComponent<Image>();
             MenuTheme.ApplySliced(ptsImg, MenuTheme.BadgeGoldSprite, Color.white, 1.4f);
             ptsImg.raycastTarget = false;
 
             _pointsText = MainMenuWidgets.CreateAnchoredText(
                 bar, PointsName, 17f, new Vector2(1f, 0.5f), new Vector2(1f, 0.5f),
-                new Vector2(-310f, -18f), new Vector2(-144f, 18f), TextAlignmentOptions.Center,
+                new Vector2(-316f, -18f), new Vector2(-144f, 18f), TextAlignmentOptions.Center,
                 MenuTheme.BrassBright, false);
             _pointsText.fontStyle = FontStyles.Bold;
 
@@ -581,12 +587,6 @@ namespace DefenceGame.UI
                 new Vector2(230f, 0f), new Vector2(376f, 48f), 16f, Color.white, ButtonLabelName);
             MenuTheme.StyleSpriteButton(briefing, MenuTheme.DarkButtonSprite, MenuTheme.IvoryText, true, 1.2f);
             briefing.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); BriefingRequested?.Invoke(SelectedStageId); });
-
-            Button mapBtn = MainMenuWidgets.CreateAnchoredButton(
-                banner, "WorldMapButton", "전선 지도", new Vector2(0f, 0.08f), new Vector2(0f, 0.08f),
-                new Vector2(390f, 0f), new Vector2(516f, 48f), 16f, Color.white, ButtonLabelName);
-            MenuTheme.StyleSpriteButton(mapBtn, MenuTheme.DarkButtonSprite, MenuTheme.BrassBright, true, 1.2f);
-            mapBtn.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); ShowWorldMapPopup(); });
 
             // 난이도 선택 바
             RectTransform diffRow = MainMenuWidgets.CreateRectBox(
@@ -1160,10 +1160,10 @@ namespace DefenceGame.UI
                 AddArchiveRow($"stage{n}_nightmare", $"제{st.Id}장 악몽", $"{st.Name} — 브루노 9호의 기억 기록", "악몽 · 9호", MenuTheme.NightmareCrimson);
             }
 
-            AddArchiveRow("ending_normal", "일반 결말", "첫 수레가 건넌 날 (이리스)", "엔딩", MenuTheme.BrassBright);
-            AddArchiveRow("ending_hard", "어려움 결말", "공방의 답신 (베라)", "엔딩", MenuTheme.ImperialAmber);
-            AddArchiveRow("ending_nightmare", "악몽 결말", "9호의 마지막 서명 (브루노 9호)", "엔딩", MenuTheme.NightmareCrimson);
-            AddArchiveRow("ending_peace", "진 엔딩", "오늘도 평화로운 전쟁 (모두의 기록)", "엔딩", MenuTheme.JadeReady);
+            AddArchiveRow("ending_normal", "본편 결말", "첫 수레가 건넌 날 (일반 · 5장 승리)", "이리스", MenuTheme.BrassBright);
+            AddArchiveRow("ending_hard", "어려움 결말", "베라가 다시 찾은 마을 (어려움 · 5장 승리)", "베라", MenuTheme.ImperialAmber);
+            AddArchiveRow("ending_nightmare", "악몽 결말", "브루노의 다음 당직 (악몽 · 5장 승리)", "브루노 9호", MenuTheme.NightmareCrimson);
+            AddArchiveRow("ending_peace", "진 엔딩", "오늘도 평화로운 아침 (3개 난이도 15곳 완주)", "모두", MenuTheme.JadeReady);
         }
 
         private void AddArchiveRow(string sceneId, string badge, string desc, string tag, Color accent)
