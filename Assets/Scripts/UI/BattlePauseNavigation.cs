@@ -31,6 +31,7 @@ namespace DefenceGame.UI
         public event System.Action BattleReloadRequested;
         public event System.Action LoreRequested;
         public event System.Action JournalRequested;
+        public event System.Action CreditsRequested;
 
         public ResultModalView Result { get; private set; }
 
@@ -209,6 +210,7 @@ namespace DefenceGame.UI
             _menu.BattleStartRequested += HandleSortie;
             _menu.LoreRequested += HandleLore;
             _menu.JournalRequested += HandleJournal;
+            _menu.CreditsRequested += HandleCredits;
             _menu.ShopPurchaseRequested += HandlePurchase;
             _menu.HeroEquipRequested += EquipHero;
             _menu.QuestClaimRequested += HandleQuestClaim;
@@ -217,6 +219,7 @@ namespace DefenceGame.UI
 
         private void HandleLore() => LoreRequested?.Invoke();
         private void HandleJournal() => JournalRequested?.Invoke();
+        private void HandleCredits() => CreditsRequested?.Invoke();
 
         public void OpenStoryArchive(System.Action<string> onSelectScene)
         {
@@ -371,6 +374,7 @@ namespace DefenceGame.UI
                 _menu.BattleStartRequested -= HandleSortie;
                 _menu.LoreRequested -= HandleLore;
                 _menu.JournalRequested -= HandleJournal;
+                _menu.CreditsRequested -= HandleCredits;
                 _menu.ShopPurchaseRequested -= HandlePurchase;
                 _menu.HeroEquipRequested -= EquipHero;
                 _menu.QuestClaimRequested -= HandleQuestClaim;

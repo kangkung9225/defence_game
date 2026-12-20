@@ -48,11 +48,13 @@ namespace DefenceGame.Bootstrap
         private BattleClockBehaviour _clockBehaviour;
         private BattlePauseNavigation _navigation;
         private StoryOverlayView _storyView;
+        private CreditsOverlayView _creditsView;
         private BattleStoryToast _storyToast;
         private StoryScene _battleBeatScene;
         private int _battleBeatMask;
         private StoryDatabase _storyDatabase;
         private bool _resumeClockAfterStory;
+        private bool _pendingCreditsAfterStory;
 
         private const string PrologueSceneId = "prologue_01";
 
@@ -340,6 +342,7 @@ namespace DefenceGame.Bootstrap
                     difficulty != null ? difficulty.Id : "normal", ProgressStore, _audioPlayer);
                 _navigation.LoreRequested += HandleLoreRequested;
                 _navigation.JournalRequested += HandleJournalRequested;
+                _navigation.CreditsRequested += HandleCreditsRequested;
                 CreateStoryOverlay();
                 BindDraftUi();
                 _navigation.BattleReloadRequested += MarkBattleEnteredInSession;
@@ -378,6 +381,17 @@ namespace DefenceGame.Bootstrap
             _storyView = host.AddComponent<StoryOverlayView>();
             _storyView.SetSoundOut(_audioPlayer);
             _storyView.Completed += HandleStoryCompleted;
+
+            var creditsHost = new GameObject("CreditsOverlay", typeof(RectTransform));
+            var cRect = (RectTransform)creditsHost.transform;
+            cRect.SetParent(_navigation.transform, false);
+            cRect.anchorMin = Vector2.zero;
+            cRect.anchorMax = Vector2.one;
+            cRect.offsetMin = Vector2.zero;
+            cRect.offsetMax = Vector2.zero;
+            _creditsView = creditsHost.AddComponent<CreditsOverlayView>();
+            _creditsView.SetSoundOut(_audioPlayer);
+            _creditsView.Completed += HandleCreditsCompleted;
 
             var toastHost = new GameObject("BattleStoryToast", typeof(RectTransform));
             var tRect = (RectTransform)toastHost.transform;
@@ -447,6 +461,11 @@ namespace DefenceGame.Bootstrap
                 _storyView.Completed -= HandleStoryCompleted;
             }
 
+            if (_creditsView != null)
+            {
+                _creditsView.Completed -= HandleCreditsCompleted;
+            }
+
             if (_navigation != null && _navigation.Draft != null)
             {
                 _navigation.Draft.OptionSelected -= HandleDraftSelected;
@@ -484,6 +503,7 @@ namespace DefenceGame.Bootstrap
             {
                 _navigation.LoreRequested -= HandleLoreRequested;
                 _navigation.JournalRequested -= HandleJournalRequested;
+                _navigation.CreditsRequested -= HandleCreditsRequested;
                 _navigation.BattleReloadRequested -= MarkBattleEnteredInSession;
             }
 
@@ -651,6 +671,8 @@ namespace DefenceGame.Bootstrap
                 }
             }
 
+            _pendingCreditsAfterStory = false;
+
             // 5장(황동 철교) 승리 시 난이도별 엔딩 컷신 연속 재생
             if (_stageDefinition != null && _stageDefinition.StageId == "5")
             {
@@ -659,7 +681,9 @@ namespace DefenceGame.Bootstrap
                     : (diffId == "hard" ? "ending_hard" : "ending_normal");
                 if (_storyDatabase != null && _storyDatabase.Scenes.ContainsKey(endingId))
                 {
-                    anyQueued |= Story.EnqueueAlways(endingId);
+                    bool enqueued = Story.EnqueueAlways(endingId);
+                    anyQueued |= enqueued;
+                    if (enqueued) _pendingCreditsAfterStory = true;
                 }
             }
 
@@ -669,7 +693,9 @@ namespace DefenceGame.Bootstrap
                 && MainMenuCatalog.CountClearedStages(Progress, "nightmare") >= MainMenuCatalog.Stages.Length;
             if (allCleared && _storyDatabase != null && _storyDatabase.Scenes.ContainsKey("ending_peace"))
             {
-                anyQueued |= Story.EnqueueOnce("ending_peace");
+                bool enqueued = Story.EnqueueOnce("ending_peace");
+                anyQueued |= enqueued;
+                if (enqueued) _pendingCreditsAfterStory = true;
             }
 
             if (!anyQueued || !TryPlayNextStory())
@@ -731,6 +757,32 @@ namespace DefenceGame.Bootstrap
             PlayStorySceneDirect("ending_normal");
         }
 
+        private void HandleCreditsRequested()
+        {
+            _audioPlayer?.StopCuePrefix("story.");
+            _creditsView?.Show(_navigation != null ? _navigation.Back : null);
+        }
+
+        private void HandleCreditsCompleted()
+        {
+            if (Flow != null && Flow.Current == SceneFlowStep.Victory)
+            {
+                Flow.TryGoTo(SceneFlowStep.Result);
+                if (_navigation != null && _navigation.Result != null)
+                {
+                    _navigation.Result.gameObject.SetActive(true);
+                    _navigation.Result.transform.SetAsLastSibling();
+                }
+
+                return;
+            }
+
+            if (_audioPlayer != null && _audioPlayer.IsInitialized && Flow != null && Flow.Current == SceneFlowStep.Lobby)
+            {
+                _audioPlayer.PlayMusic(SoundCues.BgmLobby);
+            }
+        }
+
         private void HandleStoryCompleted(string sceneId)
         {
             _audioPlayer?.StopCuePrefix("story.");
@@ -747,6 +799,14 @@ namespace DefenceGame.Bootstrap
 
             if (Flow != null && Flow.Current == SceneFlowStep.Victory)
             {
+                if (_pendingCreditsAfterStory && _creditsView != null && _creditsView.isActiveAndEnabled)
+                {
+                    _pendingCreditsAfterStory = false;
+                    _creditsView.Show(_navigation != null ? _navigation.Back : null);
+                    return;
+                }
+
+                _pendingCreditsAfterStory = false;
                 Flow.TryGoTo(SceneFlowStep.Result);
                 if (_navigation != null && _navigation.Result != null)
                 {

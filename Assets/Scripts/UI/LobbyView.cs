@@ -99,6 +99,8 @@ namespace DefenceGame.UI
         private readonly Dictionary<int, TMP_Text> _stageStars = new Dictionary<int, TMP_Text>();
         private readonly Dictionary<int, TMP_Text> _clueBadges = new Dictionary<int, TMP_Text>();
         private readonly Dictionary<int, Image> _clueCardBgs = new Dictionary<int, Image>();
+        private readonly Dictionary<int, Image> _clueDots = new Dictionary<int, Image>();
+        private readonly Dictionary<int, TMP_Text> _clueStatuses = new Dictionary<int, TMP_Text>();
         private readonly Dictionary<string, Button> _heroButtons = new Dictionary<string, Button>();
         private readonly Dictionary<SanctumCategory, Button> _sanctumFilterButtons = new Dictionary<SanctumCategory, Button>();
         private readonly Dictionary<QuestCategory, Button> _questFilterButtons = new Dictionary<QuestCategory, Button>();
@@ -137,13 +139,29 @@ namespace DefenceGame.UI
         private GameObject _worldMapPopup;
         private GameObject _archivePopup;
         private RectTransform _archiveContent;
+        private TMP_Text _archiveSubtitle;
+        private ScrollRect _archiveScroll;
+        private readonly Dictionary<ArchiveCategory, Button> _archiveTabButtons = new Dictionary<ArchiveCategory, Button>();
+        private readonly Dictionary<ArchiveCategory, GameObject> _archiveTabIndicators = new Dictionary<ArchiveCategory, GameObject>();
+        private ArchiveCategory _activeArchiveCategory = ArchiveCategory.All;
         private Action<string> _archiveSelectHandler;
+
+        private enum ArchiveCategory
+        {
+            All,
+            Prologue,
+            Chapters,
+            Endings
+        }
+
+        private static readonly Color DisabledButtonLabel = new Color32(182, 198, 189, 255);
 
         public event Action<LobbyTab> TabChanged;
         public event Action<int, string> BattleRequested;
         public event Action<int> BriefingRequested;
         public event Action LoreRequested;
         public event Action JournalRequested;
+        public event Action CreditsRequested;
         public event Action<string> HeroEquipRequested;
         public event Action<string> HeroRelicUpgradeRequested;
         public event Action<string, int> DeckMoveRequested;
@@ -318,6 +336,7 @@ namespace DefenceGame.UI
             EnsureView();
             HideInfoPopup();
             _archiveSelectHandler = onSelectScene;
+            _activeArchiveCategory = ArchiveCategory.All;
             PopulateStoryArchive();
             _archivePopup.SetActive(true);
             _archivePopup.transform.SetAsLastSibling();
@@ -927,16 +946,23 @@ namespace DefenceGame.UI
             MenuTheme.ApplySliced(journalBanner.GetComponent<Image>(), MenuTheme.CardActiveSprite, Color.white, 1.05f);
 
             TMP_Text jTitle = MainMenuWidgets.CreateAnchoredText(
-                journalBanner, "JournalTitle", 22f, new Vector2(0f, 0.48f), new Vector2(0.72f, 0.92f),
+                journalBanner, "JournalTitle", 22f, new Vector2(0f, 0.48f), new Vector2(0.62f, 0.92f),
                 new Vector2(22f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft, MenuTheme.IvoryText, false);
             jTitle.fontStyle = FontStyles.Bold;
             MenuTheme.SetGoldGradient(jTitle);
             jTitle.text = "전쟁 연대기와 인물 기록";
 
             TMP_Text jDesc = MainMenuWidgets.CreateAnchoredText(
-                journalBanner, "JournalDesc", 15f, new Vector2(0f, 0.12f), new Vector2(0.72f, 0.48f),
+                journalBanner, "JournalDesc", 15f, new Vector2(0f, 0.12f), new Vector2(0.62f, 0.48f),
                 new Vector2(22f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft, MenuTheme.IvoryText);
-            jDesc.text = "이리스의 전투 기록과 베라 · 브루노 9호의 추가 기록을 읽을 수 있습니다.";
+            jDesc.text = "이리스의 전투 기록과 베라 · 브루노 9호의 추가 기록, 엔딩 4종을 감상할 수 있습니다.";
+
+            Button creditsButton = MainMenuWidgets.CreateAnchoredButton(
+                journalBanner, "CreditsButton", "크레딧",
+                new Vector2(1f, 0.20f), new Vector2(1f, 0.80f),
+                new Vector2(-362f, 0f), new Vector2(-240f, 0f), 15f, Color.white, ButtonLabelName);
+            MenuTheme.StyleSpriteButton(creditsButton, MenuTheme.TabInactiveSprite, MenuTheme.BrassBright, true, 1.15f);
+            creditsButton.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); CreditsRequested?.Invoke(); });
 
             Button journalButton = MainMenuWidgets.CreateAnchoredButton(
                 journalBanner, JournalButtonName, JournalButtonLabel,
@@ -945,7 +971,7 @@ namespace DefenceGame.UI
             MenuTheme.StyleSkinButton(journalButton, "Honey", MenuTheme.HoneyInk, true, 1.05f);
             journalButton.onClick.AddListener(() => { _sound.Play(SoundCues.UiClick); JournalRequested?.Invoke(); });
 
-            // 5개 조사 단서 카드 스트립
+            // 5개 조사 단서 카드 스트립 (폰트 누락 기호 없이 도형 마커 + 상태 라벨 사용)
             RectTransform cluesRow = MainMenuWidgets.CreateRectBox(
                 panel, "CluesRow", new Vector2(0f, 0.76f), new Vector2(1f, 0.84f),
                 Vector2.zero, Vector2.zero);
@@ -962,11 +988,26 @@ namespace DefenceGame.UI
                 bgImg.raycastTarget = false;
                 _clueCardBgs[st.Id] = bgImg;
 
+                RectTransform diamond = MainMenuWidgets.CreateRectBox(
+                    clueBg, "Dot", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                    new Vector2(12f, -6f), new Vector2(24f, 6f), MenuTheme.SageMuted);
+                diamond.localRotation = Quaternion.Euler(0f, 0f, 45f);
+                Image dotImg = diamond.GetComponent<Image>();
+                dotImg.raycastTarget = false;
+                _clueDots[st.Id] = dotImg;
+
                 TMP_Text badge = MainMenuWidgets.CreateAnchoredText(
                     clueBg, "Clue_" + st.Id, 13f,
                     Vector2.zero, Vector2.one,
-                    new Vector2(8f, 0f), new Vector2(-8f, 0f), TextAlignmentOptions.Center, MenuTheme.SageMuted, false);
+                    new Vector2(34f, 0f), new Vector2(-56f, 0f), TextAlignmentOptions.MidlineLeft, MenuTheme.SageMuted, false);
                 _clueBadges[st.Id] = badge;
+
+                TMP_Text status = MainMenuWidgets.CreateAnchoredText(
+                    clueBg, "Status_" + st.Id, 11f,
+                    new Vector2(1f, 0f), new Vector2(1f, 1f),
+                    new Vector2(-54f, 0f), new Vector2(-10f, 0f), TextAlignmentOptions.MidlineRight, MenuTheme.SageMuted, false);
+                status.fontStyle = FontStyles.Bold;
+                _clueStatuses[st.Id] = status;
             }
 
             RectTransform filterRow = MainMenuWidgets.CreateRectBox(
@@ -1111,35 +1152,87 @@ namespace DefenceGame.UI
 
         private void BuildStoryArchivePopup(Transform panel)
         {
-            Transform popup = MainMenuWidgets.FindOrCreateFullPanel(panel, "StoryArchivePopup", new Color32(7, 17, 15, 224));
+            Transform popup = MainMenuWidgets.FindOrCreateFullPanel(panel, "StoryArchivePopup", new Color32(7, 17, 15, 228));
             _archivePopup = popup.gameObject;
 
             RectTransform box = MainMenuWidgets.CreateRectBox(
-                popup, "Box", new Vector2(0.11f, 0.08f), new Vector2(0.89f, 0.92f),
+                popup, "Box", new Vector2(0.06f, 0.05f), new Vector2(0.94f, 0.95f),
                 Vector2.zero, Vector2.zero, Color.white);
             MenuTheme.ApplySliced(box.GetComponent<Image>(), MenuTheme.PanelSprite, Color.white, 1.0f);
-            MenuTheme.AddShadow(box.GetComponent<Image>(), new Color32(4, 12, 10, 180), new Vector2(0f, -8f));
+            MenuTheme.AddShadow(box.GetComponent<Image>(), new Color32(4, 12, 10, 185), new Vector2(0f, -8f));
 
             TMP_Text title = MainMenuWidgets.CreateAnchoredText(
-                box, "Title", 23f, new Vector2(0f, 0.89f), new Vector2(0.75f, 0.985f),
-                new Vector2(24f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft, MenuTheme.BrassBright, false);
+                box, "Title", 23f, new Vector2(0f, 0.915f), new Vector2(0.55f, 0.985f),
+                new Vector2(26f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft, MenuTheme.BrassBright, false);
             title.fontStyle = FontStyles.Bold;
+            MenuTheme.SetGoldGradient(title);
             title.text = "전선 연대기 · 스토리 다시 보기";
 
+            _archiveSubtitle = MainMenuWidgets.CreateAnchoredText(
+                box, "Subtitle", 13f, new Vector2(0.32f, 0.915f), new Vector2(0.75f, 0.982f),
+                Vector2.zero, new Vector2(-12f, 0f), TextAlignmentOptions.MidlineRight, MenuTheme.SageMuted, false);
+
+            Button creditsBtn = MainMenuWidgets.CreateAnchoredButton(
+                box, "ArchiveCredits", "크레딧", new Vector2(1f, 0.918f), new Vector2(1f, 0.978f),
+                new Vector2(-248f, 0f), new Vector2(-138f, 0f), 14f, Color.white, ButtonLabelName);
+            MenuTheme.StyleSpriteButton(creditsBtn, MenuTheme.TabInactiveSprite, MenuTheme.BrassBright, true, 1.15f);
+            creditsBtn.onClick.AddListener(() =>
+            {
+                _sound.Play(SoundCues.UiClick);
+                HideInfoPopup();
+                CreditsRequested?.Invoke();
+            });
+
             Button closeBtn = MainMenuWidgets.CreateAnchoredButton(
-                box, "Close", CloseButtonLabel, new Vector2(1f, 0.905f), new Vector2(1f, 0.98f),
-                new Vector2(-128f, 0f), new Vector2(-18f, 0f), 15f, Color.white, ButtonLabelName);
+                box, "Close", CloseButtonLabel, new Vector2(1f, 0.918f), new Vector2(1f, 0.978f),
+                new Vector2(-126f, 0f), new Vector2(-20f, 0f), 15f, Color.white, ButtonLabelName);
             MenuTheme.StyleSkinButton(closeBtn, "Honey", MenuTheme.HoneyInk, true, 1.15f);
             closeBtn.onClick.AddListener(() => { _sound.Play(SoundCues.UiBack); HideInfoPopup(); });
 
-            MenuTheme.AddGoldRule(box, "Divider", new Vector2(0.025f, 0.885f), new Vector2(0.975f, 0.885f),
+            MenuTheme.AddGoldRule(box, "Divider", new Vector2(0.02f, 0.908f), new Vector2(0.98f, 0.908f),
                 Vector2.zero, new Vector2(0f, 1.5f), solid: true, color: new Color(MenuTheme.BrassBorder.r, MenuTheme.BrassBorder.g, MenuTheme.BrassBorder.b, 0.55f));
 
-            ScrollRect scroll = MainMenuWidgets.CreateVerticalScrollView(
-                box, "ArchiveList", new Vector2(0.025f, 0.03f), new Vector2(0.975f, 0.865f),
-                Vector2.zero, Vector2.zero, 8f, out _archiveContent);
-            MenuTheme.ApplySliced(scroll.GetComponent<Image>(), MenuTheme.SlotSprite, Color.white, 1.2f);
-            scroll.scrollSensitivity = 30f;
+            // 카테고리 필터 탭 바
+            RectTransform tabRow = MainMenuWidgets.CreateRectBox(
+                box, "ArchiveTabs", new Vector2(0.02f, 0.835f), new Vector2(0.98f, 0.896f),
+                Vector2.zero, Vector2.zero);
+            (ArchiveCategory cat, string label)[] tabs =
+            {
+                (ArchiveCategory.All, "전체 보기"),
+                (ArchiveCategory.Prologue, "프롤로그"),
+                (ArchiveCategory.Chapters, "전장 기록 (1~5장)"),
+                (ArchiveCategory.Endings, "엔딩 모음 (4종)")
+            };
+            _archiveTabButtons.Clear();
+            _archiveTabIndicators.Clear();
+            for (int i = 0; i < tabs.Length; i++)
+            {
+                ArchiveCategory cat = tabs[i].cat;
+                float x0 = i * 0.25f;
+                float x1 = (i + 1) * 0.25f;
+                Button tabBtn = MainMenuWidgets.CreateAnchoredButton(
+                    tabRow, "ArchiveTab_" + cat, tabs[i].label,
+                    new Vector2(x0, 0f), new Vector2(x1, 1f),
+                    new Vector2(4f, 2f), new Vector2(-4f, -2f), 14f, Color.white, ButtonLabelName);
+                RectTransform ind = MainMenuWidgets.CreateRectBox(
+                    tabBtn.transform, "ActiveBar", new Vector2(0.12f, 0f), new Vector2(0.88f, 0f),
+                    new Vector2(0f, 1f), new Vector2(0f, 4f), MenuTheme.BrassBright);
+                ind.GetComponent<Image>().raycastTarget = false;
+                tabBtn.onClick.AddListener(() =>
+                {
+                    _sound.Play(SoundCues.UiTab);
+                    _activeArchiveCategory = cat;
+                    PopulateStoryArchive();
+                });
+                _archiveTabButtons[cat] = tabBtn;
+                _archiveTabIndicators[cat] = ind.gameObject;
+            }
+
+            _archiveScroll = MainMenuWidgets.CreateVerticalScrollView(
+                box, "ArchiveList", new Vector2(0.02f, 0.025f), new Vector2(0.98f, 0.822f),
+                Vector2.zero, Vector2.zero, 10f, out _archiveContent);
+            MenuTheme.ApplySliced(_archiveScroll.GetComponent<Image>(), MenuTheme.SlotSprite, Color.white, 1.2f);
+            _archiveScroll.scrollSensitivity = 36f;
             _archivePopup.SetActive(false);
         }
 
@@ -1148,45 +1241,334 @@ namespace DefenceGame.UI
             if (_archiveContent == null) return;
             MainMenuWidgets.ClearChildren(_archiveContent);
 
-            AddArchiveRow("prologue_01", "프롤로그", "황금빛 국경 · 불안한 휴전과 닫힌 철교 (9장면)", "배경 · 효과음", MenuTheme.BrassBright);
+            bool normal5 = IsStageCleared("normal", 5);
+            bool hard5 = IsStageCleared("hard", 5);
+            bool nightmare5 = IsStageCleared("nightmare", 5);
+            bool all15 = MainMenuCatalog.CountClearedStages(_progress, "normal") >= MainMenuCatalog.Stages.Length
+                && MainMenuCatalog.CountClearedStages(_progress, "hard") >= MainMenuCatalog.Stages.Length
+                && MainMenuCatalog.CountClearedStages(_progress, "nightmare") >= MainMenuCatalog.Stages.Length;
+            int unlockedEndings = (normal5 ? 1 : 0) + (hard5 ? 1 : 0) + (nightmare5 ? 1 : 0) + (all15 ? 1 : 0);
 
-            for (int i = 0; i < MainMenuCatalog.Stages.Length; i++)
+            if (_archiveSubtitle != null)
             {
-                StageInfo st = MainMenuCatalog.Stages[i];
-                string n = st.Id.ToString("00");
-                AddArchiveRow($"stage{n}_intro", $"제{st.Id}장 도입", $"{st.Name} — 출격 전 대화", "일반 · 이리스", MenuTheme.OpticalCyan);
-                AddArchiveRow($"stage{n}_victory", $"제{st.Id}장 승리", $"{st.Name} — 전투 종료 및 단서 확보", "일반 · 이리스", MenuTheme.JadeReady);
-                AddArchiveRow($"stage{n}_hard", $"제{st.Id}장 어려움", $"{st.Name} — 베라 시점 추가 기록", "어려움 · 베라", MenuTheme.ImperialAmber);
-                AddArchiveRow($"stage{n}_nightmare", $"제{st.Id}장 악몽", $"{st.Name} — 브루노 9호의 기억 기록", "악몽 · 9호", MenuTheme.NightmareCrimson);
+                int clearedTotal = MainMenuCatalog.CountClearedStages(_progress, "normal")
+                    + MainMenuCatalog.CountClearedStages(_progress, "hard")
+                    + MainMenuCatalog.CountClearedStages(_progress, "nightmare");
+                _archiveSubtitle.text = $"전장 {clearedTotal}/15 완주  ·  엔딩 {unlockedEndings}/4 달성";
             }
 
-            AddArchiveRow("ending_normal", "본편 결말", "첫 수레가 건넌 날 (일반 · 5장 승리)", "이리스", MenuTheme.BrassBright);
-            AddArchiveRow("ending_hard", "어려움 결말", "베라가 다시 찾은 마을 (어려움 · 5장 승리)", "베라", MenuTheme.ImperialAmber);
-            AddArchiveRow("ending_nightmare", "악몽 결말", "브루노의 다음 당직 (악몽 · 5장 승리)", "브루노 9호", MenuTheme.NightmareCrimson);
-            AddArchiveRow("ending_peace", "진 엔딩", "오늘도 평화로운 아침 (3개 난이도 15곳 완주)", "모두", MenuTheme.JadeReady);
+            foreach (KeyValuePair<ArchiveCategory, Button> pair in _archiveTabButtons)
+            {
+                bool active = pair.Key == _activeArchiveCategory;
+                MenuTheme.StyleSpriteButton(
+                    pair.Value,
+                    active ? MenuTheme.TabActiveSprite : MenuTheme.TabInactiveSprite,
+                    active ? MenuTheme.BrassBright : MenuTheme.SageMuted,
+                    active, 1.3f);
+                if (_archiveTabIndicators.TryGetValue(pair.Key, out GameObject ind) && ind != null)
+                {
+                    ind.SetActive(active);
+                }
+            }
+
+            // 1. 프롤로그
+            if (_activeArchiveCategory == ArchiveCategory.All || _activeArchiveCategory == ArchiveCategory.Prologue)
+            {
+                AddArchiveSectionHeader("프롤로그 · 세계관 도입", "황동 철교로 향하는 여정의 시작", MenuTheme.BrassBright);
+                AddPrologueFeatureCard();
+            }
+
+            // 2. 엔딩 모음 (전체 보기에서도 최상단 근처에 또렷하게 분류 배치)
+            if (_activeArchiveCategory == ArchiveCategory.All || _activeArchiveCategory == ArchiveCategory.Endings)
+            {
+                AddArchiveSectionHeader($"엔딩 모음 · 4종 (달성 {unlockedEndings}/4)", "난이도별 결말과 15곳 완주 진 엔딩", MenuTheme.JadeReady);
+
+                RectTransform row1 = CreateArchiveGridRow(140f);
+                AddEndingCard(row1, 0, "ending_normal", "본편 결말", "첫 수레가 건넌 날",
+                    "일반 난이도 · 제5장 황동 철교 승리", "Stage05", "iris", MenuTheme.BrassBright, normal5);
+                AddEndingCard(row1, 1, "ending_hard", "어려움 결말", "베라가 다시 찾은 마을",
+                    "어려움 난이도 · 제5장 황동 철교 승리", "Stage03", "vera", MenuTheme.ImperialAmber, hard5);
+
+                RectTransform row2 = CreateArchiveGridRow(140f);
+                AddEndingCard(row2, 0, "ending_nightmare", "악몽 결말", "브루노의 다음 당직",
+                    "악몽 난이도 · 제5장 황동 철교 승리", "Stage05", "bruno", MenuTheme.NightmareCrimson, nightmare5);
+                AddEndingCard(row2, 1, "ending_peace", "진 엔딩", "오늘도 평화로운 아침",
+                    "일반 · 어려움 · 악몽 15개 전장 완주", "Stage01", "darae", MenuTheme.JadeReady, all15);
+            }
+
+            // 3. 전장 기록 (제1~5장, 배경 썸네일 헤더 + 인물 초상화 2x2 그리드)
+            if (_activeArchiveCategory == ArchiveCategory.All || _activeArchiveCategory == ArchiveCategory.Chapters)
+            {
+                AddArchiveSectionHeader("전장 기록 · 제1~5장", "각 장의 도입·승리·어려움·악몽 기록", MenuTheme.OpticalCyan);
+                for (int i = 0; i < MainMenuCatalog.Stages.Length; i++)
+                {
+                    StageInfo st = MainMenuCatalog.Stages[i];
+                    AddStageArchiveGroup(st);
+                }
+            }
+
+            // 4. 하단 크레딧 배너
+            if (_activeArchiveCategory == ArchiveCategory.All || _activeArchiveCategory == ArchiveCategory.Endings)
+            {
+                AddCreditsArchiveBanner();
+            }
+
+            if (_archiveScroll != null)
+            {
+                _archiveScroll.verticalNormalizedPosition = 1f;
+            }
         }
 
-        private void AddArchiveRow(string sceneId, string badge, string desc, string tag, Color accent)
+        private bool IsStageCleared(string diffId, int stageId)
+        {
+            StageClear c = _progress?.FindStage(diffId, stageId);
+            return c != null && c.Cleared;
+        }
+
+        private void AddArchiveSectionHeader(string title, string subtitle, Color accent)
+        {
+            RectTransform hdr = MainMenuWidgets.CreateRectBox(
+                _archiveContent, "Sec_" + title, Vector2.zero, Vector2.one,
+                Vector2.zero, new Vector2(0f, 32f));
+            hdr.gameObject.AddComponent<LayoutElement>().preferredHeight = 32f;
+
+            RectTransform dot = MainMenuWidgets.CreateRectBox(
+                hdr, "Dot", new Vector2(0f, 0.5f), new Vector2(0f, 0.5f),
+                new Vector2(8f, -5f), new Vector2(18f, 5f), accent);
+            dot.localRotation = Quaternion.Euler(0f, 0f, 45f);
+            dot.GetComponent<Image>().raycastTarget = false;
+
+            TMP_Text t = MainMenuWidgets.CreateAnchoredText(
+                hdr, "Title", 16f, new Vector2(0f, 0f), new Vector2(0.55f, 1f),
+                new Vector2(28f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft, accent, false);
+            t.fontStyle = FontStyles.Bold;
+            t.text = title;
+
+            TMP_Text sub = MainMenuWidgets.CreateAnchoredText(
+                hdr, "Sub", 12f, new Vector2(0.50f, 0f), new Vector2(1f, 1f),
+                Vector2.zero, new Vector2(-10f, 0f), TextAlignmentOptions.MidlineRight, MenuTheme.SageMuted, false);
+            sub.text = subtitle;
+
+            MenuTheme.AddGoldRule(hdr, "Rule", new Vector2(0f, 0f), new Vector2(1f, 0f),
+                new Vector2(4f, 0f), new Vector2(-4f, 1.2f), solid: true, color: new Color(accent.r, accent.g, accent.b, 0.45f));
+        }
+
+        private RectTransform CreateArchiveGridRow(float height)
         {
             RectTransform row = MainMenuWidgets.CreateRectBox(
-                _archiveContent, "Story_" + sceneId, Vector2.zero, Vector2.one,
-                Vector2.zero, new Vector2(0f, 54f), Color.white);
-            MenuTheme.ApplySliced(row.GetComponent<Image>(), MenuTheme.CardSprite, Color.white, 1.3f);
-            row.gameObject.AddComponent<LayoutElement>().preferredHeight = 54f;
+                _archiveContent, "GridRow", Vector2.zero, Vector2.one,
+                Vector2.zero, new Vector2(0f, height));
+            row.gameObject.AddComponent<LayoutElement>().preferredHeight = height;
+            return row;
+        }
+
+        private void AddPrologueFeatureCard()
+        {
+            RectTransform card = MainMenuWidgets.CreateRectBox(
+                _archiveContent, "Story_prologue_01", Vector2.zero, Vector2.one,
+                Vector2.zero, new Vector2(0f, 108f), Color.white);
+            card.gameObject.AddComponent<LayoutElement>().preferredHeight = 108f;
+            MenuTheme.ApplySliced(card.GetComponent<Image>(), MenuTheme.CardActiveSprite, Color.white, 1.2f);
+            card.gameObject.AddComponent<RectMask2D>();
+
+            AddCoverStageBackground(card, "Stage01", 6.2f, 0.44f);
+            AddPortraitThumb(card, "darae", new Vector2(0f, 0.5f), new Vector2(18f, -38f), new Vector2(94f, 38f), MenuTheme.FrameBrassSprite);
+
+            TMP_Text pill = MainMenuWidgets.CreateAnchoredText(
+                card, "Pill", 12f, new Vector2(0f, 0.64f), new Vector2(0.75f, 0.90f),
+                new Vector2(114f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft, MenuTheme.BrassBright, false);
+            pill.fontStyle = FontStyles.Bold;
+            pill.text = "프롤로그  ·  9개 장면  ·  배경음악 · 효과음 포함";
+
+            TMP_Text heading = MainMenuWidgets.CreateAnchoredText(
+                card, "Heading", 20f, new Vector2(0f, 0.34f), new Vector2(0.76f, 0.66f),
+                new Vector2(114f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft, MenuTheme.IvoryText, false);
+            heading.fontStyle = FontStyles.Bold;
+            heading.text = "황금빛 국경 — 불안한 휴전과 닫힌 철교";
+
+            TMP_Text desc = MainMenuWidgets.CreateAnchoredText(
+                card, "Desc", 13f, new Vector2(0f, 0.10f), new Vector2(0.76f, 0.34f),
+                new Vector2(114f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft, new Color32(214, 224, 218, 255), false);
+            desc.text = "새벽의 경보가 울리기 전, 다래와 이리스가 마주한 평화로운 국경의 아침을 다시 감상합니다.";
+
+            AddArchivePlayButton(card, "Play_prologue_01", "prologue_01", "감상하기",
+                new Vector2(1f, 0.27f), new Vector2(1f, 0.73f), new Vector2(-170f, 0f), new Vector2(-18f, 0f));
+        }
+
+        private void AddEndingCard(
+            RectTransform row, int col, string sceneId, string categoryLabel, string endingTitle,
+            string condition, string bgStage, string portraitId, Color accent, bool unlocked)
+        {
+            float x0 = col == 0 ? 0f : 0.506f;
+            float x1 = col == 0 ? 0.494f : 1f;
+            RectTransform card = MainMenuWidgets.CreateRectBox(
+                row, "Story_" + sceneId, new Vector2(x0, 0f), new Vector2(x1, 1f),
+                Vector2.zero, Vector2.zero, Color.white);
+            MenuTheme.ApplySliced(card.GetComponent<Image>(),
+                unlocked ? MenuTheme.CardActiveSprite : MenuTheme.CardSprite, Color.white, 1.25f);
+            card.gameObject.AddComponent<RectMask2D>();
+
+            AddCoverStageBackground(card, bgStage, 3.0f, unlocked ? 0.40f : 0.18f);
 
             RectTransform bar = MainMenuWidgets.CreateRectBox(
-                row, "Accent", new Vector2(0f, 0.16f), new Vector2(0f, 0.84f),
+                card, "Accent", new Vector2(0f, 0f), new Vector2(0f, 1f),
+                Vector2.zero, new Vector2(5f, 0f), unlocked ? accent : MenuTheme.DimText);
+            bar.GetComponent<Image>().raycastTarget = false;
+
+            Sprite rim = portraitId == "iris" ? MenuTheme.FrameCyanSprite
+                : (portraitId == "vera" || portraitId == "bruno" ? MenuTheme.FrameAmberSprite : MenuTheme.FrameBrassSprite);
+            Image portrait = AddPortraitThumb(card, portraitId, new Vector2(0f, 0.5f),
+                new Vector2(16f, -44f), new Vector2(104f, 44f), rim);
+            if (portrait != null && !unlocked)
+            {
+                portrait.color = new Color(0.68f, 0.72f, 0.70f, 0.85f);
+            }
+
+            // 엔딩 종류 + 달성 상태 배지
+            TMP_Text catBadge = MainMenuWidgets.CreateAnchoredText(
+                card, "Category", 12f, new Vector2(0f, 0.73f), new Vector2(0.72f, 0.94f),
+                new Vector2(118f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft, accent, false);
+            catBadge.fontStyle = FontStyles.Bold;
+            catBadge.text = categoryLabel;
+
+            RectTransform statusPill = MainMenuWidgets.CreateRectBox(
+                card, "UnlockPill", new Vector2(1f, 0.74f), new Vector2(1f, 0.93f),
+                new Vector2(-84f, 0f), new Vector2(-14f, 0f), Color.white);
+            MenuTheme.ApplySliced(statusPill.GetComponent<Image>(),
+                unlocked ? MenuTheme.BadgeJadeSprite : MenuTheme.TabInactiveSprite, Color.white, 1.8f);
+            statusPill.GetComponent<Image>().raycastTarget = false;
+            TMP_Text statusText = MainMenuWidgets.CreateAnchoredText(
+                statusPill, "Text", 11f, Vector2.zero, Vector2.one,
+                Vector2.zero, Vector2.zero, TextAlignmentOptions.Center,
+                unlocked ? MenuTheme.JadeReady : MenuTheme.SageMuted, false);
+            statusText.fontStyle = FontStyles.Bold;
+            statusText.text = unlocked ? "달성" : "미달성";
+
+            TMP_Text titleTxt = MainMenuWidgets.CreateAnchoredText(
+                card, "EndingTitle", 18f, new Vector2(0f, 0.44f), new Vector2(1f, 0.72f),
+                new Vector2(118f, 0f), new Vector2(-14f, 0f), TextAlignmentOptions.MidlineLeft, MenuTheme.IvoryText, false);
+            titleTxt.fontStyle = FontStyles.Bold;
+            titleTxt.text = endingTitle;
+
+            TMP_Text condTxt = MainMenuWidgets.CreateAnchoredText(
+                card, "Condition", 12f, new Vector2(0f, 0.14f), new Vector2(0.68f, 0.42f),
+                new Vector2(118f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft, new Color32(204, 218, 210, 255), true);
+            condTxt.text = condition;
+
+            AddArchivePlayButton(card, "Play_" + sceneId, sceneId, unlocked ? "감상하기" : "미리 보기",
+                new Vector2(1f, 0.12f), new Vector2(1f, 0.42f), new Vector2(-126f, 0f), new Vector2(-14f, 0f));
+
+            MenuTheme.AddFrame(card, "Frame", unlocked ? MenuTheme.FrameBrightBrassSprite : MenuTheme.FrameHairlineSprite, 1.25f);
+        }
+
+        private void AddStageArchiveGroup(StageInfo st)
+        {
+            string n = st.Id.ToString("00");
+            bool cNorm = IsStageCleared("normal", st.Id);
+            bool cHard = IsStageCleared("hard", st.Id);
+            bool cNight = IsStageCleared("nightmare", st.Id);
+            string starsN = StarTag(_progress?.FindStage("normal", st.Id));
+            string starsH = StarTag(_progress?.FindStage("hard", st.Id));
+            string starsM = StarTag(_progress?.FindStage("nightmare", st.Id));
+
+            // 스테이지 배너 헤더 (실제 전장 배경 썸네일)
+            RectTransform header = MainMenuWidgets.CreateRectBox(
+                _archiveContent, "StageGroup_" + st.Id, Vector2.zero, Vector2.one,
+                Vector2.zero, new Vector2(0f, 64f), Color.white);
+            header.gameObject.AddComponent<LayoutElement>().preferredHeight = 64f;
+            MenuTheme.ApplySliced(header.GetComponent<Image>(), MenuTheme.PanelSprite, Color.white, 1.2f);
+            header.gameObject.AddComponent<RectMask2D>();
+
+            AddCoverStageBackground(header, "Stage" + n, 9.0f, 0.56f);
+
+            TMP_Text stNum = MainMenuWidgets.CreateAnchoredText(
+                header, "Num", 12f, new Vector2(0f, 0.56f), new Vector2(0.55f, 0.90f),
+                new Vector2(16f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft, MenuTheme.BrassBright, false);
+            stNum.fontStyle = FontStyles.Bold;
+            stNum.text = $"STAGE {n}  ·  단서: {st.ClueShort}";
+
+            TMP_Text stTitle = MainMenuWidgets.CreateAnchoredText(
+                header, "Title", 18f, new Vector2(0f, 0.12f), new Vector2(0.60f, 0.58f),
+                new Vector2(16f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft, MenuTheme.IvoryText, false);
+            stTitle.fontStyle = FontStyles.Bold;
+            stTitle.text = $"제{st.Id}장 · {st.Name}";
+
+            TMP_Text stMeta = MainMenuWidgets.CreateAnchoredText(
+                header, "Meta", 12f, new Vector2(0.55f, 0f), new Vector2(1f, 1f),
+                Vector2.zero, new Vector2(-16f, 0f), TextAlignmentOptions.MidlineRight, MenuTheme.IvoryText, false);
+            stMeta.text = $"<color=#6BE6A8>일반 {starsN}</color>   ·   <color=#F0B262>어려움 {starsH}</color>   ·   <color=#F28C88>악몽 {starsM}</color>";
+
+            // 2x2 장면 카드
+            RectTransform row1 = CreateArchiveGridRow(62f);
+            AddCompactSceneCard(row1, 0, $"stage{n}_intro", "도입", "출격 전 대화", "일반 · 이리스", "iris", MenuTheme.OpticalCyan, cNorm);
+            AddCompactSceneCard(row1, 1, $"stage{n}_victory", "승리", "전투 종료 · 단서 확보", "일반 · 이리스", "iris", MenuTheme.JadeReady, cNorm);
+
+            RectTransform row2 = CreateArchiveGridRow(62f);
+            AddCompactSceneCard(row2, 0, $"stage{n}_hard", "어려움", "베라 시점 추가 기록", "어려움 · 베라", "vera", MenuTheme.ImperialAmber, cHard);
+            AddCompactSceneCard(row2, 1, $"stage{n}_nightmare", "악몽", "브루노 9호의 기억 기록", "악몽 · 9호", "bruno", MenuTheme.NightmareCrimson, cNight);
+        }
+
+        private void AddCompactSceneCard(
+            RectTransform row, int col, string sceneId, string badge, string desc,
+            string speakerTag, string portraitId, Color accent, bool cleared)
+        {
+            float x0 = col == 0 ? 0f : 0.506f;
+            float x1 = col == 0 ? 0.494f : 1f;
+            RectTransform card = MainMenuWidgets.CreateRectBox(
+                row, "Story_" + sceneId, new Vector2(x0, 0f), new Vector2(x1, 1f),
+                Vector2.zero, Vector2.zero, Color.white);
+            MenuTheme.ApplySliced(card.GetComponent<Image>(), MenuTheme.CardSprite, Color.white, 1.3f);
+
+            RectTransform bar = MainMenuWidgets.CreateRectBox(
+                card, "Accent", new Vector2(0f, 0.14f), new Vector2(0f, 0.86f),
                 new Vector2(2f, 0f), new Vector2(6f, 0f), accent);
             bar.GetComponent<Image>().raycastTarget = false;
 
-            TMP_Text txt = MainMenuWidgets.CreateAnchoredText(
-                row, "Label", 15f, new Vector2(0f, 0f), new Vector2(0.76f, 1f),
-                new Vector2(18f, 0f), new Vector2(-8f, 0f), TextAlignmentOptions.MidlineLeft, MenuTheme.IvoryText, false);
-            txt.text = $"<b><color=#{ColorUtility.ToHtmlStringRGB(accent)}>[{badge}]</color></b>  {desc}  <size=12><color=#B9CBC0>· {tag}</color></size>";
+            Sprite rim = portraitId == "iris" ? MenuTheme.FrameCyanSprite
+                : (portraitId == "vera" || portraitId == "bruno" ? MenuTheme.FrameAmberSprite : MenuTheme.FrameBrassSprite);
+            AddPortraitThumb(card, portraitId, new Vector2(0f, 0.5f), new Vector2(14f, -22f), new Vector2(58f, 22f), rim);
 
+            TMP_Text txt = MainMenuWidgets.CreateAnchoredText(
+                card, "Label", 14f, new Vector2(0f, 0f), new Vector2(1f, 1f),
+                new Vector2(68f, 0f), new Vector2(-104f, 0f), TextAlignmentOptions.MidlineLeft, MenuTheme.IvoryText, false);
+            string doneTag = cleared ? "  <size=11><color=#6BE6A8>[클리어]</color></size>" : string.Empty;
+            txt.text = $"<b><color=#{ColorUtility.ToHtmlStringRGB(accent)}>[{badge}]</color></b>  {desc}{doneTag}\n<size=11><color=#B9CBC0>{speakerTag}</color></size>";
+
+            AddArchivePlayButton(card, "Play_" + sceneId, sceneId, "보기",
+                new Vector2(1f, 0.20f), new Vector2(1f, 0.80f), new Vector2(-92f, 0f), new Vector2(-10f, 0f));
+        }
+
+        private void AddCreditsArchiveBanner()
+        {
+            RectTransform card = MainMenuWidgets.CreateRectBox(
+                _archiveContent, "CreditsBanner", Vector2.zero, Vector2.one,
+                Vector2.zero, new Vector2(0f, 70f), Color.white);
+            card.gameObject.AddComponent<LayoutElement>().preferredHeight = 70f;
+            MenuTheme.ApplySliced(card.GetComponent<Image>(), MenuTheme.CardActiveSprite, Color.white, 1.25f);
+
+            TMP_Text txt = MainMenuWidgets.CreateAnchoredText(
+                card, "Info", 15f, new Vector2(0f, 0f), new Vector2(0.75f, 1f),
+                new Vector2(22f, 0f), Vector2.zero, TextAlignmentOptions.MidlineLeft, MenuTheme.IvoryText, false);
+            txt.text = "<b><color=#F4CE7A>엔딩 크레딧</color></b>  오늘도 평화로운 전쟁 · 제작진 / 등장인물 / 배경음악 / 효과음 출처\n<size=12><color=#B9CBC0>제5장 엔딩을 마치면 자동으로 재생되며, 이곳에서 언제든 다시 볼 수 있습니다.</color></size>";
+
+            Button btn = MainMenuWidgets.CreateAnchoredButton(
+                card, "PlayCredits", "크레딧 보기", new Vector2(1f, 0.22f), new Vector2(1f, 0.78f),
+                new Vector2(-162f, 0f), new Vector2(-18f, 0f), 14f, Color.white, ButtonLabelName);
+            MenuTheme.StyleSkinButton(btn, "Honey", MenuTheme.HoneyInk, true, 1.15f);
+            btn.onClick.AddListener(() =>
+            {
+                _sound.Play(SoundCues.UiClick);
+                HideInfoPopup();
+                CreditsRequested?.Invoke();
+            });
+        }
+
+        private void AddArchivePlayButton(
+            Transform parent, string name, string sceneId, string label,
+            Vector2 aMin, Vector2 aMax, Vector2 oMin, Vector2 oMax)
+        {
             Button playBtn = MainMenuWidgets.CreateAnchoredButton(
-                row, "Play_" + sceneId, "보기", new Vector2(0.80f, 0.16f), new Vector2(0.98f, 0.84f),
-                Vector2.zero, Vector2.zero, 14f, Color.white, ButtonLabelName);
+                parent, name, label, aMin, aMax, oMin, oMax, 13f, Color.white, ButtonLabelName);
             MenuTheme.StyleSkinButton(playBtn, "Honey", MenuTheme.HoneyInk, true, 1.15f);
             string captured = sceneId;
             playBtn.onClick.AddListener(() =>
@@ -1195,6 +1577,72 @@ namespace DefenceGame.UI
                 HideInfoPopup();
                 _archiveSelectHandler?.Invoke(captured);
             });
+        }
+
+        private static string StarTag(StageClear clear)
+        {
+            int count = clear != null && clear.Cleared ? Mathf.Clamp(clear.BestStars, 0, 3) : 0;
+            return count > 0 ? $"★{count}" : "미완주";
+        }
+
+        private static void AddCoverStageBackground(Transform parent, string stageAssetName, float targetAspect, float brightness)
+        {
+            Texture2D tex = Resources.Load<Texture2D>("BattleMenus/Frontline/" + stageAssetName);
+            if (tex == null) return;
+
+            RectTransform bgRt = MainMenuWidgets.CreateRectBox(
+                parent, "ThumbBg", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero);
+            var raw = bgRt.gameObject.AddComponent<RawImage>();
+            raw.texture = tex;
+            raw.color = Color.white;
+            raw.raycastTarget = false;
+            ApplyCoverUv(raw, tex, targetAspect);
+
+            // 좌측 텍스트 가독성을 높이는 어두운 에메랄드 베일
+            RectTransform veil = MainMenuWidgets.CreateRectBox(
+                parent, "ThumbVeil", Vector2.zero, Vector2.one, Vector2.zero, Vector2.zero,
+                new Color(0.03f, 0.08f, 0.07f, Mathf.Clamp01(1f - brightness)));
+            veil.GetComponent<Image>().raycastTarget = false;
+        }
+
+        private static void ApplyCoverUv(RawImage raw, Texture2D tex, float boxAspect)
+        {
+            float texAspect = tex.width / (float)Mathf.Max(1, tex.height);
+            if (texAspect > boxAspect)
+            {
+                float w = boxAspect / texAspect;
+                raw.uvRect = new Rect((1f - w) * 0.5f, 0f, w, 1f);
+            }
+            else
+            {
+                float h = texAspect / boxAspect;
+                raw.uvRect = new Rect(0f, (1f - h) * 0.5f, 1f, h);
+            }
+        }
+
+        private static Image AddPortraitThumb(
+            Transform parent, string portraitId, Vector2 anchor, Vector2 offsetMin, Vector2 offsetMax, Sprite rimSprite)
+        {
+            RectTransform frame = MainMenuWidgets.CreateRectBox(
+                parent, "Portrait_" + portraitId, anchor, anchor, offsetMin, offsetMax, Color.white);
+            MenuTheme.ApplySliced(frame.GetComponent<Image>(), MenuTheme.SlotSprite, Color.white, 1.8f);
+            frame.GetComponent<Image>().raycastTarget = false;
+
+            Sprite sp = MenuTheme.LoadStoryPortrait(portraitId);
+            Image img = null;
+            if (sp != null)
+            {
+                RectTransform pRt = MainMenuWidgets.CreateRectBox(
+                    frame, "Img", new Vector2(0.06f, 0.06f), new Vector2(0.94f, 0.94f),
+                    Vector2.zero, Vector2.zero, Color.white);
+                img = pRt.GetComponent<Image>();
+                img.sprite = sp;
+                img.preserveAspect = true;
+                img.raycastTarget = false;
+            }
+
+            MenuTheme.AddFrame(frame, "Rim", rimSprite, 1.8f);
+            return img;
         }
 
         internal void ShowStageBriefing()
@@ -1276,8 +1724,17 @@ namespace DefenceGame.UI
                 StageInfo s = MainMenuCatalog.FindStage(pair.Key);
                 StageClear normalClear = _progress?.FindStage("normal", pair.Key);
                 bool done = normalClear != null && normalClear.Cleared;
-                pair.Value.text = (done ? "✓ " : "◇ ") + s.ClueShort;
-                pair.Value.color = done ? MenuTheme.JadeReady : MenuTheme.SageMuted;
+                pair.Value.text = s.ClueShort;
+                pair.Value.color = done ? MenuTheme.IvoryText : MenuTheme.SageMuted;
+                if (_clueDots.TryGetValue(pair.Key, out Image dot) && dot != null)
+                {
+                    dot.color = done ? MenuTheme.JadeReady : new Color32(130, 148, 138, 180);
+                }
+                if (_clueStatuses.TryGetValue(pair.Key, out TMP_Text stTxt) && stTxt != null)
+                {
+                    stTxt.text = done ? "확보" : "미확인";
+                    stTxt.color = done ? MenuTheme.JadeReady : MenuTheme.SageMuted;
+                }
                 if (_clueCardBgs.TryGetValue(pair.Key, out Image bg) && bg != null)
                 {
                     MenuTheme.ApplySliced(bg, done ? MenuTheme.BadgeJadeSprite : MenuTheme.CardSprite, Color.white, 1.4f);
@@ -1558,7 +2015,7 @@ namespace DefenceGame.UI
                 else if (affordable)
                     MenuTheme.StyleSkinButton(buyBtn, "Honey", MenuTheme.HoneyInk, true, 1.1f);
                 else
-                    MenuTheme.StyleSpriteButton(buyBtn, MenuTheme.MutedButtonSprite, MenuTheme.DimText, false, 1.25f);
+                    MenuTheme.StyleSpriteButton(buyBtn, MenuTheme.MutedButtonSprite, DisabledButtonLabel, false, 1.25f);
 
                 buyBtn.interactable = affordable;
                 string capturedId = item.Id;
@@ -1660,7 +2117,7 @@ namespace DefenceGame.UI
                 else if (ready)
                     MenuTheme.StyleSkinButton(claimBtn, "Honey", MenuTheme.HoneyInk, true, 1.1f);
                 else
-                    MenuTheme.StyleSpriteButton(claimBtn, MenuTheme.MutedButtonSprite, MenuTheme.DimText, false, 1.25f);
+                    MenuTheme.StyleSpriteButton(claimBtn, MenuTheme.MutedButtonSprite, DisabledButtonLabel, false, 1.25f);
 
                 claimBtn.interactable = ready && !claimed;
                 string capturedId = q.Id;

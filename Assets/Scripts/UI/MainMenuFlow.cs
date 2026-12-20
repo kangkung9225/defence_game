@@ -30,6 +30,7 @@ namespace DefenceGame.UI
         public event Action<int> BriefingRequested;
         public event Action LoreRequested;
         public event Action JournalRequested;
+        public event Action CreditsRequested;
         public event Action<string> HeroEquipRequested;
         public event Action<string> HeroRelicUpgradeRequested;
         public event Action<string, int> DeckMoveRequested;
@@ -85,6 +86,7 @@ namespace DefenceGame.UI
                 Lobby.BriefingRequested += HandleLobbyBriefingRequested;
                 Lobby.LoreRequested += HandleLobbyLoreRequested;
                 Lobby.JournalRequested += HandleLobbyJournalRequested;
+                Lobby.CreditsRequested += HandleLobbyCreditsRequested;
                 Lobby.HeroEquipRequested += HandleLobbyHeroEquipRequested;
                 Lobby.HeroRelicUpgradeRequested += HandleLobbyHeroRelicUpgradeRequested;
                 Lobby.DeckMoveRequested += HandleLobbyDeckMoveRequested;
@@ -134,6 +136,7 @@ namespace DefenceGame.UI
                 Lobby.BriefingRequested -= HandleLobbyBriefingRequested;
                 Lobby.LoreRequested -= HandleLobbyLoreRequested;
                 Lobby.JournalRequested -= HandleLobbyJournalRequested;
+                Lobby.CreditsRequested -= HandleLobbyCreditsRequested;
                 Lobby.HeroEquipRequested -= HandleLobbyHeroEquipRequested;
                 Lobby.HeroRelicUpgradeRequested -= HandleLobbyHeroRelicUpgradeRequested;
                 Lobby.DeckMoveRequested -= HandleLobbyDeckMoveRequested;
@@ -206,6 +209,11 @@ namespace DefenceGame.UI
         private void HandleLobbyJournalRequested()
         {
             JournalRequested?.Invoke();
+        }
+
+        private void HandleLobbyCreditsRequested()
+        {
+            CreditsRequested?.Invoke();
         }
 
         private void HandleLobbyHeroEquipRequested(string heroId)
