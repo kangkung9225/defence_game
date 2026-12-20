@@ -296,7 +296,8 @@ namespace DefenceGame.Bootstrap
             DeployBar.DeployRequested += HandleDeployRequested;
 
             Camera mainCamera = Camera.main;
-            GetComponentInChildren<BattlefieldScenery>()?.Bind(mainCamera, Layout, Escort);
+            GetComponentInChildren<BattlefieldScenery>()?.Bind(mainCamera, Layout, Escort,
+                _stageDefinition != null && int.TryParse(_stageDefinition.StageId, out int sceneryStage) ? sceneryStage : 1);
             if (mainCamera != null)
             {
                 CameraController = GetComponent<BattleCameraController>();
