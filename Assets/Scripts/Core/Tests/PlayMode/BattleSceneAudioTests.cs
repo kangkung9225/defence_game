@@ -3,6 +3,7 @@ using System.Collections;
 using System.IO;
 using DefenceGame.Audio;
 using DefenceGame.Bootstrap;
+using DefenceGame.Data;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
 using UnityEngine;
@@ -24,6 +25,7 @@ namespace DefenceGame.Tests.Core.PlayMode
         [UnitySetUp]
         public IEnumerator LoadBattle()
         {
+            BattleLaunch.Clear();
             CompositionRoot.SkipTitleOnBootForTests = true;
             _saveDirectory = Path.Combine(
                 Application.temporaryCachePath,

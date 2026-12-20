@@ -748,8 +748,10 @@ unity build "<project>" --target Android `
 | 오디오 신호 | 계약 완료 / 구현·연결 미착수 | `Core/Audio/`, `StageEconomy.EmitterCraftCompleted` |
 | 콘텐츠 수치·에셋 | 미착수 | 기획/구현 담당 |
 
-검증(2026-12-16, dev e3d0ebe): EditMode **359/359**, PlayMode **215/215**, 컴파일 에러 0. (APK 빌드 확인은 최신 커밋 기준으로 다시 필요)
-드래프트 배선(#94)·드래프트 조립 테스트 1건, 스토리 VN 배선(#95) 3건, VN 뒤로 가기(#97) 1건, 퀘스트 수령 UI(#98) 7건이 머지되어 PlayMode가 203 → 215로 늘었다.
+검증(2026-12-21, dev 74f4cc0): EditMode **360/360**, PlayMode **219/219**, 컴파일 에러 0. (APK 빌드 확인은 최신 커밋 기준으로 다시 필요)
+#99~#113 머지 후 처음 실제 실행한 기준선이다. 미실행 머지로 깨져 있던 테스트 2건을 함께 고쳤다:
+- `BattleLaunchTests`: 표시용 `GameArt.BattleScale` 재조정 값(larva 0.95, bruno 1.68) 반영
+- `BattleLaunch` 정적 선택이 씬 테스트 사이로 새지 않도록 Battle 씬을 로드하는 PlayMode 테스트 4종이 `[UnitySetUp]`에서 `BattleLaunch.Clear()` 호출
 
 ---
 

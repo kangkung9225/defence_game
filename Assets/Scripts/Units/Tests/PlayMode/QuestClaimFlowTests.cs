@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using DefenceGame.Bootstrap;
 using DefenceGame.Core;
+using DefenceGame.Data;
 using DefenceGame.UI;
 using NUnit.Framework;
 using TMPro;
@@ -57,6 +58,7 @@ namespace DefenceGame.Tests.PlayMode
         [UnitySetUp]
         public IEnumerator LoadBattle()
         {
+            BattleLaunch.Clear();
             CompositionRoot.SkipTitleOnBootForTests = true;
             _saveDirectory = Path.Combine(Application.temporaryCachePath, "quest-claim-" + System.Guid.NewGuid().ToString("N"));
             _disk = new JsonProgressStore(_saveDirectory);

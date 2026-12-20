@@ -3,6 +3,7 @@ using System.Collections;
 using System.IO;
 using DefenceGame.Bootstrap;
 using DefenceGame.Core;
+using DefenceGame.Data;
 using DefenceGame.UI;
 using NUnit.Framework;
 using UnityEditor.SceneManagement;
@@ -26,6 +27,7 @@ namespace DefenceGame.Tests.UI
         [UnitySetUp]
         public IEnumerator LoadBattle()
         {
+            BattleLaunch.Clear();
             CompositionRoot.SkipStoriesForTests = true;
             CompositionRoot.SkipTitleOnBootForTests = true;
             _saveDirectory = Path.Combine(
@@ -104,6 +106,7 @@ namespace DefenceGame.Tests.UI
         [UnitySetUp]
         public IEnumerator LoadBattle()
         {
+            BattleLaunch.Clear();
             CompositionRoot.SkipStoriesForTests = false;
             CompositionRoot.SkipTitleOnBootForTests = true;
             _saveDirectory = Path.Combine(
@@ -193,6 +196,7 @@ namespace DefenceGame.Tests.UI
         [UnitySetUp]
         public IEnumerator LoadBattle()
         {
+            BattleLaunch.Clear();
             CompositionRoot.SkipStoriesForTests = false;
             CompositionRoot.SkipTitleOnBootForTests = false;
             CompositionRoot.ForceTitleOnBootForTests = true;

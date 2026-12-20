@@ -30,6 +30,7 @@ namespace DefenceGame.Tests.PlayMode
         public IEnumerator LoadBattle()
         {
             _previousCaptureDelta = Time.captureDeltaTime;
+            BattleLaunch.Clear();
             CompositionRoot.SkipTitleOnBootForTests = true;
             _saveDirectory = Path.Combine(Application.temporaryCachePath, "golden-border-" + System.Guid.NewGuid().ToString("N"));
             _store = new JsonProgressStore(_saveDirectory);
